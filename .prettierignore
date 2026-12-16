@@ -1,0 +1,6 @@
+dist
+coverage
+docs/superpowers
+docs/brand
+.superpowers
+package-lock.json
