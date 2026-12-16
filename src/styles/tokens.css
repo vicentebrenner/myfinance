@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Paleta da seção 10 da especificação. Nenhuma cor escrita direto nos componentes. */
+:root {
+  --color-bg: #fbfaf6;
+  --color-surface: #ffffff;
+  --color-text: #14281d;
+  --color-muted: #4a5e52;
+  --color-primary: #1e5a3c;
+  --color-primary-btn: #1e5a3c;
+  --color-on-primary: #ffffff;
+  --color-mint: #a7d3b5;
+  --color-track: #e3e8df;
+  --color-alert: #b8661a;
+  --color-alert-text: #9a4e0c;
+  --color-danger: #b42318;
+  --color-border: #dde3d8;
+  color-scheme: light;
+}
+
+.dark {
+  --color-bg: #0e1712;
+  --color-surface: #16231b;
+  --color-text: #e9efe9;
+  --color-muted: #a3b3a8;
+  --color-primary: #7cc49a;
+  --color-primary-btn: #2f7a52;
+  --color-on-primary: #ffffff;
+  --color-mint: #a7d3b5;
+  --color-track: #2a3a30;
+  --color-alert: #f0a24b;
+  --color-alert-text: #f0a24b;
+  --color-danger: #f97066;
+  --color-border: #2a3a30;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-primary: var(--color-primary);
+  --color-primary-btn: var(--color-primary-btn);
+  --color-on-primary: var(--color-on-primary);
+  --color-mint: var(--color-mint);
+  --color-track: var(--color-track);
+  --color-alert: var(--color-alert);
+  --color-alert-text: var(--color-alert-text);
+  --color-danger: var(--color-danger);
+  --color-border: var(--color-border);
+}
