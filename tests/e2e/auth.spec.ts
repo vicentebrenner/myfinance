@@ -1,35 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { newEmail, PASSWORD, signIn, signOut, signUp } from './helpers';
 import { countMessagesFor, latestLinkFor } from './mailpit';
-
-const PASSWORD = 'senha1234';
-
-function newEmail() {
-  return `ana-${crypto.randomUUID().slice(0, 8)}@exemplo.com`;
-}
-
-async function signUp(page: Page, email: string) {
-  await page.goto('./criar-conta');
-  await page.getByLabel('Nome').fill('Ana');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
-  await page.getByLabel('Confirmar senha').fill(PASSWORD);
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByText(`Enviamos um link para ${email}`)).toBeVisible();
-}
-
-async function signIn(page: Page, email: string, password = PASSWORD) {
-  await page.goto('./entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(password);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-}
-
-async function signOut(page: Page) {
-  await page.goto('./mais');
-  await page.getByRole('button', { name: 'Sair' }).click();
-  await expect(page).toHaveURL(/\/myfinance\/$/);
-}
 
 test('sign-up, confirm by e-mail and land on the home', async ({ page }) => {
   const email = newEmail();

@@ -14,8 +14,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     import('../lib/supabase')
       .then(async ({ supabase }) => {
-        const { data } = await supabase.auth.getSession();
-        if (active) setState({ session: data.session, loading: false });
+        let { session } = (await supabase.auth.getSession()).data;
+        // A sessão salva no navegador pode ter sido encerrada em outro aparelho: o servidor confirma.
+        if (session) {
+          const { error } = await supabase.auth.getUser();
+          if (error && (error.status === 401 || error.status === 403)) {
+            await supabase.auth.signOut({ scope: 'local' });
+            session = null;
+          }
+        }
+        if (active) setState({ session, loading: false });
         const sub = supabase.auth.onAuthStateChange((_event, session) => {
           if (active) setState({ session, loading: false });
         });
