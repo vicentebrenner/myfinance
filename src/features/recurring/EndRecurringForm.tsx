@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
@@ -19,9 +19,11 @@ export function EndRecurringForm({
   const [last, setLast] = useState(monthToMonthInput(month));
   const [error, setError] = useState<string>();
   const end = useEndRecurring();
+  const sending = useRef(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
     if (!/^\d{4}-\d{2}$/.test(last)) {
       setError('Escolha o último mês.');
       return;
@@ -31,11 +33,14 @@ export function EndRecurringForm({
       return;
     }
     setError(undefined);
+    sending.current = true;
     try {
       await end.mutateAsync({ p_item: row.id, p_last_month: monthInputToMonth(last) });
       onDone();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      sending.current = false;
     }
   }
 

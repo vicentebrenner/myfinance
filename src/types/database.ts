@@ -256,6 +256,9 @@ isOneToOne: false
                            },
 "today_sp":
 { Args: { "p_now"?: string }; Returns: string
+                           },
+"update_recurring_item":
+{ Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_item": string,"p_month"?: string,"p_name": string,"p_scope"?: string }; Returns: undefined
                            }
           }
           Enums: {

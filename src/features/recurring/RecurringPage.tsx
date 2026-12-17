@@ -49,12 +49,17 @@ interface Group {
   rows: RecurringStatusRow[];
 }
 
-/** Gastos agrupados pela ordem das categorias; receitas numa lista só. */
+/**
+ * Gastos agrupados pela ordem das categorias; receitas numa lista só.
+ * O que não achar a categoria (ainda carregando ou com erro) vai para uma lista sem título no fim.
+ */
 function groupRows(rows: RecurringStatusRow[], categories: { id: string; name: string }[]) {
-  if (rows.every((r) => !r.category_id)) return [{ name: undefined, rows }];
-  return categories
+  const groups = categories
     .map((c): Group => ({ name: c.name, rows: rows.filter((r) => r.category_id === c.id) }))
     .filter((g) => g.rows.length > 0);
+  const known = new Set(categories.map((c) => c.id));
+  const rest = rows.filter((r) => !r.category_id || !known.has(r.category_id));
+  return rest.length > 0 ? [...groups, { name: undefined, rows: rest }] : groups;
 }
 
 const listClass =
@@ -150,7 +155,10 @@ export function RecurringPage({ kind }: { kind: Kind }) {
               toast.show('Alterações salvas.');
             }}
             onEnd={() => setEditing({ row: editing.row, mode: 'end' })}
-            onDelete={() => setEditing({ row: editing.row, mode: 'delete' })}
+            onDelete={() => {
+              remove.reset();
+              setEditing({ row: editing.row, mode: 'delete' });
+            }}
           />
         </Dialog>
       )}

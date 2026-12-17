@@ -70,7 +70,7 @@ describe('a month set to R$ 0', () => {
   });
 
   it('opens the edit form without a pending value change', async () => {
-    update.mockResolvedValue({ error: null });
+    rpc.mockResolvedValue({ error: null });
     const onDone = vi.fn();
     wrap(
       <EditRecurringForm
@@ -86,6 +86,56 @@ describe('a month set to R$ 0', () => {
     await screen.findByRole('radio', { name: 'Educação' });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0]![0]).toBe('update_recurring_item');
+    expect(rpc.mock.calls[0]![1]).not.toHaveProperty('p_amount_cents');
+  });
+});
+
+describe('editing a recurring item', () => {
+  function renderEdit(onDone = vi.fn()) {
+    wrap(
+      <EditRecurringForm
+        row={row}
+        month="2027-07-01"
+        onDone={onDone}
+        onEnd={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    return onDone;
+  }
+
+  it('saves name and value in a single call', async () => {
+    rpc.mockResolvedValue({ error: null });
+    const onDone = renderEdit();
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Faculdade X' } });
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '900' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Daqui pra frente' }));
+    await screen.findByRole('radio', { name: 'Educação' });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('update_recurring_item', {
+      p_item: 'i1',
+      p_name: 'Faculdade X',
+      p_category_id: 'c1',
+      p_due_day: 10,
+      p_month: '2027-07-01',
+      p_amount_cents: 90000,
+      p_scope: 'from_now',
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('says the item was deleted elsewhere instead of "saved"', async () => {
+    rpc.mockResolvedValue({ error: { code: 'P0002', message: 'item not found' } });
+    const onDone = renderEdit();
+    await screen.findByRole('radio', { name: 'Educação' });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este item foi apagado em outro lugar. Feche e atualize a lista.',
+    );
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

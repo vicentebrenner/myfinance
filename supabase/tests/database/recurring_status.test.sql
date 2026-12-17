@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a7', 'a7@test.local'),
@@ -75,6 +75,14 @@ select is((select total_cents from public.recurring_commitments('2027-01-01')
   where id = '00000000-0000-0000-0000-00000000a701'), 30000::bigint, 'ended item counts until its end');
 select is((select count(*) from public.recurring_commitments('2027-01-01')
   where id = '00000000-0000-0000-0000-00000000a703')::int, 0, 'income is not a commitment');
+
+-- Dia 30 em fevereiro: último dia do mês, também no ano bissexto.
+select public.create_recurring_item('00000000-0000-0000-0000-00000000a705', 'expense', 'open_ended', 'Condomínio',
+  '2027-01-01', 30000, current_setting('test.cat')::uuid, 30::smallint);
+select is((select due_on from public.recurring_status('2027-02-01')
+  where id = '00000000-0000-0000-0000-00000000a705'), '2027-02-28'::date, 'day 30 in February 2027');
+select is((select due_on from public.recurring_status('2028-02-01')
+  where id = '00000000-0000-0000-0000-00000000a705'), '2028-02-29'::date, 'day 30 in February 2028 (leap year)');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b7","role":"authenticated"}';
 select throws_ok($$ select public.mark_paid('00000000-0000-0000-0000-00000000a704', '2027-05-01', '2027-05-09') $$,

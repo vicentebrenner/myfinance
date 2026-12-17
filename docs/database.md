@@ -35,6 +35,7 @@ Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fix
 | `list_transactions`                                                                   | invoker  | `authenticated`                  | Lista com pesquisa, filtros, ordenação e paginação                     |
 | `reorder_categories`                                                                  | invoker  | `authenticated`                  | Ordem das categorias                                                   |
 | `create_recurring_item`, `set_recurring_amount`, `end_recurring_item`                 | definer  | `authenticated`                  | Fixos e receitas; versões e ajustes só por aqui                        |
+| `update_recurring_item`                                                               | invoker  | `authenticated`                  | Edita nome, categoria, dia e valor numa transação só                   |
 | `mark_paid`                                                                           | definer  | `authenticated`                  | Marca pago (e o valor pago, se mudou)                                  |
 | `recurring_month_amount`, `recurring_status`, `recurring_commitments`                 | invoker  | `authenticated`                  | Valor do mês, estado (pago, pendente, atrasado), comprometido          |
 | `set_budget`, `copy_budget`                                                           | definer  | `authenticated`                  | Teto por categoria e "copiar do mês anterior"                          |

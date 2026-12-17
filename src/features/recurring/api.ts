@@ -64,33 +64,26 @@ export function useCreateRecurring() {
   });
 }
 
-export interface RecurringIdentity {
-  id: string;
-  name: string;
-  category_id: string | null;
-  due_day: number | null;
-}
-
-/** Nome, categoria e dia valem para todos os meses. */
-export function useUpdateRecurring() {
-  return useRecurringMutation(async ({ id, ...changes }: RecurringIdentity) => {
-    const supabase = await loadSupabase();
-    check(await supabase.from('recurring_items').update(changes).eq('id', id));
-  });
-}
-
 export type AmountScope = 'this_month' | 'from_now';
 
-export function useSetRecurringAmount() {
+/**
+ * Nome, categoria e dia valem para todos os meses; o valor (opcional) vale a partir de `p_month`.
+ * Tudo numa transação só no banco. Item apagado em outro lugar volta P0002.
+ */
+export function useUpdateRecurring() {
   return useRecurringMutation(
     async (args: {
       p_item: string;
-      p_month: string;
-      p_amount_cents: number;
-      p_scope: AmountScope;
+      p_name: string;
+      p_category_id: string | null;
+      p_due_day: number | null;
+      p_month?: string;
+      p_amount_cents?: number;
+      p_scope?: AmountScope;
     }) => {
       const supabase = await loadSupabase();
-      check(await supabase.rpc('set_recurring_amount', args));
+      // Os tipos gerados não marcam categoria e dia como nulos (o banco aceita null).
+      check(await supabase.rpc('update_recurring_item', args as never));
     },
   );
 }

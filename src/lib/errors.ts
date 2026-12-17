@@ -3,8 +3,11 @@ import { authErrorMessage } from '../features/auth/authErrors';
 // Sem rede, o PostgREST não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
 const FETCH_FAILED = /^(TypeError|FetchError|AbortError): /;
 
+const GONE = 'Este item foi apagado em outro lugar. Feche e atualize a lista.';
+
 const BY_CODE: Record<string, string> = {
   '23505': 'Já existe uma categoria com esse nome.',
+  P0002: GONE,
 };
 
 const DEMO_LIMIT: Record<string, string> = {
@@ -27,8 +30,7 @@ export function errorMessage(error: unknown): string {
       message?: unknown;
       details?: unknown;
     };
-    if (error instanceof NotFoundError)
-      return 'Este item foi apagado em outro lugar. Feche e atualize a lista.';
+    if (error instanceof NotFoundError) return GONE;
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))

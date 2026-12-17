@@ -5,12 +5,7 @@ import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
-import {
-  useSetRecurringAmount,
-  useUpdateRecurring,
-  type AmountScope,
-  type RecurringStatusRow,
-} from './api';
+import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
 import { CategoryChoice } from './CategoryChoice';
 import { amountSchema, sameAmount } from './schema';
 
@@ -45,7 +40,6 @@ export function EditRecurringForm({
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string>();
   const update = useUpdateRecurring();
-  const setAmountOf = useSetRecurringAmount();
   const amountChanged = !sameAmount(amount, row.amount_cents);
   // Parcelado tem uma versão só: mudar o valor vale só para o mês.
   const scopes = row.schedule === 'installment' ? SCOPES.slice(0, 1) : SCOPES;
@@ -72,18 +66,12 @@ export function EditRecurringForm({
     sending.current = true;
     try {
       await update.mutateAsync({
-        id: row.id,
-        name,
-        category_id: category,
-        due_day: dueText ? Number(dueText) : null,
+        p_item: row.id,
+        p_name: name,
+        p_category_id: category,
+        p_due_day: dueText ? Number(dueText) : null,
+        ...(amountChanged && { p_month: month, p_amount_cents: cents.data!, p_scope: scope! }),
       });
-      if (amountChanged)
-        await setAmountOf.mutateAsync({
-          p_item: row.id,
-          p_month: month,
-          p_amount_cents: cents.data!,
-          p_scope: scope!,
-        });
       onDone();
     } catch (e) {
       setFailure(errorMessage(e));
@@ -92,7 +80,7 @@ export function EditRecurringForm({
     }
   }
 
-  const busy = update.isPending || setAmountOf.isPending;
+  const busy = update.isPending;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">

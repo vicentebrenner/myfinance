@@ -15,6 +15,7 @@ Este documento resume as regras de cálculo do MyFinance (seção 7.1 da especif
 - **Sobra realizada** = R − F − V − G + S
 - **Sobra prevista** = R − F − Σc max(Oc, Vc) − G + S
 - **Valor planejado de um fixo em M** = ajuste "só este mês" de M, senão a versão mais recente com início até M (`recurring_month_amount`).
+- **Total comprometido a partir de M** = soma, nos 12 meses de M a M+11 e só até o fim de cada item, do valor planejado de cada gasto fixo naquele mês. Versões futuras ("daqui pra frente") e ajustes "só este mês" já gravados entram no mês em que valem: é o que a pessoa vai pagar de fato.
 
 Funções: `month_summary(mês)`, `budget_status(mês)`, `recurring_status(mês)`, `recurring_commitments(mês)`.
 
