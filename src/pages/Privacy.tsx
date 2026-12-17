@@ -1,0 +1,53 @@
+import { CONTACT, LegalPage } from '../features/legal/LegalPage';
+
+export function Privacy() {
+  return (
+    <LegalPage title="Política de Privacidade">
+      <p>
+        O MyFinance é um projeto pessoal e gratuito de controle de finanças. Esta página explica, em
+        linguagem simples, quais dados ele guarda e o que você pode fazer com eles, conforme a Lei
+        Geral de Proteção de Dados (LGPD).
+      </p>
+      <h2>Quais dados guardamos</h2>
+      <ul>
+        <li>Nome, e-mail e senha (a senha é guardada só de forma criptografada).</li>
+        <li>O que você cadastra: entradas, gastos, fixos, orçamentos e categorias.</li>
+        <li>Suas preferências, como o tema claro ou escuro.</li>
+      </ul>
+      <h2>Onde ficam</h2>
+      <p>
+        Os dados ficam no Supabase, num servidor em São Paulo. O site é entregue pelo Render e pela
+        Cloudflare, que também faz a verificação contra robôs nos formulários de conta. Os e-mails
+        de confirmação e de recuperação de senha são enviados pelo Resend. Se você entrar com o
+        Google, ele só nos informa seu nome e seu e-mail.
+      </p>
+      <h2>O que não fazemos</h2>
+      <ul>
+        <li>Não vendemos nem compartilhamos seus dados com ninguém.</li>
+        <li>Não mostramos anúncios e não usamos rastreadores de terceiros.</li>
+        <li>
+          Ninguém além de você vê os seus lançamentos: cada conta só acessa os próprios dados.
+        </li>
+      </ul>
+      <h2>Por quanto tempo</h2>
+      <p>
+        Enquanto sua conta existir. Ao excluir a conta, todos os seus dados são apagados na hora e
+        de forma definitiva.
+      </p>
+      <h2>Seus direitos</h2>
+      <p>
+        Em Configurações você pode corrigir seu nome e excluir a conta. A exportação dos seus dados
+        em planilha chega na versão 1.0. Para qualquer pedido sobre seus dados, escreva para{' '}
+        <a href={`mailto:${CONTACT}`} className="text-primary underline">
+          {CONTACT}
+        </a>
+        .
+      </p>
+      <h2>Armazenamento no navegador</h2>
+      <p>
+        Guardamos no seu navegador só o necessário para manter você conectado e lembrar o tema. Não
+        há cookies de publicidade.
+      </p>
+    </LegalPage>
+  );
+}
