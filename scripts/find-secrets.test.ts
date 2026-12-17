@@ -26,8 +26,17 @@ describe('findSecrets', () => {
     expect(findSecrets(distWith(`const k="${jwt({ role: 'anon' })}"`))).toEqual([]);
   });
 
-  it('flags plain secret markers', () => {
-    expect(findSecrets(distWith('x="sb_secret_abc"'))).not.toEqual([]);
+  it('flags a new-style secret key', () => {
+    expect(findSecrets(distWith('x="sb_secret_N7UND0UgjKTVKUodkm0Hg_xSvEMPvz"'))).not.toEqual([]);
+  });
+
+  it('accepts the bare prefix that supabase-js uses to recognize keys', () => {
+    const lib = 'sy=e=>e.startsWith(`sb_publishable_`)||e.startsWith(`sb_secret_`),cy=`sb_temp_`';
+    expect(findSecrets(distWith(lib))).toEqual([]);
+  });
+
+  it('flags other plain secret markers', () => {
+    expect(findSecrets(distWith('x="-----BEGIN PRIVATE KEY-----"'))).not.toEqual([]);
   });
 
   it('fails when the folder does not exist', () => {

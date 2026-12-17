@@ -87,6 +87,11 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    # Valores públicos de exemplo: o build fica igual ao de produção (com o supabase-js inteiro).
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      VITE_TURNSTILE_SITE_KEY: ci-placeholder-site-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

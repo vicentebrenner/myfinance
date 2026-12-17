@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PATTERNS = ['service_role', 'sb_secret_', 'SUPABASE_DB_PASSWORD', '-----BEGIN'];
+const PATTERNS = ['service_role', 'SUPABASE_DB_PASSWORD', '-----BEGIN'];
+// Chave secreta nova: o prefixo seguido do valor. O prefixo sozinho aparece no supabase-js,
+// que usa o texto para reconhecer (e recusar no navegador) esse tipo de chave.
+const SECRET_KEY = /sb_secret_[A-Za-z0-9_-]{20,}/;
 const JWT = /eyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g;
 
 function* files(dir) {
@@ -34,6 +37,7 @@ export function findSecrets(dir) {
     for (const pattern of PATTERNS) {
       if (text.includes(pattern)) found.push(`${file}: "${pattern}"`);
     }
+    if (SECRET_KEY.test(text)) found.push(`${file}: chave sb_secret_`);
     const jwt = privilegedJwt(text);
     if (jwt) found.push(`${file}: ${jwt}`);
   }
