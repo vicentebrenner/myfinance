@@ -38,3 +38,27 @@ test('skipping every step goes to the home page and does not come back', async (
   await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
   await expect(page.getByText('Passo 1 de 3')).toBeHidden();
 });
+
+test('an older account with data sees the first access once and keeps its data', async ({
+  page,
+}) => {
+  // Conta de antes do primeiro acesso: já tem lançamento e onboarding_done ainda é falso.
+  const email = await signUpConfirmed(page, undefined, { skipOnboarding: false });
+  await page.goto('./lancamentos');
+  await page.getByRole('button', { name: 'Lançar' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Valor').fill('42,00');
+  await dialog.getByText('Mercado', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto('./inicio');
+  await expect(page.getByText('Passo 1 de 3')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Pular' }).click();
+  await expect(page.getByText('Entra R$ 0,00 · Sai R$ 42,00')).toBeVisible();
+
+  await signOut(page);
+  await signIn(page, email);
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
+  await expect(page.getByText('Passo 1 de 3')).toBeHidden();
+});

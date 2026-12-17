@@ -55,7 +55,12 @@ function useCategoryMutation<T>(run: (input: T) => Promise<{ error: unknown }>) 
       const { error } = await run(input);
       if (error) throw error;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['categories'] }),
+    // O Orçamento e o Início mostram o nome e só as categorias ativas.
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['categories'] }),
+        client.invalidateQueries({ queryKey: ['budget'] }),
+      ]),
   });
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MonthPicker } from '../components/MonthPicker';
+import { Link } from 'react-router';
 import { QueryStatus } from '../components/QueryStatus';
 import { useMonthParam } from '../components/useMonthParam';
 import { useToast } from '../components/useToast';
@@ -92,28 +93,38 @@ export function Budget() {
       </div>
 
       <QueryStatus query={status}>
-        <ul
-          aria-label="Categorias"
-          className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
-        >
-          {status.data?.map((row) => (
-            <li key={row.category_id} className="flex flex-col gap-2 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(row)}
-                  className="min-h-11 text-left font-medium underline-offset-2 hover:underline"
-                >
-                  {row.name}
-                </button>
-                <p className="text-sm">
-                  {amounts(row)} · <span className="font-medium">{budgetStatusText(row)}</span>
-                </p>
-              </div>
-              <BudgetBar row={row} />
-            </li>
-          ))}
-        </ul>
+        {status.data?.length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-5">
+            Nenhuma categoria ativa. Crie ou restaure uma em{' '}
+            <Link to="/mais/categorias" className="text-primary underline">
+              Categorias
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul
+            aria-label="Categorias"
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
+          >
+            {status.data?.map((row) => (
+              <li key={row.category_id} className="flex flex-col gap-2 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(row)}
+                    className="min-h-11 text-left font-medium underline-offset-2 hover:underline"
+                  >
+                    {row.name}
+                  </button>
+                  <p className="text-sm">
+                    {amounts(row)} · <span className="font-medium">{budgetStatusText(row)}</span>
+                  </p>
+                </div>
+                <BudgetBar row={row} />
+              </li>
+            ))}
+          </ul>
+        )}
       </QueryStatus>
 
       {editing && (

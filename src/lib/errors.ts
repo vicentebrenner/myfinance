@@ -31,6 +31,8 @@ export function errorMessage(error: unknown): string {
       details?: unknown;
     };
     if (error instanceof NotFoundError) return GONE;
+    if (message === 'category_archived')
+      return 'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.';
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))

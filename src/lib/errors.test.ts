@@ -20,6 +20,12 @@ describe('errorMessage', () => {
     );
   });
 
+  it('an archived category cannot get a budget', () => {
+    expect(errorMessage({ code: '22023', message: 'category_archived' })).toBe(
+      'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
+    );
+  });
+
   it('demo limits explain the limit and point to sign up', () => {
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'transactions' })).toBe(
       'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',

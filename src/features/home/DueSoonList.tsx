@@ -26,30 +26,33 @@ export function DueSoonList() {
       <h2 id="due-title" className="text-lg font-semibold">
         Vence nos próximos 7 dias
       </h2>
+      {/* Perto da virada, um erro no mês seguinte também aparece (senão a lista ficaria incompleta). */}
       <QueryStatus query={current}>
-        {rows.length === 0 ? (
-          <p className="text-muted">Nada vence nos próximos 7 dias.</p>
-        ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {rows.map((r) => (
-              <li
-                key={`${r.id}-${r.due_on}`}
-                className="flex flex-wrap items-center justify-between gap-2 p-4"
-              >
-                <div>
-                  <p className="font-medium">{r.name}</p>
-                  <p className="text-sm text-muted">
-                    {r.status === 'late' ? 'atrasado' : `dia ${Number(r.due_on.slice(8, 10))}`} ·{' '}
-                    {formatBRL(r.amount_cents)}
-                  </p>
-                </div>
-                <Button variant="secondary" onClick={() => setPaying(r)}>
-                  Marcar como pago<span className="sr-only"> {r.name}</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <QueryStatus query={crosses ? next : current}>
+          {rows.length === 0 ? (
+            <p className="text-muted">Nada vence nos próximos 7 dias.</p>
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+              {rows.map((r) => (
+                <li
+                  key={`${r.id}-${r.due_on}`}
+                  className="flex flex-wrap items-center justify-between gap-2 p-4"
+                >
+                  <div>
+                    <p className="font-medium">{r.name}</p>
+                    <p className="text-sm text-muted">
+                      {r.status === 'late' ? 'atrasado' : `dia ${Number(r.due_on.slice(8, 10))}`} ·{' '}
+                      {formatBRL(r.amount_cents)}
+                    </p>
+                  </div>
+                  <Button variant="secondary" onClick={() => setPaying(r)}>
+                    Marcar como pago<span className="sr-only"> {r.name}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryStatus>
       </QueryStatus>
 
       {paying && (

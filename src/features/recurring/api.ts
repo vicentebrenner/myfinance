@@ -88,6 +88,21 @@ export function useUpdateRecurring() {
   );
 }
 
+/** "Só este mês" (ajuste) ou "daqui pra frente" (nova versão a partir de `p_month`). */
+export function useSetRecurringAmount() {
+  return useRecurringMutation(
+    async (args: {
+      p_item: string;
+      p_month: string;
+      p_amount_cents: number;
+      p_scope: AmountScope;
+    }) => {
+      const supabase = await loadSupabase();
+      check(await supabase.rpc('set_recurring_amount', args));
+    },
+  );
+}
+
 export function useEndRecurring() {
   return useRecurringMutation(async (args: { p_item: string; p_last_month: string }) => {
     const supabase = await loadSupabase();

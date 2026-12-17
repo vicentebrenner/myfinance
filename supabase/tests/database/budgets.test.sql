@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c8', 'c8@test.local'),
@@ -58,6 +58,9 @@ select is((select amount_cents from public.budgets where month = '2027-02-01'
   and category_id = pg_temp.cat('00000000-0000-0000-0000-0000000000c8', 'Mercado')), 70000::bigint,
   'existing February budget is kept');
 select is((select count(*) from public.budgets where month = '2027-02-01')::int, 2, 'two budgets in February');
+
+select throws_ok($$ select public.set_budget(pg_temp.cat('00000000-0000-0000-0000-0000000000c8', 'Saúde'),
+  '2027-03-01', 1000) $$, '22023', 'category_archived', 'archived category gets no new budget');
 
 reset role;
 set local role anon;

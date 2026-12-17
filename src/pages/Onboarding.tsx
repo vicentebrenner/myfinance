@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { useSession } from '../app/session';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
@@ -7,7 +8,7 @@ import { Logo } from '../components/Logo';
 import { useSetBudget } from '../features/budget/api';
 import { useCategories, type Category } from '../features/categories/api';
 import { useProfile, useUpdateProfile } from '../features/profile/useProfile';
-import { useCreateRecurring } from '../features/recurring/api';
+import { useCreateRecurring, useSetRecurringAmount } from '../features/recurring/api';
 import { amountSchema } from '../features/recurring/schema';
 import { monthOf, todaySP } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
@@ -34,14 +35,28 @@ function findCategory(categories: Category[], name: string) {
   );
 }
 
+interface Ids {
+  income: string;
+  fixed: string[];
+}
+
+/**
+ * Ids gerados uma vez e guardados na aba: tentar de novo depois de uma falha ou
+ * recarregar a página no meio não duplica a renda nem os fixos.
+ */
+function loadIds(key: string): Ids {
+  const saved = sessionStorage.getItem(key);
+  if (saved) return JSON.parse(saved) as Ids;
+  const ids = { income: crypto.randomUUID(), fixed: SUGGESTIONS.map(() => crypto.randomUUID()) };
+  sessionStorage.setItem(key, JSON.stringify(ids));
+  return ids;
+}
+
 /** Primeiro acesso: 3 passos curtos e puláveis (renda, fixos, mercado). Depois, Início. */
 export function Onboarding() {
   const [step, setStep] = useState(0);
-  // Ids gerados uma vez: tentar de novo depois de uma falha não duplica nada.
-  const [ids] = useState(() => ({
-    income: crypto.randomUUID(),
-    fixed: SUGGESTIONS.map(() => crypto.randomUUID()),
-  }));
+  const idsKey = `myfinance:onboarding:${useSession().session?.user.id}`;
+  const [ids] = useState(() => loadIds(idsKey));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -49,6 +64,7 @@ export function Onboarding() {
   const navigate = useNavigate();
   const categories = useCategories();
   const createRecurring = useCreateRecurring();
+  const setAmount = useSetRecurringAmount();
   const setBudget = useSetBudget();
   const updateProfile = useUpdateProfile();
   const profile = useProfile();
@@ -64,6 +80,7 @@ export function Onboarding() {
       if (step < 2) setStep(step + 1);
       else {
         await updateProfile.mutateAsync({ onboarding_done: true });
+        sessionStorage.removeItem(idsKey);
         navigate('/inicio', { replace: true });
       }
     } catch (e) {
@@ -72,6 +89,20 @@ export function Onboarding() {
       sending.current = false;
       setBusy(false);
     }
+  }
+
+  /**
+   * Cria o item e grava o valor digitado: se o id já existia (nova tentativa ou página
+   * recarregada), o create é ignorado no banco e o valor novo entra pelo set_recurring_amount.
+   */
+  async function saveRecurring(args: Parameters<typeof createRecurring.mutateAsync>[0]) {
+    await createRecurring.mutateAsync(args);
+    await setAmount.mutateAsync({
+      p_item: args.p_id,
+      p_month: args.p_start_month,
+      p_amount_cents: args.p_amount_cents,
+      p_scope: 'from_now',
+    });
   }
 
   /** Lê os campos preenchidos do passo; devolve `null` se algum valor é inválido. */
@@ -105,7 +136,7 @@ export function Onboarding() {
       if (!amounts) return;
       void finishStep(async () => {
         if (amounts.income === undefined) return;
-        await createRecurring.mutateAsync({
+        await saveRecurring({
           p_id: ids.income,
           p_kind: 'income',
           p_schedule: 'open_ended',
@@ -125,7 +156,7 @@ export function Onboarding() {
           const cents = amounts[s.name];
           const category = findCategory(all, s.category);
           if (cents === undefined || !category) continue;
-          await createRecurring.mutateAsync({
+          await saveRecurring({
             p_id: ids.fixed[i]!,
             p_kind: 'expense',
             p_schedule: 'open_ended',
