@@ -1,7 +1,5 @@
 # Deploy
 
-> Rascunho da Fase 0. O estado final entra na Task 12.
-
 ## Como o Churrasdora está hoje (verificado em 16/12/2026, só leitura)
 
 - **Cloudflare (`vicentebrenner.com`, plano Free):** nenhuma Redirect, Rewrite, Origin, Configuration ou Transform Rule. Nenhuma invocação de Worker nas últimas 24 h.
@@ -18,3 +16,26 @@
 - O Vite gera os arquivos em `dist/myfinance/` (`base: '/myfinance/'`) e o Render publica `dist/`. Assim o próprio `onrender.com/myfinance/` funciona igual ao domínio, e dá para testar antes do Cloudflare.
 - No Render (`render.yaml`): rewrite `/myfinance/*` → `/myfinance/index.html` (F5 em rota interna; não vale quando o arquivo existe), redirect `/` → `/myfinance/` e os cabeçalhos de segurança.
 - Limite do Workers Free: 100 mil requisições por dia.
+
+## Estado atual (17/12/2026)
+
+| Peça                    | Onde                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Site                    | Render Static Site `myfinance` (`myfinance-cumh.onrender.com`), Blueprint `render.yaml`, deploy automático desligado                  |
+| Roteamento e keep-alive | Worker `myfinance-edge` (`infra/cloudflare`), publicado com `npm run edge:deploy`                                                     |
+| Banco                   | Supabase `myfinance`, organização própria, `sa-east-1`, plano Free                                                                    |
+| Segredos do deploy      | Environment `production` do GitHub: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `RENDER_DEPLOY_HOOK_URL` |
+| Segredo do Worker       | `SUPABASE_ANON_KEY` (chave pública), no painel do Cloudflare                                                                          |
+
+## Como sai um deploy
+
+1. PR com a CI verde é mesclado na `main`.
+2. A CI roda de novo na `main`; quando passa, o workflow **Deploy** espera aprovação.
+3. Aprovar em Actions → Deploy → **Review deployments** → `production`.
+4. O job roda `supabase db push --remote --yes` e, só se der certo, chama o deploy hook do Render.
+
+## Cuidados
+
+- O token do Supabase vence: quando o deploy falhar no `supabase link`, gere outro e troque o segredo.
+- Migration aplicada nunca é editada: correção é uma migration nova.
+- Backup: o plano Free não tem backup automático. Fazer `supabase db dump` manual uma vez por mês.
