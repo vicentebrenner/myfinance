@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -17,6 +17,20 @@ select is((select display_name from public.profiles where user_id = '00000000-00
 select is((select char_length(display_name) from public.profiles where user_id = '00000000-0000-0000-0000-00000000000d'),
   60, 'long signup name is cut to 60');
 delete from auth.users where id in ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000d');
+
+-- Google manda o nome em full_name (ou name), não em display_name.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000e', 'e@test.local', '{"full_name":" Gabi Souza ","name":"Gabi"}'),
+  ('00000000-0000-0000-0000-00000000000f', 'f@test.local', '{"name":"Rui"}'),
+  ('00000000-0000-0000-0000-000000000010', 'g@test.local', '{"display_name":"Bia","full_name":"Beatriz Lima"}');
+select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000e'),
+  'Gabi Souza', 'Google full_name goes to the profile, trimmed');
+select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000f'),
+  'Rui', 'Google name is used when there is no full_name');
+select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-000000000010'),
+  'Bia', 'the name typed at signup wins over the Google name');
+delete from auth.users where id in ('00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000f',
+  '00000000-0000-0000-0000-000000000010');
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'RLS enabled');
 
 set local role authenticated;
