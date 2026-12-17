@@ -32,12 +32,14 @@ export function Privacy() {
       <h2>Por quanto tempo</h2>
       <p>
         Enquanto sua conta existir. Ao excluir a conta, todos os seus dados são apagados na hora e
-        de forma definitiva.
+        de forma definitiva. Na demonstração (&quot;Testar sem conta&quot;), a conta e os dados
+        fictícios são apagados automaticamente em até 25 horas.
       </p>
       <h2>Seus direitos</h2>
       <p>
-        Em Configurações você pode corrigir seu nome e excluir a conta. A exportação dos seus dados
-        em planilha chega na versão 1.0. Para qualquer pedido sobre seus dados, escreva para{' '}
+        Em Configurações você pode corrigir seu nome, exportar seus dados (lançamentos em CSV ou
+        tudo num ZIP, que abrem no Excel) e excluir a conta. Para qualquer pedido sobre seus dados,
+        escreva para{' '}
         <a href={`mailto:${CONTACT}`} className="text-primary underline">
           {CONTACT}
         </a>

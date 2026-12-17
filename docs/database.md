@@ -1,0 +1,48 @@
+# Banco de dados
+
+Postgres do Supabase. Toda tabela de usuário tem `user_id references auth.users on delete cascade`, RLS `own_rows` (`user_id = (select auth.uid())`), `revoke all` de `anon` e grants por coluna para `authenticated`. Dinheiro em centavos (`bigint`), meses como `date` no dia 1, "hoje" em São Paulo (`today_sp()`).
+
+```mermaid
+erDiagram
+  auth_users ||--|| profiles : tem
+  auth_users ||--o{ categories : tem
+  auth_users ||--o{ transactions : tem
+  auth_users ||--o{ recurring_items : tem
+  auth_users ||--o{ budgets : tem
+  categories ||--o{ transactions : classifica
+  categories ||--o{ recurring_items : classifica
+  categories ||--o{ budgets : limita
+  recurring_items ||--o{ recurring_amounts : "versões de valor"
+  recurring_items ||--o{ recurring_overrides : "só este mês"
+  recurring_items ||--o{ recurring_payments : pago
+
+  profiles { uuid user_id PK text display_name text theme bool onboarding_done }
+  categories { uuid id PK text name int sort_order timestamptz archived_at }
+  transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description }
+  recurring_items { uuid id PK text kind text schedule text name uuid category_id smallint due_day date start_month date end_month smallint installments_total }
+  recurring_amounts { uuid id PK uuid item_id date effective_month bigint amount_cents }
+  recurring_overrides { uuid item_id PK date month PK bigint amount_cents }
+  recurring_payments { uuid item_id PK date month PK date paid_on }
+  budgets { uuid user_id PK uuid category_id PK date month PK bigint amount_cents }
+```
+
+Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou teto só aponte para categoria (ou item) do mesmo dono.
+
+## Funções
+
+| Função                                                                                | Modo     | Quem executa                     | Para quê                                                               |
+| ------------------------------------------------------------------------------------- | -------- | -------------------------------- | ---------------------------------------------------------------------- |
+| `list_transactions`                                                                   | invoker  | `authenticated`                  | Lista com pesquisa, filtros, ordenação e paginação                     |
+| `reorder_categories`                                                                  | invoker  | `authenticated`                  | Ordem das categorias                                                   |
+| `create_recurring_item`, `set_recurring_amount`, `end_recurring_item`                 | definer  | `authenticated`                  | Fixos e receitas; versões e ajustes só por aqui                        |
+| `mark_paid`                                                                           | definer  | `authenticated`                  | Marca pago (e o valor pago, se mudou)                                  |
+| `recurring_month_amount`, `recurring_status`, `recurring_commitments`                 | invoker  | `authenticated`                  | Valor do mês, estado (pago, pendente, atrasado), comprometido          |
+| `set_budget`, `copy_budget`                                                           | definer  | `authenticated`                  | Teto por categoria e "copiar do mês anterior"                          |
+| `month_summary`, `budget_status`                                                      | invoker  | `authenticated`                  | Sobra do mês e estado do orçamento ([regras](financial-rules.md))      |
+| `delete_my_account`                                                                   | definer  | `authenticated`                  | Apaga só `auth.uid()`                                                  |
+| `seed_demo_data`                                                                      | invoker  | `authenticated` (só JWT anônimo) | Dados fictícios da demonstração                                        |
+| `cleanup_anonymous_users`                                                             | definer  | ninguém (só o `pg_cron`)         | Apaga anônimos com mais de 24 h, de hora em hora                       |
+| `keepalive`                                                                           | definer  | `anon`                           | Escrita diária do Cron do Cloudflare                                   |
+| `handle_new_user`, `seed_default_categories`, `enforce_demo_limits`, `set_updated_at` | triggers | —                                | Perfil e categorias no cadastro, limites da demonstração, `updated_at` |
+
+Toda função `security definer` usa `set search_path = ''` e confere `auth.uid()`.

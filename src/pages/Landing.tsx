@@ -1,6 +1,8 @@
 import { Link, Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Logo } from '../components/Logo';
+import homeDark from '../../docs/screenshots/inicio-escuro-celular.webp';
+import homeLight from '../../docs/screenshots/inicio-claro-celular.webp';
 
 const FEATURES = [
   {
@@ -56,6 +58,17 @@ export function Landing() {
           </section>
         ))}
       </div>
+      <picture>
+        <source srcSet={homeDark} media="(prefers-color-scheme: dark)" />
+        <img
+          src={homeLight}
+          alt="Início do MyFinance no celular com dados fictícios: sobra prevista, orçamento do mês e vencimentos"
+          width={375}
+          height={812}
+          loading="lazy"
+          className="mx-auto mt-12 w-64 rounded-lg border border-border"
+        />
+      </picture>
       <p className="mt-10 text-sm text-muted">
         Sem anúncios e sem rastreadores. Seus dados ficam na sua conta e você pode excluir tudo
         quando quiser.

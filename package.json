@@ -23,7 +23,8 @@
     "check:secrets": "node scripts/check-dist-secrets.mjs",
     "lighthouse": "vite build --mode mock && lhci autorun",
     "test:prod": "playwright test -c playwright.prod.config.ts",
-    "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml"
+    "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
