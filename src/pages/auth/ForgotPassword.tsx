@@ -8,12 +8,14 @@ import { AuthCard } from '../../features/auth/AuthCard';
 import { appUrl, loadSupabase } from '../../features/auth/client';
 import { parseForm, type FieldErrors } from '../../features/auth/form';
 import { emailSchema } from '../../features/auth/schemas';
+import { useCaptcha } from '../../features/auth/useCaptcha';
 
 export function ForgotPassword() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const captcha = useCaptcha();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,17 +23,23 @@ export function ForgotPassword() {
     setErrors(parsed.errors ?? {});
     setFormError(undefined);
     if (!parsed.data) return;
+    if (captcha.token === null) {
+      setFormError('Aguarde a verificação de segurança terminar.');
+      return;
+    }
     setBusy(true);
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
         redirectTo: appUrl('/redefinir-senha'),
+        captchaToken: captcha.token ?? undefined,
       });
       if (error) throw error;
       setSent(true);
     } catch (error) {
       setFormError(authErrorMessage(error));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   }
@@ -53,6 +61,7 @@ export function ForgotPassword() {
               autoComplete="email"
               error={errors.email}
             />
+            {captcha.widget}
             <Button type="submit" busy={busy}>
               Enviar link
             </Button>

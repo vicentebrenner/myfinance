@@ -8,12 +8,14 @@ import { AuthCard } from '../../features/auth/AuthCard';
 import { appUrl, loadSupabase } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signUpSchema } from '../../features/auth/schemas';
+import { useCaptcha } from '../../features/auth/useCaptcha';
 
 export function SignUp() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const captcha = useCaptcha();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,6 +24,10 @@ export function SignUp() {
     setErrors(parsed.errors ?? {});
     setFormError(undefined);
     if (!parsed.data) return;
+    if (captcha.token === null) {
+      setFormError('Aguarde a verificação de segurança terminar.');
+      return;
+    }
     const { email, password, displayName } = parsed.data;
     setBusy(true);
     try {
@@ -32,6 +38,7 @@ export function SignUp() {
         options: {
           data: { display_name: displayName },
           emailRedirectTo: appUrl('/auth/callback'),
+          captchaToken: captcha.token ?? undefined,
         },
       });
       if (error) throw error;
@@ -40,6 +47,7 @@ export function SignUp() {
       clearPasswords(form);
       setFormError(authErrorMessage(error));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   }
@@ -105,6 +113,7 @@ export function SignUp() {
           </label>
           {errors.acceptTerms && <p className="text-sm text-danger">{errors.acceptTerms}</p>}
         </div>
+        {captcha.widget}
         <Button type="submit" busy={busy}>
           Criar conta
         </Button>

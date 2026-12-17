@@ -8,6 +8,7 @@ import { AuthCard } from '../../features/auth/AuthCard';
 import { appUrl, loadSupabase } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signInSchema } from '../../features/auth/schemas';
+import { useCaptcha } from '../../features/auth/useCaptcha';
 
 export function SignIn() {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export function SignIn() {
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const captcha = useCaptcha();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -27,10 +29,17 @@ export function SignIn() {
     setNotice(undefined);
     setUnconfirmedEmail(undefined);
     if (!parsed.data) return;
+    if (captcha.token === null) {
+      setFormError('Aguarde a verificação de segurança terminar.');
+      return;
+    }
     setBusy(true);
     try {
       const supabase = await loadSupabase();
-      const { error } = await supabase.auth.signInWithPassword(parsed.data);
+      const { error } = await supabase.auth.signInWithPassword({
+        ...parsed.data,
+        options: { captchaToken: captcha.token ?? undefined },
+      });
       if (error) throw error;
       navigate(from, { replace: true });
     } catch (error) {
@@ -40,6 +49,7 @@ export function SignIn() {
         setUnconfirmedEmail(parsed.data.email);
       }
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   }
@@ -97,6 +107,7 @@ export function SignIn() {
           autoComplete="current-password"
           error={errors.password}
         />
+        {captcha.widget}
         <Button type="submit" busy={busy}>
           Entrar
         </Button>
