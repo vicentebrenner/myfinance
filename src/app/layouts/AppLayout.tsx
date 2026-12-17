@@ -9,7 +9,10 @@ const NAV_START = [
   { to: '/inicio', label: 'Início' },
   { to: '/lancamentos', label: 'Lançamentos' },
 ];
-const NAV_END = [{ to: '/mais', label: 'Mais' }];
+const NAV_END = [
+  { to: '/fixos', label: 'Fixos' },
+  { to: '/mais', label: 'Mais' },
+];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center rounded-md px-3 text-sm ${isActive ? 'bg-track font-medium text-text' : 'text-muted'}`;

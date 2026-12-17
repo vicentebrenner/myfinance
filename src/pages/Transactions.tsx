@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { MonthPicker } from '../components/MonthPicker';
 import { QueryStatus } from '../components/QueryStatus';
 import { Select } from '../components/Select';
+import { useMonthParam } from '../components/useMonthParam';
 import { useCategories } from '../features/categories/api';
 import { TransactionRow } from '../features/transactions/TransactionRow';
 import { useLaunch } from '../features/transactions/useLaunch';
@@ -13,7 +13,7 @@ import {
   type Sort,
   type TransactionFilters,
 } from '../features/transactions/useTransactionList';
-import { lastDayOf, monthOf, todaySP } from '../lib/dates';
+import { lastDayOf } from '../lib/dates';
 
 const SORTS: { value: Sort; label: string }[] = [
   { value: 'date_desc', label: 'Mais recentes' },
@@ -21,14 +21,6 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'amount_desc', label: 'Maior valor' },
   { value: 'amount_asc', label: 'Menor valor' },
 ];
-
-/** Mês do endereço (`?mes=2027-01`); sem ele, o mês de hoje em São Paulo. */
-function useMonth(): [string, (month: string) => void] {
-  const [params, setParams] = useSearchParams();
-  const param = params.get('mes') ?? '';
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param) ? `${param}-01` : monthOf(todaySP());
-  return [month, (m) => setParams({ mes: m.slice(0, 7) }, { replace: true })];
-}
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -40,7 +32,7 @@ function useDebounced(value: string, ms: number) {
 }
 
 export function Transactions() {
-  const [month, setMonth] = useMonth();
+  const [month, setMonth] = useMonthParam();
   const [period, setPeriod] = useState<'month' | 'range'>('month');
   const [range, setRange] = useState({ from: '', to: '' });
   const [kind, setKind] = useState<'' | 'expense' | 'income'>('');

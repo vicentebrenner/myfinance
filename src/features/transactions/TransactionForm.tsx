@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
+import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
@@ -16,9 +17,6 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'expense', label: 'Gasto' },
   { value: 'income', label: 'Entrada' },
 ];
-
-const chip =
-  'flex min-h-11 cursor-pointer items-center rounded-full border border-border px-4 text-sm has-checked:border-primary has-checked:bg-primary-btn has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-primary';
 
 /** As 3 recentes primeiro, depois as ativas na ordem; a categoria do lançamento editado aparece mesmo arquivada. */
 function orderCategories(all: Category[], recentIds: string[], currentId?: string | null) {

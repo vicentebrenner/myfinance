@@ -1,0 +1,126 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Alert } from '../../components/Alert';
+import { Button } from '../../components/Button';
+import { chip } from '../../components/chip';
+import { Field } from '../../components/Field';
+import { monthToMonthInput } from '../../lib/dates';
+import { errorMessage } from '../../lib/errors';
+import { parseForm, type FieldErrors } from '../auth/form';
+import { useCreateRecurring } from './api';
+import { CategoryChoice } from './CategoryChoice';
+import { recurringCreateSchema } from './schema';
+
+type Schedule = 'open_ended' | 'fixed_term' | 'installment';
+
+const SCHEDULES: { value: Schedule; label: string }[] = [
+  { value: 'open_ended', label: 'Sem fim' },
+  { value: 'fixed_term', label: 'Com fim' },
+  { value: 'installment', label: 'Parcelado' },
+];
+
+/** Cadastro de gasto fixo ou receita. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
+export function RecurringForm({
+  kind,
+  month,
+  onDone,
+}: {
+  kind: 'expense' | 'income';
+  month: string;
+  onDone: () => void;
+}) {
+  const [id] = useState(() => crypto.randomUUID());
+  const sending = useRef(false);
+  const [schedule, setSchedule] = useState<Schedule>('open_ended');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [failure, setFailure] = useState<string>();
+  const create = useCreateRecurring();
+  const schedules = kind === 'income' ? SCHEDULES.slice(0, 2) : SCHEDULES;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current) return;
+    const parsed = parseForm(recurringCreateSchema, event.currentTarget);
+    if (parsed.errors) {
+      setErrors(parsed.errors);
+      return;
+    }
+    setErrors({});
+    setFailure(undefined);
+    sending.current = true;
+    try {
+      await create.mutateAsync({ p_id: id, ...parsed.data });
+      onDone();
+    } catch (e) {
+      setFailure(errorMessage(e));
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {failure && <Alert tone="error">{failure}</Alert>}
+      <input type="hidden" name="kind" value={kind} />
+      <Field label="Nome" name="name" maxLength={60} autoComplete="off" error={errors.name} />
+      <Field
+        label={schedule === 'installment' ? 'Valor da parcela' : 'Valor'}
+        name="amount"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0,00"
+        error={errors.amount}
+      />
+      {kind === 'expense' && <CategoryChoice idPrefix={id} error={errors.category_id} />}
+      <Field
+        label="Dia de vencimento (opcional)"
+        name="due_day"
+        inputMode="numeric"
+        autoComplete="off"
+        error={errors.due_day}
+      />
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium">Tipo</legend>
+        <div className="flex flex-wrap gap-2">
+          {schedules.map((s) => (
+            <label key={s.value} className={chip}>
+              <input
+                type="radio"
+                name="schedule"
+                value={s.value}
+                checked={schedule === s.value}
+                onChange={() => setSchedule(s.value)}
+                className="sr-only"
+              />
+              {s.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <Field
+        label={schedule === 'installment' ? 'Mês da primeira parcela' : 'Mês de início'}
+        name="start_month"
+        type="month"
+        defaultValue={monthToMonthInput(month)}
+        error={errors.start_month}
+      />
+      {schedule === 'fixed_term' && (
+        <Field label="Mês de fim" name="end_month" type="month" error={errors.end_month} />
+      )}
+      {schedule === 'installment' && (
+        <Field
+          label="Número de parcelas"
+          name="installments"
+          inputMode="numeric"
+          autoComplete="off"
+          error={errors.installments}
+        />
+      )}
+
+      <Button type="submit" busy={create.isPending}>
+        Salvar
+      </Button>
+    </form>
+  );
+}

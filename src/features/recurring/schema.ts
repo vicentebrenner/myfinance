@@ -40,8 +40,8 @@ export const recurringCreateSchema = z
     amount: amountSchema(false),
     due_day: dueDay,
     start_month: z.string().regex(MONTH, 'Escolha o mês de início.'),
-    end_month: z.string(),
-    installments: z.string().trim(),
+    end_month: z.string().default(''),
+    installments: z.string().trim().default(''),
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'expense' && !v.category_id)
