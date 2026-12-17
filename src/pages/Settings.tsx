@@ -26,6 +26,12 @@ export function Settings() {
   const update = useUpdateProfile();
   const [notice, setNotice] = useState<string>();
   const [nameError, setNameError] = useState<string>();
+  const [accountError, setAccountError] = useState<string>();
+
+  function signOut(scope: 'local' | 'global') {
+    setAccountError(undefined);
+    signOutAndLeave(scope).catch((e: unknown) => setAccountError(authErrorMessage(e)));
+  }
 
   async function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,11 +90,12 @@ export function Settings() {
       </Section>
 
       <Section title="Conta">
+        {accountError && <Alert tone="error">{accountError}</Alert>}
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => signOutAndLeave()}>
+          <Button variant="secondary" onClick={() => signOut('local')}>
             Sair
           </Button>
-          <Button variant="secondary" onClick={() => signOutAndLeave('global')}>
+          <Button variant="secondary" onClick={() => signOut('global')}>
             Sair de todos os dispositivos
           </Button>
           <DeleteAccountDialog />

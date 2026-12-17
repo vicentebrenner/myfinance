@@ -56,13 +56,20 @@ export function SignIn() {
 
   async function resend() {
     if (!unconfirmedEmail) return;
+    if (captcha.token === null) {
+      setFormError('Aguarde a verificação de segurança terminar.');
+      return;
+    }
     setBusy(true);
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email: unconfirmedEmail,
-        options: { emailRedirectTo: appUrl('/auth/callback') },
+        options: {
+          emailRedirectTo: appUrl('/auth/callback'),
+          captchaToken: captcha.token ?? undefined,
+        },
       });
       if (error) throw error;
       setFormError(undefined);
@@ -70,6 +77,7 @@ export function SignIn() {
     } catch (error) {
       setFormError(authErrorMessage(error));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   }

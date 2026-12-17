@@ -96,7 +96,7 @@ flowchart LR
   U -->|HTTPS + JWT| SB[(Supabase: Auth + Postgres + RLS)]
   FL[App Flutter - futuro] --> SB
   CR[Cloudflare Cron] -->|ping diário| SB
-  GH[GitHub Actions] -->|migrations aprovadas| SB
+  GH[GitHub Actions] -->|migrations| SB
   GH -->|deploy hook| R
 ```
 
@@ -136,7 +136,7 @@ flowchart LR
 - **[Decidido]** Migrations versionadas em `supabase/migrations/`. **Migration aplicada nunca é editada**: correção é sempre uma migration nova.
 - **Deploy do banco:** workflow `deploy.yml`, disparado por merge na `main`:
   1. A CI completa precisa estar verde (seção 5.5).
-  2. Job `migrate` no GitHub Environment **`production`**, com **aprovação manual do Vicente**: `supabase db push` para produção.
+  2. Job `migrate` no GitHub Environment **`production`**, que só aceita a `main` e roda sozinho depois da CI verde (sem aprovação manual desde 17/12/2026, decisão do Vicente): `supabase db push` para produção.
   3. Depois do banco, o workflow chama o **deploy hook do Render** para publicar o site. O deploy automático do Render fica desligado, para o site novo nunca ir ao ar antes do banco que ele usa.
 - **Estratégia de correção e rollback** (o plano grátis não tem backup automático):
   - Migrations no padrão **expand/contract**: primeiro adiciona (coluna, tabela, função nova), depois o front passa a usar, e só numa migration seguinte remove o antigo. Assim o site anterior continua funcionando durante o deploy.
@@ -848,7 +848,7 @@ O `supabase start` precisa do Docker Desktop aberto. No fim ele mostra a URL e a
 ## 18. Convenções do projeto
 
 - Commits em Conventional Commits, em inglês (`feat(budget): copy previous month budget`). Títulos e descrições de PR em inglês.
-- **[Decidido pelo Vicente em 17/12/2026]** Sem PR: commit e push direto na `main`, depois de rodar lint, typecheck, testes e build no PC. Issues fechadas pelo commit (`Closes #N`). Migrations continuam com aprovação no Environment `production`.
+- **[Decidido pelo Vicente em 17/12/2026]** Sem PR: commit e push direto na `main`, depois de rodar lint, typecheck, testes e build no PC. Issues fechadas pelo commit (`Closes #N`). **[Decidido pelo Vicente em 17/12/2026]** Deploy automático: o Environment `production` não pede mais aprovação; migration que chega na `main` com CI verde vai para produção. Por isso migration destrutiva exige expand/contract e dump antes.
 - `SITUACAO.md` atualizado ao fechar cada tarefa.
 - Prints de README e de PR só com dados fictícios.
 
@@ -872,7 +872,7 @@ Claude guia o Vicente em cada serviço (GitHub, Supabase, Render, Cloudflare, Re
 - Pago, pendente e atrasado, com vencimento separado do pagamento efetivo (7.3).
 - Comparação com o mês anterior no Início, pesquisa, filtros e ordenação nos lançamentos, previsão de 6 meses e notificações internas calculadas.
 - Seção de integridade financeira (8), schema inicial com RLS e funções (9), cenários de teste financeiros (13).
-- Ambientes, migrations com aprovação manual, expand/contract e estratégia de correção (5.4). Variáveis de ambiente (5.6).
+- Ambientes, migrations com deploy automático pela `main`, expand/contract e estratégia de correção (5.4). Variáveis de ambiente (5.6).
 - Autenticação no subcaminho, Turnstile em todos os fluxos, sair de todos os dispositivos, TOTP na Fase 2, exclusão de conta pelo banco (6).
 - Demonstração com banner, limites por usuário anônimo e teste da limpeza (7.12).
 - Paleta do tema escuro com contraste conferido, e o logo aprovado em SVG (Apêndice A).
