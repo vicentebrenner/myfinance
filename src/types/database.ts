@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "categories": {
+            "budgets": {
+                  Row: {
+                    "amount_cents": number,"category_id": string,"created_at": string,"month": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"category_id": string,"created_at"?: string,"month": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"category_id"?: string,"created_at"?: string,"month"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budgets_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"categories": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"id": string,"name": string,"sort_order": number,"updated_at": string,"user_id": string
                   }
@@ -157,7 +177,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_recurring_item":
+            "copy_budget":
+{ Args: { "p_from": string,"p_to": string }; Returns: number
+                           },
+"create_recurring_item":
 { Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
 "delete_my_account":
@@ -208,6 +231,9 @@ isOneToOne: false
                            },
 "seed_default_categories":
 { Args: { "p_user": string }; Returns: undefined
+                           },
+"set_budget":
+{ Args: { "p_amount_cents": number,"p_category_id": string,"p_month": string }; Returns: undefined
                            },
 "set_recurring_amount":
 { Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined

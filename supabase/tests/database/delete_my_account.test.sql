@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a1@test.local'),
@@ -8,6 +8,11 @@ insert into auth.users (id, email) values
 -- A tem lançamento numa categoria: a cascata tem que apagar os dois sem erro de chave estrangeira.
 insert into public.transactions (id, user_id, kind, amount_cents, category_id, occurred_on)
 select gen_random_uuid(), user_id, 'expense', 100, id, '2027-01-10'
+from public.categories where user_id = '00000000-0000-0000-0000-0000000000a1' and name = 'Mercado';
+
+-- A tem teto de orçamento numa categoria.
+insert into public.budgets (user_id, category_id, month, amount_cents)
+select user_id, id, '2027-01-01', 50000
 from public.categories where user_id = '00000000-0000-0000-0000-0000000000a1' and name = 'Mercado';
 
 -- A tem fixo com versão, ajuste e pagamento: tudo sai na cascata.
@@ -47,6 +52,8 @@ select is((select count(*) from public.recurring_items where user_id = '00000000
   + (select count(*) from public.recurring_overrides where user_id = '00000000-0000-0000-0000-0000000000a1')
   + (select count(*) from public.recurring_payments where user_id = '00000000-0000-0000-0000-0000000000a1'),
   0::bigint, 'A recurring rows went with the cascade');
+select is((select count(*) from public.budgets where user_id = '00000000-0000-0000-0000-0000000000a1')::int, 0,
+  'A budgets went with the cascade');
 select is((select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-0000000000b1')::int, 1,
   'B is untouched');
 
