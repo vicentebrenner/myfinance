@@ -16,7 +16,7 @@ React, Vite e TypeScript · Tailwind · Supabase (Postgres, Auth, RLS) · Render
 - Isolamento entre usuários garantido por RLS e testado no banco (pgTAP) e pela API.
 - Dinheiro em centavos inteiros, sem ponto flutuante.
 - Regras financeiras no Postgres, iguais para a web e o futuro app Flutter.
-- Migrations só vão para produção com aprovação manual.
+- Migrations só vão para produção pela main, depois da CI verde.
 
 ## Documentação
 

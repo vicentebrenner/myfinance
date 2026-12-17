@@ -1,7 +1,7 @@
 name: Deploy
 
-# Roda depois da CI verde na main. As migrations esperam a aprovação do Vicente
-# (Environment "production"); o site só sobe depois que o banco estiver migrado.
+# Roda sozinho depois da CI verde na main (Environment "production" só aceita a main, sem
+# aprovação manual); o site só sobe depois que o banco estiver migrado.
 on:
   workflow_run:
     workflows: [CI]
@@ -34,13 +34,13 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       # A CLI 3.x mira o banco local por padrão: --remote aplica no projeto linkado.
-      # --yes: a confirmação humana é a aprovação do Environment "production".
+      # --yes: a CI verde na main é a confirmação.
       - name: Apply migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: supabase db push --remote --yes
-      # Mesmo job: uma aprovação só, e o site nunca sobe se a migration falhar.
+      # Mesmo job: o site nunca sobe se a migration falhar.
       - name: Deploy site on Render
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
