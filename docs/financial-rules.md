@@ -31,13 +31,13 @@ Funções: `month_summary(mês)`, `budget_status(mês)`, `recurring_status(mês)
 
 Valores em reais; nos testes, em centavos.
 
-1. **"Daqui pra frente" não muda o passado.** Aluguel de 100,00 desde jan/2027. Muda para 120,00 a partir de abril: jan a mar = 100,00, abr em diante = 120,00. Depois muda para 110,00 a partir de fevereiro: jan = 100,00, fev em diante = 110,00. → `recurring_amounts.test.sql`
-2. **"Só este mês" com 0.** No mesmo aluguel, julho = 0,00 e agosto volta a 110,00. → `recurring_amounts.test.sql`
-3. **Parcelado 10x.** Notebook de 50,00 em 10x desde jan/2027: em março é a parcela 3 de 10, termina em out/2027 e some em nov/2027. Quitado em jun/2027, some em jul/2027. Comprometido nos 12 meses a partir de jan/2027 = 500,00. → `recurring_amounts.test.sql`, `recurring_status.test.sql`
-4. **Vencimento dia 31 em fevereiro.** Vence em 28/02/2027 e em 29/02/2028. Sem dia de vencimento, vence no último dia do mês. → `recurring_status.test.sql`
-5. **Atrasado e pendente na virada do dia em São Paulo.** 10/02 às 02h59 UTC ainda é dia 9 em São Paulo; às 03h00 UTC já é dia 10. Item que vence em 09/02: no dia 9 está pendente, no dia 10 está atrasado. → `recurring_status.test.sql`
-6. **Lançamento em 31/01 às 23h30 em São Paulo conta em janeiro.** A data gravada é 31/01 (o front calcula o dia em São Paulo); em fevereiro, V não inclui esse gasto. → `month_summary.test.sql`, `src/lib/dates.test.ts`
-7. a 9. Fechamento do mês e caixinhas: **Fase 2**.
-8. **Sobra prevista com categoria estourada.** R = 5.200,00 (receita 5.000,00 + entrada 200,00), F = 1.000,00, Mercado teto 500,00 e gasto 650,00, Lazer teto 500,00 e gasto 200,00, Transporte sem teto e gasto 50,00. Sobra realizada = 5.200 − 1.000 − 900 = 3.300,00. Sobra prevista = 5.200 − 1.000 − (650 + 500 + 50) = 3.000,00. → `month_summary.test.sql`
-9. **Mesmo id enviado duas vezes cria um lançamento só** (e um fixo só). → `transactions.test.sql`, `recurring_items.test.sql`
-10. **Apagar fixo de todos os meses e encerrar.** Encerrar em mar/2027 mantém jan a mar e tira de abr em diante. Apagar remove o item, as versões, os ajustes e os pagamentos de todos os meses. → `recurring_items.test.sql`, `recurring_status.test.sql`
+- **Cenário 1.** **"Daqui pra frente" não muda o passado.** Aluguel de 100,00 desde jan/2027. Muda para 120,00 a partir de abril: jan a mar = 100,00, abr em diante = 120,00. Depois muda para 110,00 a partir de fevereiro: jan = 100,00, fev em diante = 110,00. → `recurring_amounts.test.sql`
+- **Cenário 2.** **"Só este mês" com 0.** No mesmo aluguel, julho = 0,00 e agosto volta a 110,00. → `recurring_amounts.test.sql`
+- **Cenário 3.** **Parcelado 10x.** Notebook de 50,00 em 10x desde jan/2027: em março é a parcela 3 de 10, termina em out/2027 e some em nov/2027. Quitado em jun/2027, some em jul/2027. Comprometido nos 12 meses a partir de jan/2027 = 500,00. → `recurring_amounts.test.sql`, `recurring_status.test.sql`
+- **Cenário 4.** **Vencimento dia 31 em fevereiro.** Vence em 28/02/2027 e em 29/02/2028. Sem dia de vencimento, vence no último dia do mês. → `recurring_status.test.sql`
+- **Cenário 5.** **Atrasado e pendente na virada do dia em São Paulo.** 10/02 às 02h59 UTC ainda é dia 9 em São Paulo; às 03h00 UTC já é dia 10. Item que vence em 09/02: no dia 9 está pendente, no dia 10 está atrasado. → `recurring_status.test.sql`
+- **Cenário 6.** **Lançamento em 31/01 às 23h30 em São Paulo conta em janeiro.** A data gravada é 31/01 (o front calcula o dia em São Paulo); em fevereiro, V não inclui esse gasto. → `month_summary.test.sql`, `src/lib/dates.test.ts`
+- **Cenário 7 a 9.** Fechamento do mês e caixinhas: **Fase 2**.
+- **Cenário 10.** **Sobra prevista com categoria estourada.** R = 5.200,00 (receita 5.000,00 + entrada 200,00), F = 1.000,00, Mercado teto 500,00 e gasto 650,00, Lazer teto 500,00 e gasto 200,00, Transporte sem teto e gasto 50,00. Sobra realizada = 5.200 − 1.000 − 900 = 3.300,00. Sobra prevista = 5.200 − 1.000 − (650 + 500 + 50) = 3.000,00. → `month_summary.test.sql`
+- **Cenário 11.** **Mesmo id enviado duas vezes cria um lançamento só** (e um fixo só). → `transactions.test.sql`, `recurring_items.test.sql`
+- **Cenário 12.** **Apagar fixo de todos os meses e encerrar.** Encerrar em mar/2027 mantém jan a mar e tira de abr em diante. Apagar remove o item, as versões, os ajustes e os pagamentos de todos os meses. → `recurring_items.test.sql`, `recurring_status.test.sql`
