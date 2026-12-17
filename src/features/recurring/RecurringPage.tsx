@@ -5,9 +5,12 @@ import { MonthPicker } from '../../components/MonthPicker';
 import { QueryStatus } from '../../components/QueryStatus';
 import { useMonthParam } from '../../components/useMonthParam';
 import { useToast } from '../../components/useToast';
+import { errorMessage } from '../../lib/errors';
 import { formatBRL } from '../../lib/money';
 import { useCategories } from '../categories/api';
-import { useRecurringStatus, type RecurringStatusRow } from './api';
+import { useMarkPaid, useRecurringStatus, useUnmarkPaid, type RecurringStatusRow } from './api';
+import { Commitments } from './Commitments';
+import { MarkPaidForm } from './MarkPaidForm';
 import { RecurringForm } from './RecurringForm';
 import { RecurringRow } from './RecurringRow';
 
@@ -53,7 +56,29 @@ export function RecurringPage({ kind }: { kind: Kind }) {
   const status = useRecurringStatus(month);
   const categories = useCategories();
   const [creating, setCreating] = useState(false);
+  const [paying, setPaying] = useState<RecurringStatusRow>();
   const toast = useToast();
+  const unmark = useUnmarkPaid();
+  const markPaid = useMarkPaid();
+
+  /** Desmarca na hora; o "Desfazer" marca de novo com a mesma data. */
+  function unmarkWithUndo(row: RecurringStatusRow) {
+    unmark.mutate(
+      { item: row.id, month },
+      {
+        onError: (e) => toast.show(errorMessage(e)),
+        onSuccess: () =>
+          toast.show('Pagamento desmarcado.', {
+            label: 'Desfazer',
+            onAction: () =>
+              markPaid.mutate(
+                { p_item: row.id, p_month: month, p_paid_on: row.paid_on },
+                { onError: (e) => toast.show(errorMessage(e)) },
+              ),
+          }),
+      },
+    );
+  }
   const rows = (status.data ?? []).filter((r) => r.kind === kind);
   const total = rows.reduce((sum, r) => sum + r.amount_cents, 0);
   const groups = groupRows(rows, categories.data ?? []);
@@ -84,7 +109,12 @@ export function RecurringPage({ kind }: { kind: Kind }) {
                 {g.name && <h2 className="text-sm font-medium text-muted">{g.name}</h2>}
                 <ul aria-label={g.name ?? texts.title} className={listClass}>
                   {g.rows.map((r) => (
-                    <RecurringRow key={r.id} row={r} />
+                    <RecurringRow
+                      key={r.id}
+                      row={r}
+                      onPay={() => setPaying(r)}
+                      onUnmark={() => unmarkWithUndo(r)}
+                    />
                   ))}
                 </ul>
               </section>
@@ -92,6 +122,21 @@ export function RecurringPage({ kind }: { kind: Kind }) {
           </>
         )}
       </QueryStatus>
+
+      {kind === 'expense' && <Commitments month={month} />}
+
+      {paying && (
+        <Dialog title="Marcar como pago" onClose={() => setPaying(undefined)}>
+          <MarkPaidForm
+            row={paying}
+            month={month}
+            onDone={() => {
+              setPaying(undefined);
+              toast.show('Pagamento marcado.');
+            }}
+          />
+        </Dialog>
+      )}
 
       {creating && (
         <Dialog title={texts.dialog} onClose={() => setCreating(false)}>
