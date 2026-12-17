@@ -10,7 +10,11 @@ const from = vi.fn(() => ({
 }));
 vi.mock('../lib/supabase', () => ({ supabase: { auth, rpc, from } }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  delete (window as { turnstile?: unknown }).turnstile;
+});
 
 const anonymousSession = {
   ...fakeSession,
@@ -57,5 +61,15 @@ describe('Demo', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/myfinance/inicio'));
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('asks for the captcha before saying it is creating data', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+    window.turnstile = { render: () => 'w1', reset: vi.fn(), remove: vi.fn() };
+    renderAt('/demonstracao');
+
+    expect(await screen.findByText('Confirme que você é humano para começar.')).toBeInTheDocument();
+    expect(screen.queryByText('Criando dados fictícios...')).not.toBeInTheDocument();
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 });

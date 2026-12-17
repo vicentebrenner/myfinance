@@ -71,7 +71,9 @@ export function Demo() {
         </Alert>
       ) : (
         <p role="status" className="text-muted">
-          Criando dados fictícios...
+          {!anonymous && captcha.token === null
+            ? 'Confirme que você é humano para começar.'
+            : 'Criando dados fictícios...'}
         </p>
       )}
       {!anonymous && captcha.widget}
