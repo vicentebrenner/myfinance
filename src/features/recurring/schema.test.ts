@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { amountSchema, recurringCreateSchema } from './schema';
+
+const base = {
+  kind: 'expense',
+  schedule: 'open_ended',
+  name: 'Internet',
+  category_id: 'c1',
+  amount: '99,90',
+  due_day: '10',
+  start_month: '2027-01',
+  end_month: '',
+  installments: '',
+};
+
+function errorOf(input: object) {
+  const result = recurringCreateSchema.safeParse({ ...base, ...input });
+  return result.success ? undefined : result.error.issues[0]!.message;
+}
+
+describe('recurringCreateSchema', () => {
+  it('turns the form into create_recurring_item arguments', () => {
+    expect(recurringCreateSchema.parse(base)).toEqual({
+      p_kind: 'expense',
+      p_schedule: 'open_ended',
+      p_name: 'Internet',
+      p_category_id: 'c1',
+      p_amount_cents: 9990,
+      p_due_day: 10,
+      p_start_month: '2027-01-01',
+    });
+  });
+
+  it('sends the installments and lets the database compute the end', () => {
+    const args = recurringCreateSchema.parse({
+      ...base,
+      schedule: 'installment',
+      installments: '10',
+      end_month: '2027-05',
+    });
+    expect(args.p_installments_total).toBe(10);
+    expect(args.p_end_month).toBeUndefined();
+  });
+
+  it('checks the installments count', () => {
+    expect(errorOf({ schedule: 'installment', installments: '1' })).toBe(
+      'Use de 2 a 120 parcelas.',
+    );
+    expect(errorOf({ schedule: 'installment', installments: '121' })).toBe(
+      'Use de 2 a 120 parcelas.',
+    );
+  });
+
+  it('needs an end not before the start for a fixed term', () => {
+    expect(errorOf({ schedule: 'fixed_term', end_month: '2026-12' })).toBe(
+      'O fim não pode ser antes do início.',
+    );
+    expect(errorOf({ schedule: 'fixed_term', end_month: '' })).toBe('Escolha o mês de fim.');
+    expect(
+      recurringCreateSchema.parse({ ...base, schedule: 'fixed_term', end_month: '2027-06' })
+        .p_end_month,
+    ).toBe('2027-06-01');
+  });
+
+  it('accepts an empty due day and rejects 32', () => {
+    expect(recurringCreateSchema.parse({ ...base, due_day: '' }).p_due_day).toBeUndefined();
+    expect(errorOf({ due_day: '32' })).toBe('Use um dia de 1 a 31.');
+  });
+
+  it('checks name, amount and category', () => {
+    expect(errorOf({ name: '  ' })).toBe('Use de 1 a 60 caracteres.');
+    expect(errorOf({ amount: '0' })).toBe('Digite um valor entre R$ 0,01 e R$ 10.000.000,00.');
+    expect(errorOf({ category_id: null })).toBe('Escolha uma categoria.');
+  });
+
+  it('income has no category and cannot be an installment', () => {
+    expect(recurringCreateSchema.parse({ ...base, kind: 'income' }).p_category_id).toBeUndefined();
+    expect(errorOf({ kind: 'income', schedule: 'installment', installments: '3' })).toBe(
+      'Receita não pode ser parcelada.',
+    );
+  });
+});
+
+describe('amountSchema', () => {
+  it('accepts zero only when allowed', () => {
+    expect(amountSchema(true).parse('0')).toBe(0);
+    expect(amountSchema(true).parse('1.234,56')).toBe(123456);
+    expect(amountSchema(false).safeParse('0').success).toBe(false);
+  });
+});

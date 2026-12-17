@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, formatMonth, lastDayOf, monthOf, todaySP } from './dates';
+import {
+  addMonths,
+  formatDayMonth,
+  formatMonth,
+  lastDayOf,
+  monthInputToMonth,
+  monthOf,
+  monthToMonthInput,
+  todaySP,
+} from './dates';
 
 describe('dates', () => {
   it('todaySP returns Sao Paulo date near UTC midnight', () => {
@@ -18,5 +27,11 @@ describe('dates', () => {
     expect(lastDayOf('2027-02-01')).toBe('2027-02-28');
     expect(lastDayOf('2028-02-01')).toBe('2028-02-29');
     expect(lastDayOf('2027-12-01')).toBe('2027-12-31');
+  });
+
+  it('formatDayMonth and month input conversions', () => {
+    expect(formatDayMonth('2027-02-09')).toBe('09/02');
+    expect(monthInputToMonth('2027-03')).toBe('2027-03-01');
+    expect(monthToMonthInput('2027-03-01')).toBe('2027-03');
   });
 });

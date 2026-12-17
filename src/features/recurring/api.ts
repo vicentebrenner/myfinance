@@ -1,0 +1,134 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from '../../app/session';
+import type { Database } from '../../types/database';
+import { loadSupabase } from '../auth/client';
+import type { RecurringCreateArgs } from './schema';
+
+export type RecurringStatusRow =
+  Database['public']['Functions']['recurring_status']['Returns'][number];
+export type CommitmentRow =
+  Database['public']['Functions']['recurring_commitments']['Returns'][number];
+
+/** Itens que valem no mês, com valor, vencimento e estado (pago, pendente, atrasado). */
+export function useRecurringStatus(month: string) {
+  const userId = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['recurring', userId, month],
+    enabled: !!userId,
+    queryFn: async (): Promise<RecurringStatusRow[]> => {
+      const supabase = await loadSupabase();
+      const { data, error } = await supabase.rpc('recurring_status', { p_month: month });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Total comprometido nos 12 meses a partir de `month`, por item. */
+export function useCommitments(month: string) {
+  const userId = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['commitments', userId, month],
+    enabled: !!userId,
+    queryFn: async (): Promise<CommitmentRow[]> => {
+      const supabase = await loadSupabase();
+      const { data, error } = await supabase.rpc('recurring_commitments', { p_month: month });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function useRecurringMutation<T, R = void>(run: (input: T) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['recurring'] }),
+        client.invalidateQueries({ queryKey: ['commitments'] }),
+      ]),
+  });
+}
+
+function check({ error }: { error: unknown }) {
+  if (error) throw error;
+}
+
+/** Cria o item; o id nasce no formulário, e repetir o mesmo id não duplica. */
+export function useCreateRecurring() {
+  return useRecurringMutation(async (args: RecurringCreateArgs & { p_id: string }) => {
+    const supabase = await loadSupabase();
+    check(await supabase.rpc('create_recurring_item', args));
+  });
+}
+
+export interface RecurringIdentity {
+  id: string;
+  name: string;
+  category_id: string | null;
+  due_day: number | null;
+}
+
+/** Nome, categoria e dia valem para todos os meses. */
+export function useUpdateRecurring() {
+  return useRecurringMutation(async ({ id, ...changes }: RecurringIdentity) => {
+    const supabase = await loadSupabase();
+    check(await supabase.from('recurring_items').update(changes).eq('id', id));
+  });
+}
+
+export type AmountScope = 'this_month' | 'from_now';
+
+export function useSetRecurringAmount() {
+  return useRecurringMutation(
+    async (args: {
+      p_item: string;
+      p_month: string;
+      p_amount_cents: number;
+      p_scope: AmountScope;
+    }) => {
+      const supabase = await loadSupabase();
+      check(await supabase.rpc('set_recurring_amount', args));
+    },
+  );
+}
+
+export function useEndRecurring() {
+  return useRecurringMutation(async (args: { p_item: string; p_last_month: string }) => {
+    const supabase = await loadSupabase();
+    check(await supabase.rpc('end_recurring_item', args));
+  });
+}
+
+/** Apaga de todos os meses, com versões, ajustes e pagamentos. */
+export function useDeleteRecurring() {
+  return useRecurringMutation(async (id: string) => {
+    const supabase = await loadSupabase();
+    check(await supabase.from('recurring_items').delete().eq('id', id));
+  });
+}
+
+export function useMarkPaid() {
+  return useRecurringMutation(
+    async (args: {
+      p_item: string;
+      p_month: string;
+      p_paid_on: string;
+      p_amount_cents?: number;
+    }) => {
+      const supabase = await loadSupabase();
+      check(await supabase.rpc('mark_paid', args));
+    },
+  );
+}
+
+/** Desmarca o pagamento do mês. */
+export function useUnmarkPaid() {
+  return useRecurringMutation(async ({ item, month }: { item: string; month: string }) => {
+    const supabase = await loadSupabase();
+    check(
+      await supabase.from('recurring_payments').delete().eq('item_id', item).eq('month', month),
+    );
+  });
+}

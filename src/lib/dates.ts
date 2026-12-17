@@ -36,3 +36,18 @@ export function lastDayOf(month: string): string {
   next.setUTCDate(0);
   return next.toISOString().slice(0, 10);
 }
+
+/** 'YYYY-MM-DD' → 'DD/MM'. */
+export function formatDayMonth(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+/** Valor de `<input type="month">` ('YYYY-MM') → 'YYYY-MM-01'. */
+export function monthInputToMonth(value: string): string {
+  return `${value}-01`;
+}
+
+/** 'YYYY-MM-01' → valor de `<input type="month">` ('YYYY-MM'). */
+export function monthToMonthInput(month: string): string {
+  return month.slice(0, 7);
+}
