@@ -4,3 +4,5 @@ docs/superpowers
 docs/brand
 .superpowers
 package-lock.json
+src/types/database.ts
+supabase/.branches
