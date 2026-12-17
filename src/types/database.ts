@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "categories": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"id": string,"name": string,"sort_order": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"sort_order": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
                   }
@@ -48,6 +62,12 @@ export type Database = {
                            },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"reorder_categories":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"seed_default_categories":
+{ Args: { "p_user": string }; Returns: undefined
                            }
           }
           Enums: {
