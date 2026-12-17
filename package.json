@@ -18,7 +18,10 @@
     "db:lint": "supabase db lint",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:api": "vitest run -c vitest.api.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:secrets": "node scripts/check-dist-secrets.mjs",
+    "lighthouse": "vite build --mode mock && lhci autorun"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -29,6 +32,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
