@@ -22,7 +22,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -33,7 +33,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -42,7 +42,7 @@ jobs:
   db:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -53,7 +53,7 @@ jobs:
   api:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -67,7 +67,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -93,7 +93,7 @@ jobs:
       VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
       VITE_TURNSTILE_SITE_KEY: ci-placeholder-site-key
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
@@ -104,7 +104,7 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
