@@ -1,0 +1,94 @@
+import { useState, type FormEvent } from 'react';
+import { Alert } from '../../components/Alert';
+import { Button } from '../../components/Button';
+import { Field } from '../../components/Field';
+import { errorMessage } from '../../lib/errors';
+import { monthOf, todaySP } from '../../lib/dates';
+import { download, exportAllZip, exportTransactionsCsv } from './exportData';
+
+type Job = 'csv' | 'zip';
+
+/** "Exportar lançamentos (CSV)" do período e "Exportar tudo (ZIP)" (seção 7.14). */
+export function ExportSection() {
+  const today = todaySP();
+  const [busy, setBusy] = useState<Job>();
+  const [failed, setFailed] = useState<{ job: Job; text: string }>();
+  const [rangeError, setRangeError] = useState<string>();
+  const [range, setRange] = useState({ from: monthOf(today), to: today });
+
+  async function run(job: Job) {
+    setFailed(undefined);
+    setBusy(job);
+    try {
+      if (job === 'csv') {
+        const blob = await exportTransactionsCsv(range.from, range.to);
+        download(blob, `myfinance-lancamentos-${range.from}-a-${range.to}.csv`);
+      } else {
+        download(await exportAllZip(), `myfinance-${todaySP()}.zip`);
+      }
+    } catch (e) {
+      setFailed({ job, text: errorMessage(e) });
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  function exportCsv(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!range.from || !range.to || range.from > range.to) {
+      setRangeError('A data inicial precisa vir antes da final.');
+      return;
+    }
+    setRangeError(undefined);
+    void run('csv');
+  }
+
+  return (
+    <>
+      <p className="text-sm text-muted">
+        Arquivos CSV que abrem no Excel e no Google Planilhas. O ZIP traz um arquivo para cada tipo
+        de dado.
+      </p>
+      {failed && (
+        <Alert tone="error">
+          {failed.text}{' '}
+          <button type="button" className="underline" onClick={() => void run(failed.job)}>
+            Tentar de novo
+          </button>
+        </Alert>
+      )}
+      <form noValidate onSubmit={exportCsv} className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Field
+            label="De"
+            name="from"
+            type="date"
+            value={range.from}
+            onChange={(e) => setRange({ ...range, from: e.target.value })}
+            error={rangeError}
+          />
+          <Field
+            label="Até"
+            name="to"
+            type="date"
+            value={range.to}
+            onChange={(e) => setRange({ ...range, to: e.target.value })}
+          />
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" busy={busy === 'csv'} disabled={busy !== undefined}>
+            Exportar lançamentos (CSV)
+          </Button>
+          <Button
+            variant="secondary"
+            busy={busy === 'zip'}
+            disabled={busy !== undefined}
+            onClick={() => void run('zip')}
+          >
+            Exportar tudo (ZIP)
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}

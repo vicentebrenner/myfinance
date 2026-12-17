@@ -6,6 +6,7 @@ import { ThemeToggle } from '../app/ThemeToggle';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
+import { ExportSection } from '../features/export/ExportSection';
 import { DeleteAccountDialog } from '../features/account/DeleteAccountDialog';
 import { authErrorMessage } from '../features/auth/authErrors';
 import { signOutAndLeave } from '../features/auth/client';
@@ -108,6 +109,10 @@ export function Settings() {
         <Link to="/receitas" className="text-primary underline">
           Receitas
         </Link>
+      </Section>
+
+      <Section title="Exportar">
+        <ExportSection />
       </Section>
 
       <Section title="Conta">
