@@ -58,6 +58,8 @@ begin
   if v_user is null or not coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
     raise exception 'not_anonymous';
   end if;
+  -- Duas chamadas ao mesmo tempo (duas abas) semeariam duas vezes: a segunda espera a primeira.
+  perform pg_advisory_xact_lock(hashtext(v_user::text));
   if exists (select 1 from public.transactions where user_id = v_user)
     or exists (select 1 from public.recurring_items where user_id = v_user)
     or exists (select 1 from public.budgets where user_id = v_user) then
@@ -126,6 +128,32 @@ $$;
 
 revoke execute on function public.seed_demo_data(date) from public, anon;
 grant execute on function public.seed_demo_data(date) to authenticated;
+
+-- A demonstração nunca vira conta real (seção 7.12): conta anônima não ganha e-mail, telefone nem senha.
+create or replace function public.keep_demo_anonymous()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.is_anonymous and (not new.is_anonymous
+    or new.email is distinct from old.email
+    or new.email_change is distinct from old.email_change
+    or new.phone is distinct from old.phone
+    or new.phone_change is distinct from old.phone_change
+    or new.encrypted_password is distinct from old.encrypted_password) then
+    raise exception 'demo_account_is_temporary';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.keep_demo_anonymous() from public, anon, authenticated;
+
+create trigger auth_users_keep_demo_anonymous
+  before update on auth.users
+  for each row execute function public.keep_demo_anonymous();
 
 -- Limpeza de hora em hora: anônimos com mais de 24 h. Os dados vão junto pela cascata de auth.users.
 create or replace function public.cleanup_anonymous_users()

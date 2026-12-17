@@ -41,3 +41,21 @@ it('a real account cannot run the demo seed', async () => {
   expect((await real.rpc('seed_demo_data')).error?.message).toBe('not_anonymous');
   expect((await real.from('transactions').select('id')).data).toEqual([]);
 });
+
+it('the demo never becomes a real account', async () => {
+  const demo = anonymousClient();
+  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const changed = await demo.auth.updateUser({ email: `x-${crypto.randomUUID()}@test.local` });
+  expect(changed.error).not.toBeNull();
+  const changedPassword = await demo.auth.updateUser({ password: 'senha1234' });
+  expect(changedPassword.error).not.toBeNull();
+});
+
+it('two seeds at the same time create the data only once', async () => {
+  const demo = anonymousClient();
+  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const results = await Promise.all([demo.rpc('seed_demo_data'), demo.rpc('seed_demo_data')]);
+  expect(results.map((r) => r.error)).toEqual([null, null]);
+  const items = await demo.from('recurring_items').select('id');
+  expect(items.data).toHaveLength(6);
+});

@@ -1,6 +1,6 @@
 # Banco de dados
 
-Postgres do Supabase. Toda tabela de usuário tem `user_id references auth.users on delete cascade`, RLS `own_rows` (`user_id = (select auth.uid())`), `revoke all` de `anon` e grants por coluna para `authenticated`. Dinheiro em centavos (`bigint`), meses como `date` no dia 1, "hoje" em São Paulo (`today_sp()`).
+Postgres do Supabase. Toda tabela de usuário tem `user_id` e some junto com o usuário (`on delete cascade` direto para `auth.users`, ou via `recurring_items` nas três tabelas `recurring_*` de valores, ajustes e pagamentos), RLS `own_rows` (`user_id = (select auth.uid())`), `revoke all` de `anon` e grants por coluna para `authenticated`. Dinheiro em centavos (`bigint`), meses como `date` no dia 1, "hoje" em São Paulo (`today_sp()`).
 
 ```mermaid
 erDiagram
@@ -45,4 +45,4 @@ Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fix
 | `keepalive`                                                                           | definer  | `anon`                           | Escrita diária do Cron do Cloudflare                                   |
 | `handle_new_user`, `seed_default_categories`, `enforce_demo_limits`, `set_updated_at` | triggers | —                                | Perfil e categorias no cadastro, limites da demonstração, `updated_at` |
 
-Toda função `security definer` usa `set search_path = ''` e confere `auth.uid()`.
+Toda função `security definer` usa `set search_path = ''`. As que o usuário chama conferem `auth.uid()`; `keepalive`, `cleanup_anonymous_users` e os triggers não agem em nome de um usuário. O trigger `keep_demo_anonymous` em `auth.users` impede a conta anônima de ganhar e-mail, telefone ou senha.
