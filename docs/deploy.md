@@ -10,10 +10,11 @@
 
 ## Decisão para o MyFinance
 
-- **`ROUTING_MODE = strip`.** Um **Cloudflare Worker** com a rota `vicentebrenner.com/myfinance*`:
+- **`ROUTING_MODE = keep`.** Um **Cloudflare Worker** com a rota `vicentebrenner.com/myfinance*`:
   - redireciona `/myfinance` → `/myfinance/`;
-  - tira o prefixo `/myfinance` e repassa para `myfinance.onrender.com` (Render Static Site);
+  - repassa o pedido **com o mesmo caminho** para o Render Static Site (`<serviço>.onrender.com/myfinance/...`);
   - é o mesmo Worker do Cron de keep-alive (seção 5.7 da especificação).
 - A rota do Worker tem prioridade sobre a origem, então o Churrasdora continua igual.
-- O build fica em `dist/` (raiz do site no Render) com `base: '/myfinance/'`. No Render, rewrite de `/*` para `/index.html` para o F5 em rota interna.
+- O Vite gera os arquivos em `dist/myfinance/` (`base: '/myfinance/'`) e o Render publica `dist/`. Assim o próprio `onrender.com/myfinance/` funciona igual ao domínio, e dá para testar antes do Cloudflare.
+- No Render (`render.yaml`): rewrite `/myfinance/*` → `/myfinance/index.html` (F5 em rota interna; não vale quando o arquivo existe), redirect `/` → `/myfinance/` e os cabeçalhos de segurança.
 - Limite do Workers Free: 100 mil requisições por dia.
