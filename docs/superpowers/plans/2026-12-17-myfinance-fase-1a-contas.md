@@ -164,7 +164,7 @@
 
 - [ ] **Step 1: Testes que falham** (Playwright): a página pública mostra o que o app faz, "Criar conta" leva a `/criar-conta`, "Entrar" leva a `/entrar`, e os links do rodapé abrem Privacidade e Termos; as três páginas têm um `h1` e passam no `@axe-core/playwright` sem violações sérias.
 - [ ] **Step 2:** `npm run test:e2e`. Esperado: FAIL. `npm install -D @axe-core/playwright`.
-- [ ] **Step 3:** Implementar. Página pública: o que o app faz em 3 blocos (ver a sobra do mês, controlar fixos e parcelados, orçamento por categoria), botões Criar conta e Entrar, rodapé com Privacidade, Termos e GitHub. "Testar sem conta" fica para o plano 1E. Privacidade e Termos em linguagem simples, com o conteúdo da seção 7.14: dados guardados, onde (Supabase, São Paulo), por quanto tempo, que não são vendidos nem compartilhados, como exportar (a partir da v1.0) e excluir, contato `contato@vicentebrenner.com` **[Verificar com o Vicente qual e-mail de contato usar]**, e data da versão.
+- [ ] **Step 3:** Implementar. Página pública: o que o app faz em 3 blocos (ver a sobra do mês, controlar fixos e parcelados, orçamento por categoria), botões Criar conta e Entrar, rodapé com Privacidade, Termos e GitHub. "Testar sem conta" fica para o plano 1E. Privacidade e Termos em linguagem simples, com o conteúdo da seção 7.14: dados guardados, onde (Supabase, São Paulo), por quanto tempo, que não são vendidos nem compartilhados, como exportar (a partir da v1.0) e excluir, contato `vicentebrenner10@gmail.com` (escolhido pelo Vicente), e data da versão.
 - [ ] **Step 4:** `npm run test:e2e; npm run lighthouse`. Esperado: PASS e notas ≥ 90.
 - [ ] **Step 5:** Commit `feat(public): add landing, privacy and terms pages` e push.
 
