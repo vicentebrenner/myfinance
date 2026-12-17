@@ -41,6 +41,12 @@ export function Landing() {
         >
           Entrar
         </Link>
+        <Link
+          to="/demonstracao"
+          className="rounded-md border border-border bg-surface px-4 py-2 font-medium"
+        >
+          Testar sem conta
+        </Link>
       </div>
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         {FEATURES.map((f) => (

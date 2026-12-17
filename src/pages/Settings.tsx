@@ -75,7 +75,7 @@ export function Settings() {
               defaultValue={profile.data.display_name ?? ''}
               error={nameError}
             />
-            <Field label="E-mail" name="email" value={email ?? ''} readOnly />
+            {email && <Field label="E-mail" name="email" value={email} readOnly />}
             <div>
               <Button type="submit" busy={update.isPending}>
                 Salvar nome

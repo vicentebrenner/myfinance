@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../../components/Logo';
 import { ToastProvider } from '../../components/Toast';
+import { DemoBanner } from '../../features/demo/DemoBanner';
 import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 import { LaunchProvider } from '../../features/transactions/LaunchDialog';
 import { useLaunch } from '../../features/transactions/useLaunch';
@@ -54,6 +55,7 @@ export function AppLayout() {
     <ToastProvider>
       <LaunchProvider>
         <div className="min-h-dvh bg-bg pb-20 text-text md:pb-0">
+          <DemoBanner />
           <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
             <NavLink to="/inicio" aria-label="MyFinance, início">
               <Logo />

@@ -50,3 +50,11 @@ export async function skipOnboardingSteps(page: Page) {
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Pular' }).click();
   await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
 }
+
+/** Entra pela demonstração ("Testar sem conta") e espera o Início com os dados fictícios. */
+export async function startDemo(page: Page) {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Testar sem conta' }).click();
+  await expect(page).toHaveURL(/\/inicio$/, { timeout: 15_000 });
+  await expect(page.getByText('Sobra prevista')).toBeVisible();
+}

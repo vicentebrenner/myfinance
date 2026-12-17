@@ -7,4 +7,4 @@ afterEach(cleanup);
 
 // A primeira tela lazy de cada arquivo é transformada na hora; com todos os workers juntos,
 // isso passa de 1 s e o findBy desistia antes.
-configure({ asyncUtilTimeout: 5000 });
+configure({ asyncUtilTimeout: 10000 });
