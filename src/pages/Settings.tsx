@@ -89,6 +89,13 @@ export function Settings() {
         <ThemeToggle onChange={saveTheme} />
       </Section>
 
+      <Section title="Categorias">
+        <p className="text-sm text-muted">Crie, renomeie, mude a ordem e arquive.</p>
+        <Link to="/mais/categorias" className="text-primary underline">
+          Categorias
+        </Link>
+      </Section>
+
       <Section title="Conta">
         {accountError && <Alert tone="error">{accountError}</Alert>}
         <div className="flex flex-wrap gap-2">

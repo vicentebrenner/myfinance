@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { loadSupabase } from '../auth/client';
 
@@ -46,4 +46,44 @@ export function useRecentCategoryIds() {
       return [...new Set(data.map((row) => row.category_id!))].slice(0, 3);
     },
   });
+}
+
+function useCategoryMutation<T>(run: (input: T) => Promise<{ error: unknown }>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: T) => {
+      const { error } = await run(input);
+      if (error) throw error;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['categories'] }),
+  });
+}
+
+export function useCreateCategory() {
+  return useCategoryMutation(async ({ name, sort_order }: { name: string; sort_order: number }) =>
+    (await loadSupabase()).from('categories').insert({ name, sort_order }),
+  );
+}
+
+export function useRenameCategory() {
+  return useCategoryMutation(async ({ id, name }: { id: string; name: string }) =>
+    (await loadSupabase()).from('categories').update({ name }).eq('id', id),
+  );
+}
+
+/** Arquivar ou restaurar: categoria nunca é apagada. */
+export function useArchiveCategory() {
+  return useCategoryMutation(async ({ id, archived }: { id: string; archived: boolean }) =>
+    (await loadSupabase())
+      .from('categories')
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq('id', id),
+  );
+}
+
+/** Nova ordem das ativas, numa transação só (`reorder_categories`). */
+export function useReorderCategories() {
+  return useCategoryMutation(async (ids: string[]) =>
+    (await loadSupabase()).rpc('reorder_categories', { p_ids: ids }),
+  );
 }

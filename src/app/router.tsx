@@ -53,6 +53,10 @@ export function createAppRouter() {
             lazy: page(() => import('../pages/Transactions'), 'Transactions'),
           },
           { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
+          {
+            path: 'mais/categorias',
+            lazy: page(() => import('../pages/Categories'), 'Categories'),
+          },
         ],
       },
     ],
