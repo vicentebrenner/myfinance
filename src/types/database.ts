@@ -51,6 +51,86 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"recurring_amounts": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"effective_month": string,"id": string,"item_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"effective_month": string,"id"?: string,"item_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"effective_month"?: string,"id"?: string,"item_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_amounts_item_id_user_id_fkey"
+      columns: ["item_id","user_id"]
+isOneToOne: false
+      referencedRelation: "recurring_items"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"recurring_items": {
+                  Row: {
+                    "category_id": string | null,"created_at": string,"due_day": number | null,"end_month": string | null,"id": string,"installments_total": number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"id": string,"installments_total"?: number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"id"?: string,"installments_total"?: number | null,"kind"?: string,"name"?: string,"schedule"?: string,"start_month"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_items_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"recurring_overrides": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"item_id": string,"month": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"item_id": string,"month": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"item_id"?: string,"month"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_overrides_item_id_user_id_fkey"
+      columns: ["item_id","user_id"]
+isOneToOne: false
+      referencedRelation: "recurring_items"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"recurring_payments": {
+                  Row: {
+                    "created_at": string,"item_id": string,"month": string,"paid_on": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"item_id": string,"month": string,"paid_on": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"item_id"?: string,"month"?: string,"paid_on"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_payments_item_id_user_id_fkey"
+      columns: ["item_id","user_id"]
+isOneToOne: false
+      referencedRelation: "recurring_items"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"transactions": {
                   Row: {
                     "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
@@ -77,8 +157,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "delete_my_account":
+            "create_recurring_item":
+{ Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
+                           },
+"delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"end_recurring_item":
+{ Args: { "p_item": string,"p_last_month": string }; Returns: undefined
                            },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -101,11 +187,17 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"recurring_month_amount":
+{ Args: { "p_item": string,"p_month": string }; Returns: number
+                           },
 "reorder_categories":
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
 "seed_default_categories":
 { Args: { "p_user": string }; Returns: undefined
+                           },
+"set_recurring_amount":
+{ Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined
                            }
           }
           Enums: {
