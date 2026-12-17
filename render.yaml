@@ -40,3 +40,6 @@ services:
       - path: /myfinance/assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      - path: /myfinance/manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
