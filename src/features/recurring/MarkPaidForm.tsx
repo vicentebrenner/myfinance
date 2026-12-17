@@ -4,9 +4,9 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput, parseBRL } from '../../lib/money';
+import { centsToInput } from '../../lib/money';
 import { useMarkPaid, type RecurringStatusRow } from './api';
-import { amountSchema } from './schema';
+import { amountSchema, sameAmount } from './schema';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -27,12 +27,13 @@ export function MarkPaidForm({
   const [failure, setFailure] = useState<string>();
   const sending = useRef(false);
   const markPaid = useMarkPaid();
-  const changed = parseBRL(amount) !== row.amount_cents;
+  const changed = !sameAmount(amount, row.amount_cents);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (sending.current) return;
-    const cents = amountSchema(false).safeParse(amount);
+    // Aceita 0: um mês de férias (R$ 0) também pode ser marcado como pago.
+    const cents = amountSchema(true).safeParse(amount);
     const dateOk = ISO_DATE.test(paidOn);
     if (!cents.success || !dateOk) {
       setErrors({

@@ -20,6 +20,12 @@ export function amountSchema(allowZero: boolean) {
   });
 }
 
+/** O texto do campo ainda é o valor do mês? Entende "0,00" como R$ 0 (mês de férias). */
+export function sameAmount(text: string, cents: number) {
+  const parsed = amountSchema(true).safeParse(text);
+  return parsed.success && parsed.data === cents;
+}
+
 const dueDay = z
   .string()
   .trim()

@@ -4,7 +4,7 @@ import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput, parseBRL } from '../../lib/money';
+import { centsToInput } from '../../lib/money';
 import {
   useSetRecurringAmount,
   useUpdateRecurring,
@@ -12,7 +12,7 @@ import {
   type RecurringStatusRow,
 } from './api';
 import { CategoryChoice } from './CategoryChoice';
-import { amountSchema } from './schema';
+import { amountSchema, sameAmount } from './schema';
 
 const SCOPES: { value: AmountScope; label: string }[] = [
   { value: 'this_month', label: 'Só este mês' },
@@ -46,7 +46,7 @@ export function EditRecurringForm({
   const [failure, setFailure] = useState<string>();
   const update = useUpdateRecurring();
   const setAmountOf = useSetRecurringAmount();
-  const amountChanged = parseBRL(amount) !== row.amount_cents;
+  const amountChanged = !sameAmount(amount, row.amount_cents);
   // Parcelado tem uma versão só: mudar o valor vale só para o mês.
   const scopes = row.schedule === 'installment' ? SCOPES.slice(0, 1) : SCOPES;
 
