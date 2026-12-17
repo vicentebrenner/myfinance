@@ -59,3 +59,34 @@ it('two seeds at the same time create the data only once', async () => {
   const items = await demo.from('recurring_items').select('id');
   expect(items.data).toHaveLength(6);
 });
+
+it('the seed date cannot be chosen through the API', async () => {
+  const demo = anonymousClient();
+  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const old = await demo.rpc('seed_demo_data', { p_today: '2020-01-01' } as never);
+  expect(old.error).not.toBeNull();
+  const hidden = await demo.schema('private' as never).rpc(
+    'seed_demo_data_at' as never,
+    {
+      p_today: '2020-01-01',
+    } as never,
+  );
+  expect(hidden.error).not.toBeNull();
+  expect((await demo.from('transactions').select('id')).data).toEqual([]);
+});
+
+it('parallel inserts at the demo limit do not go past it', async () => {
+  const demo = anonymousClient();
+  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const row = () => ({
+    id: crypto.randomUUID(),
+    kind: 'income' as const,
+    amount_cents: 100,
+    occurred_on: '2027-01-10',
+  });
+  const filled = await demo.from('transactions').insert(Array.from({ length: 295 }, row));
+  expect(filled.error).toBeNull();
+  await Promise.all(Array.from({ length: 10 }, () => demo.from('transactions').insert(row())));
+  const { count } = await demo.from('transactions').select('id', { count: 'exact', head: true });
+  expect(count).toBe(300);
+});

@@ -23,6 +23,7 @@
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Site                    | Render Static Site `myfinance` (`myfinance-cumh.onrender.com`), Blueprint `render.yaml`, deploy automático desligado                           |
 | Roteamento e keep-alive | Worker `myfinance-edge` (`infra/cloudflare`), publicado com `npm run edge:deploy`                                                              |
+| Conferência do pg_cron  | Workflow `cron-health.yml`, todo dia: falha (e o GitHub manda e-mail) se a limpeza da demonstração falhou ou parou                             |
 | Banco                   | Supabase `myfinance`, organização própria, `sa-east-1`, plano Free                                                                             |
 | Segredos do deploy      | Environment `production` do GitHub: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `RENDER_DEPLOY_HOOK_URL`          |
 | Segredo do Worker       | `SUPABASE_ANON_KEY` (chave pública), no painel do Cloudflare                                                                                   |
@@ -36,6 +37,7 @@
 2. A CI roda de novo na `main`; quando passa, o workflow **Deploy** roda sozinho.
 3. Sem aprovação manual: o Environment `production` só aceita deploy da `main`.
 4. O job roda `supabase db push --remote --yes` e, só se der certo, chama o deploy hook do Render.
+5. O Render limpa o CDN dele a cada deploy. O Worker troca o `s-maxage=300` do HTML por `no-cache` e não repassa cookies do domínio para o Render nem do Render para o navegador. O Worker só muda com `npm run edge:deploy`.
 
 ## Cuidados
 

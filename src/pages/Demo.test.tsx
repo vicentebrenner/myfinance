@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeSession, renderAt } from '../app/test-utils';
 
@@ -71,5 +71,25 @@ describe('Demo', () => {
     expect(await screen.findByText('Confirme que você é humano para começar.')).toBeInTheDocument();
     expect(screen.queryByText('Criando dados fictícios...')).not.toBeInTheDocument();
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('explains a failed captcha instead of waiting forever', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+    let fail = () => {};
+    window.turnstile = {
+      render: (_el, options) => {
+        fail = options['error-callback']!;
+        return 'w1';
+      },
+      reset: vi.fn(),
+      remove: vi.fn(),
+    };
+    renderAt('/demonstracao');
+    await screen.findByText('Confirme que você é humano para começar.');
+    await waitFor(() => expect(fail).not.toBe(undefined));
+    act(() => fail());
+    expect(
+      await screen.findByText(/A verificação de segurança falhou\. Recarregue a página/),
+    ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addMonths,
   formatDayMonth,
@@ -14,6 +14,18 @@ describe('dates', () => {
   it('todaySP returns Sao Paulo date near UTC midnight', () => {
     expect(todaySP(new Date('2027-02-01T02:30:00Z'))).toBe('2027-01-31');
     expect(todaySP(new Date('2027-02-01T03:00:00Z'))).toBe('2027-02-01');
+  });
+
+  it('todaySP does not depend on how the locale formats a date', () => {
+    // Se o formato de 'en-CA' mudar num navegador, o dia ainda sai em 'YYYY-MM-DD'.
+    const format = vi
+      .spyOn(Intl.DateTimeFormat.prototype as { format: unknown }, 'format', 'get')
+      .mockReturnValue(() => '31/01/2027');
+    try {
+      expect(todaySP(new Date('2027-02-01T02:30:00Z'))).toBe('2027-01-31');
+    } finally {
+      format.mockRestore();
+    }
   });
 
   it('monthOf and addMonths', () => {

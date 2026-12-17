@@ -1,4 +1,4 @@
-import { fixHeaders, rewriteToOrigin } from './rewrite';
+import { fixHeaders, originRequest, rewriteToOrigin } from './rewrite';
 
 interface Env {
   ORIGIN: string;
@@ -17,7 +17,7 @@ export default {
     }
     if (target === null) return fetch(request);
 
-    const upstream = await fetch(new Request(target, request), { redirect: 'manual' });
+    const upstream = await fetch(originRequest(target, request), { redirect: 'manual' });
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,

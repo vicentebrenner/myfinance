@@ -11,6 +11,10 @@ describe('authErrorMessage', () => {
     ['over_request_rate_limit', 'Muitas tentativas. Espere um pouco e tente de novo.'],
     ['captcha_failed', 'Não foi possível verificar que você é humano. Tente de novo.'],
     ['otp_expired', 'Este link expirou ou já foi usado.'],
+    [
+      'anonymous_provider_disabled',
+      'A demonstração está desligada agora. Tente mais tarde ou crie uma conta.',
+    ],
   ])('maps %s', (code, message) => {
     expect(authErrorMessage({ code, message: 'x' })).toBe(message);
   });

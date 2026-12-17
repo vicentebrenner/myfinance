@@ -14,7 +14,7 @@ afterEach(() => {
   delete (window as { turnstile?: unknown }).turnstile;
 });
 
-/** Turnstile falso: entrega um token novo a cada render e a cada reset. */
+/** Turnstile falso: entrega um token novo a cada render e a cada reset; diz quantos já entregou. */
 function fakeTurnstile() {
   let n = 0;
   let callback: (token: string) => void = () => {};
@@ -27,12 +27,13 @@ function fakeTurnstile() {
     reset: () => setTimeout(() => callback(`tok${++n}`)),
     remove: vi.fn(),
   };
+  return { delivered: () => n };
 }
 
 describe('SignIn', () => {
   it('sends a fresh captcha token when resending the confirmation e-mail', async () => {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
-    fakeTurnstile();
+    const turnstile = fakeTurnstile();
     auth.signInWithPassword.mockResolvedValue({
       error: Object.assign(new Error('Email not confirmed'), { code: 'email_not_confirmed' }),
     });
@@ -43,10 +44,12 @@ describe('SignIn', () => {
       target: { value: 'ana@exemplo.com' },
     });
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha1234' } });
-    await act(() => new Promise((r) => setTimeout(r)));
+    // Espera o token de verdade (e não um tique): com a máquina carregada, a ordem dos timers varia.
+    await waitFor(() => expect(turnstile.delivered()).toBe(1));
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     const resend = await screen.findByRole('button', { name: 'Reenviar e-mail' });
-    await act(() => new Promise((r) => setTimeout(r)));
+    await waitFor(() => expect(turnstile.delivered()).toBe(2));
+    await act(() => Promise.resolve());
     fireEvent.click(resend);
 
     await waitFor(() => expect(auth.resend).toHaveBeenCalled());

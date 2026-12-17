@@ -78,6 +78,8 @@ jobs:
           eval "$(npx supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
           printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env.local
       - run: npx playwright test
+      # Lighthouse do Início logado (o job lighthouse mede a página pública no build mock).
+      - run: npm run lighthouse:app
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

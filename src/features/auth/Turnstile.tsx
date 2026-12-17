@@ -46,7 +46,7 @@ interface Props {
 /** Widget gerenciado do Cloudflare Turnstile; o script é criado em código (a CSP não aceita inline). */
 export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'load' | 'verify'>();
 
   useEffect(() => {
     let id: string | undefined;
@@ -57,15 +57,21 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
         id = window.turnstile.render(ref.current, {
           sitekey: siteKey,
           language: 'pt-br',
-          callback: (token) => onToken(token),
+          callback: (token) => {
+            setFailed(undefined);
+            onToken(token);
+          },
           'expired-callback': () => onToken(null),
-          'error-callback': () => onToken(null),
+          'error-callback': () => {
+            setFailed('verify');
+            onToken(null);
+          },
         });
         onWidgetId(id);
       })
       .catch(() => {
         onToken(null);
-        if (active) setFailed(true);
+        if (active) setFailed('load');
       });
     return () => {
       active = false;
@@ -79,8 +85,9 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
       <div ref={ref} />
       {failed && (
         <p role="alert" className="text-sm text-danger">
-          Sem conexão: a verificação de segurança não carregou. Confira a internet e recarregue a
-          página.
+          {failed === 'load'
+            ? 'Sem conexão: a verificação de segurança não carregou. Confira a internet e recarregue a página.'
+            : 'A verificação de segurança falhou. Recarregue a página e tente de novo.'}
         </p>
       )}
     </>

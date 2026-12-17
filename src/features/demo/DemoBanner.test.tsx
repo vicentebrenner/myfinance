@@ -22,7 +22,7 @@ function renderWith(session: Session) {
 
 const anonymousSession = {
   ...fakeSession,
-  user: { ...fakeSession.user, is_anonymous: true },
+  user: { ...fakeSession.user, is_anonymous: true, created_at: new Date().toISOString() },
 } as Session;
 
 describe('DemoBanner', () => {
@@ -35,6 +35,19 @@ describe('DemoBanner', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Criar minha conta' }));
     expect(signOutAndLeave).toHaveBeenCalledWith('local', '/criar-conta');
+  });
+
+  it('says an expired demo was deleted and offers to start again', () => {
+    const created = new Date(Date.now() - 24.5 * 3600_000).toISOString();
+    renderWith({
+      ...anonymousSession,
+      user: { ...anonymousSession.user, created_at: created },
+    } as Session);
+    expect(
+      screen.getByText('Esta demonstração passou de 24 horas e os dados foram apagados.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar de novo' }));
+    expect(signOutAndLeave).toHaveBeenCalledWith('local', '/demonstracao');
   });
 
   it('is hidden for a real account', () => {

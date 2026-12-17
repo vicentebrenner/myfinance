@@ -22,6 +22,7 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:secrets": "node scripts/check-dist-secrets.mjs",
     "lighthouse": "vite build --mode mock && lhci autorun",
+    "lighthouse:app": "node scripts/lighthouse-app.mjs",
     "test:prod": "playwright test -c playwright.prod.config.ts",
     "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml",
     "screenshots": "node scripts/screenshots.mjs"
@@ -51,6 +52,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "dotenv": "^18.0.10",
     "jsdom": "^31.3.0",
+    "lighthouse": "^13.8.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",

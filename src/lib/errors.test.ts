@@ -33,6 +33,18 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'recurring' })).toBe(
       'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
     );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'categories' })).toBe(
+      'Na demonstração dá para ter até 30 categorias. Crie sua conta para continuar.',
+    );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'budgets' })).toBe(
+      'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
+    );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'payments' })).toBe(
+      'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',
+    );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'amounts' })).toBe(
+      'Na demonstração dá para fazer até 500 mudanças de valor. Crie sua conta para continuar.',
+    );
   });
 
   it('anything else falls back to the generic message', () => {

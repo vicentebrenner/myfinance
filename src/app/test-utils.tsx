@@ -5,6 +5,15 @@ import { RouterProvider } from 'react-router';
 import { createAppRouter } from './router';
 import { SessionContext } from './session';
 
+// As telas são lazy: a primeira de cada arquivo seria transformada no meio de um findBy, e com
+// todos os workers juntos isso passava do tempo de espera. Carregadas aqui, na coleta do arquivo.
+await Promise.all(
+  Object.values({
+    ...import.meta.glob(['../pages/**/*.tsx', '!../pages/**/*.test.tsx']),
+    ...import.meta.glob('./layouts/AppLayout.tsx'),
+  }).map((load) => load()),
+);
+
 export const fakeSession = {
   access_token: 't',
   refresh_token: 'r',

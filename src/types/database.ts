@@ -246,7 +246,7 @@ isOneToOne: false
 { Args: { "p_user": string }; Returns: undefined
                            },
 "seed_demo_data":
-{ Args: { "p_today"?: string }; Returns: undefined
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "set_budget":
 { Args: { "p_amount_cents": number,"p_category_id": string,"p_month": string }; Returns: undefined

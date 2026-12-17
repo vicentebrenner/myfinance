@@ -13,6 +13,11 @@ const BY_CODE: Record<string, string> = {
 const DEMO_LIMIT: Record<string, string> = {
   transactions: 'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
   recurring: 'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+  categories: 'Na demonstração dá para ter até 30 categorias. Crie sua conta para continuar.',
+  budgets: 'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
+  payments: 'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',
+  amounts:
+    'Na demonstração dá para fazer até 500 mudanças de valor. Crie sua conta para continuar.',
 };
 
 /** O update não achou a linha: ela foi apagada em outra aba ou outro aparelho. */

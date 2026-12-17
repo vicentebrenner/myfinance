@@ -1,8 +1,14 @@
-const spDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+const spDate = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
-/** Data de hoje em São Paulo, 'YYYY-MM-DD'. */
+/** Data de hoje em São Paulo, 'YYYY-MM-DD' (montada pelas partes, sem depender do formato do idioma). */
 export function todaySP(now: Date = new Date()): string {
-  return spDate.format(now);
+  const part = Object.fromEntries(spDate.formatToParts(now).map((p) => [p.type, p.value]));
+  return `${part.year}-${part.month}-${part.day}`;
 }
 
 /** 'YYYY-MM-DD' → primeiro dia do mês, 'YYYY-MM-01'. */

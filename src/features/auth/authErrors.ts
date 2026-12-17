@@ -11,6 +11,8 @@ const BY_CODE: Record<string, string> = {
   over_request_rate_limit: RATE_LIMIT,
   captcha_failed: 'Não foi possível verificar que você é humano. Tente de novo.',
   otp_expired: 'Este link expirou ou já foi usado.',
+  anonymous_provider_disabled:
+    'A demonstração está desligada agora. Tente mais tarde ou crie uma conta.',
 };
 
 /** Traduz um erro do Supabase Auth (ou da rede) para uma mensagem em pt-BR. */

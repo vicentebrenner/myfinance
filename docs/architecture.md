@@ -8,6 +8,7 @@ flowchart LR
   U -->|supabase-js<br/>chave pública| S[(Supabase<br/>Postgres + Auth + RLS)]
   CRON[Cron do Worker<br/>todo dia 6h] -->|rpc keepalive| S
   PGC[pg_cron<br/>de hora em hora] -->|cleanup_anonymous_users| S
+  GHA[GitHub Actions<br/>todo dia] -->|confere o pg_cron| S
   GH[GitHub Actions] -->|migrations| S
   GH -->|deploy hook| R
 ```

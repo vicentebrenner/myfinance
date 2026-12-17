@@ -1,13 +1,14 @@
 # Testes
 
-| Camada        | Ferramenta                       | Onde                      | O que cobre                                                                                  |
-| ------------- | -------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-| Unitário      | Vitest + Testing Library (jsdom) | `src/**/*.test.ts(x)`     | Dinheiro, datas, CSV, textos de estado, formulários e telas com o Supabase simulado          |
-| Banco         | pgTAP                            | `supabase/tests/database` | RLS e isolamento A×B de cada tabela, regras financeiras, limites e limpeza da demonstração   |
-| API           | Vitest + supabase-js             | `tests/api`               | Dois usuários reais no Supabase local: um não lê nem muda nada do outro                      |
-| Ponta a ponta | Playwright + axe                 | `tests/e2e`               | Fluxos completos no celular e no computador, acessibilidade de todas as telas nos dois temas |
-| Qualidade     | Lighthouse CI                    | `lighthouserc.json`       | Desempenho e acessibilidade ≥ 90 (mediana de 3 medições, build `mock`)                       |
-| Produção      | Playwright                       | `tests/smoke`             | Fumaça depois do deploy (`npm run test:prod`)                                                |
+| Camada        | Ferramenta                       | Onde                         | O que cobre                                                                                  |
+| ------------- | -------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Unitário      | Vitest + Testing Library (jsdom) | `src/**/*.test.ts(x)`        | Dinheiro, datas, CSV, textos de estado, formulários e telas com o Supabase simulado          |
+| Banco         | pgTAP                            | `supabase/tests/database`    | RLS e isolamento A×B de cada tabela, regras financeiras, limites e limpeza da demonstração   |
+| API           | Vitest + supabase-js             | `tests/api`                  | Dois usuários reais no Supabase local: um não lê nem muda nada do outro                      |
+| Ponta a ponta | Playwright + axe                 | `tests/e2e`                  | Fluxos completos no celular e no computador, acessibilidade de todas as telas nos dois temas |
+| Qualidade     | Lighthouse CI                    | `lighthouserc.json`          | Desempenho e acessibilidade ≥ 90 (mediana de 3 medições, build `mock`)                       |
+| Qualidade     | Lighthouse (Node)                | `scripts/lighthouse-app.mjs` | O mesmo no Início logado, com os dados da demonstração (depois do e2e, no Supabase local)    |
+| Produção      | Playwright                       | `tests/smoke`                | Fumaça depois do deploy (`npm run test:prod`)                                                |
 
 ## Rodar
 
@@ -21,6 +22,7 @@ npm run test:api
 npm run test:e2e
 npm run build; npm run check:bundle
 npm run lighthouse
+npm run lighthouse:app   # depois do test:e2e (usa o build em dist/)
 ```
 
 A CI roda tudo isso em cada push na `main`; o deploy só sai com tudo verde.
