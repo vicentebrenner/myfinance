@@ -6,6 +6,7 @@ import { loadSupabase } from '../auth/client';
 export interface Profile {
   display_name: string | null;
   theme: ThemePref;
+  onboarding_done: boolean;
 }
 
 export function useProfile() {
@@ -17,10 +18,10 @@ export function useProfile() {
       const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from('profiles')
-        .select('display_name, theme')
+        .select('display_name, theme, onboarding_done')
         .single();
       if (error) throw error;
-      return { display_name: data.display_name, theme: data.theme as ThemePref };
+      return { ...data, theme: data.theme as ThemePref };
     },
   });
 }
@@ -34,6 +35,10 @@ export function useUpdateProfile() {
       const { error } = await supabase.from('profiles').update(changes).eq('user_id', userId!);
       if (error) throw error;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['profile', userId] }),
+    onSuccess: (_data, changes) => {
+      // Aplica já no cache: o Início lê `onboarding_done` logo depois do primeiro acesso.
+      client.setQueryData<Profile>(['profile', userId], (old) => old && { ...old, ...changes });
+      return client.invalidateQueries({ queryKey: ['profile', userId] });
+    },
   });
 }

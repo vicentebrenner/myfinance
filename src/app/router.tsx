@@ -47,6 +47,10 @@ export function createAppRouter() {
         HydrateFallback: Loading,
         children: [
           {
+            path: 'primeiro-acesso',
+            lazy: page(() => import('../pages/Onboarding'), 'Onboarding'),
+          },
+          {
             // A casca logada (com o Lançar e o Zod) só baixa depois de entrar.
             lazy: page(() => import('./layouts/AppLayout'), 'AppLayout'),
             children: [

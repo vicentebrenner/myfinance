@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { newEmail, PASSWORD, signIn, signOut, signUp } from './helpers';
+import { newEmail, PASSWORD, signIn, signOut, signUp, skipOnboardingSteps } from './helpers';
 import { countMessagesFor, latestLinkFor } from './mailpit';
 
-test('sign-up, confirm by e-mail and land on the home', async ({ page }) => {
+test('sign-up, confirm by e-mail, first access and land on the home', async ({ page }) => {
   const email = newEmail();
   await signUp(page, email);
   await page.goto(await latestLinkFor(email));
+  await expect(page).toHaveURL(/\/myfinance\/primeiro-acesso$/);
+  await skipOnboardingSteps(page);
   await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
   await expect(page).toHaveURL(/\/myfinance\/inicio$/);
 });
@@ -28,7 +30,7 @@ test('a confirmation link used twice shows the expired message', async ({ page }
   await signUp(page, email);
   const link = await latestLinkFor(email);
   await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await skipOnboardingSteps(page);
   await signOut(page);
   await page.goto(link);
   await expect(page.getByText('Este link expirou ou já foi usado.')).toBeVisible();
@@ -38,7 +40,7 @@ test('password recovery sets a new password', async ({ page }) => {
   const email = newEmail();
   await signUp(page, email);
   await page.goto(await latestLinkFor(email));
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await skipOnboardingSteps(page);
   await signOut(page);
 
   const before = await countMessagesFor(email);
@@ -63,7 +65,7 @@ test('a protected page without session goes to sign-in and back after it', async
   const email = newEmail();
   await signUp(page, email);
   await page.goto(await latestLinkFor(email));
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await skipOnboardingSteps(page);
   await signOut(page);
 
   await page.goto('./mais');

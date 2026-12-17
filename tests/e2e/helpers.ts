@@ -31,10 +31,22 @@ export async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/myfinance\/$/);
 }
 
-/** Cria a conta, confirma pelo e-mail e deixa a página no Início. */
-export async function signUpConfirmed(page: Page, email = newEmail()) {
+/** Cria a conta e confirma pelo e-mail. Por padrão pula o primeiro acesso e deixa a página no Início. */
+export async function signUpConfirmed(
+  page: Page,
+  email = newEmail(),
+  { skipOnboarding = true } = {},
+) {
   await signUp(page, email);
   await page.goto(await latestLinkFor(email));
-  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
+  await expect(page.getByText('Passo 1 de 3')).toBeVisible();
+  if (skipOnboarding) await skipOnboardingSteps(page);
   return email;
+}
+
+/** Pula os 3 passos do primeiro acesso e espera o Início. */
+export async function skipOnboardingSteps(page: Page) {
+  await expect(page.getByText('Passo 1 de 3')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Pular' }).click();
+  await expect(page.getByRole('heading', { name: /^Olá/ })).toBeVisible();
 }

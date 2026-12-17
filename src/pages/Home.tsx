@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { MonthPicker } from '../components/MonthPicker';
 import { useMonthParam } from '../components/useMonthParam';
@@ -11,6 +12,11 @@ export function Home() {
   const { session } = useSession();
   const profile = useProfile();
   const [month, setMonth] = useMonthParam();
+  // Espera o perfil para não mostrar o Início por um instante antes de ir ao primeiro acesso.
+  if (profile.isPending && profile.fetchStatus === 'fetching') return null;
+  // Conta que ainda não passou pelo primeiro acesso (nova ou de antes dele existir).
+  if (profile.data && !profile.data.onboarding_done)
+    return <Navigate to="/primeiro-acesso" replace />;
   const name =
     profile.data?.display_name ?? (session?.user.user_metadata.display_name as string | undefined);
   return (
