@@ -182,6 +182,9 @@ isOneToOne: false
               "budget_cents": number,"category_id": string,"name": string,"sort_order": number,"spent_cents": number,"status": string
             }[]
                            },
+"cleanup_anonymous_users":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "copy_budget":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
@@ -241,6 +244,9 @@ isOneToOne: false
                            },
 "seed_default_categories":
 { Args: { "p_user": string }; Returns: undefined
+                           },
+"seed_demo_data":
+{ Args: { "p_today"?: string }; Returns: undefined
                            },
 "set_budget":
 { Args: { "p_amount_cents": number,"p_category_id": string,"p_month": string }; Returns: undefined

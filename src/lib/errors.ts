@@ -7,10 +7,21 @@ const BY_CODE: Record<string, string> = {
   '23505': 'Já existe uma categoria com esse nome.',
 };
 
+const DEMO_LIMIT: Record<string, string> = {
+  transactions: 'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
+  recurring: 'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+};
+
 /** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem em pt-BR. */
 export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
-    const { code, message } = error as { code?: unknown; message?: unknown };
+    const { code, message, details } = error as {
+      code?: unknown;
+      message?: unknown;
+      details?: unknown;
+    };
+    if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
+      return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))
       return 'Sem conexão. Tente de novo.';
     if (typeof code === 'string' && code in BY_CODE) return BY_CODE[code]!;

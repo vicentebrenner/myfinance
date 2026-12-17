@@ -20,6 +20,15 @@ describe('errorMessage', () => {
     );
   });
 
+  it('demo limits explain the limit and point to sign up', () => {
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'transactions' })).toBe(
+      'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
+    );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'recurring' })).toBe(
+      'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+    );
+  });
+
   it('anything else falls back to the generic message', () => {
     expect(errorMessage({ code: '42501' })).toBe('Algo deu errado. Tente de novo.');
   });
