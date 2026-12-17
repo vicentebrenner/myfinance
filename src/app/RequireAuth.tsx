@@ -14,7 +14,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!session) {
-    return <Navigate to="/entrar" state={{ from: location.pathname }} replace />;
+    return (
+      <Navigate
+        to="/entrar"
+        state={{ from: location.pathname + location.search + location.hash }}
+        replace
+      />
+    );
   }
   return children;
 }

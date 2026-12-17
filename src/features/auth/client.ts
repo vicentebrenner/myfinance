@@ -19,3 +19,20 @@ export async function signOutAndLeave(scope: 'local' | 'global' = 'local', path 
   if (error) throw error;
   window.location.replace(appUrl(path));
 }
+
+const AFTER_LOGIN = 'myfinance:after-login';
+
+/** O Google volta sempre para /auth/callback: guarda para onde o usuário ia. */
+export function rememberAfterLogin(path: string) {
+  sessionStorage.setItem(AFTER_LOGIN, path);
+}
+
+/** Lê o caminho guardado; só aceita caminho interno ("/x", nunca "//host"). */
+export function afterLoginPath(): string {
+  const path = sessionStorage.getItem(AFTER_LOGIN);
+  return path && /^\/(?![/\\])/.test(path) ? path : '/inicio';
+}
+
+export function forgetAfterLogin() {
+  sessionStorage.removeItem(AFTER_LOGIN);
+}

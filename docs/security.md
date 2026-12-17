@@ -28,3 +28,4 @@ O site é estático. No bundle vão só a URL do Supabase, a chave pública (`an
 
 - Sem backup automático no plano grátis do Supabase: dump manual (veja `deploy.md`).
 - E-mails novos podem cair no spam enquanto o domínio ganha reputação (SPF, DKIM e DMARC estão configurados).
+- Scanners de link de alguns provedores de e-mail (ex.: Outlook Safe Links) abrem o link antes da pessoa. Com PKCE o scanner não consegue trocar o código (falta o `code_verifier` do navegador), mas em alguns casos o token é gasto e a pessoa vê "Este link expirou ou já foi usado.": a tela oferece pedir outro link.

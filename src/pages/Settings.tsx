@@ -27,6 +27,7 @@ export function Settings() {
   const update = useUpdateProfile();
   const [notice, setNotice] = useState<string>();
   const [nameError, setNameError] = useState<string>();
+  const [saveError, setSaveError] = useState<string>();
   const [accountError, setAccountError] = useState<string>();
 
   function signOut(scope: 'local' | 'global') {
@@ -42,20 +43,31 @@ export function Settings() {
       return;
     }
     setNameError(undefined);
+    setNotice(undefined);
+    setSaveError(undefined);
     await update.mutateAsync({ display_name: name }).then(
       () => setNotice('Nome salvo.'),
-      (e: unknown) => setNotice(authErrorMessage(e)),
+      (e: unknown) => setSaveError(authErrorMessage(e)),
     );
   }
 
   function saveTheme(theme: ThemePref) {
-    update.mutate({ theme }, { onSuccess: () => setNotice('Tema salvo.') });
+    setNotice(undefined);
+    setSaveError(undefined);
+    update.mutate(
+      { theme },
+      {
+        onSuccess: () => setNotice('Tema salvo.'),
+        onError: (e) => setSaveError(`O tema não foi salvo na conta. ${authErrorMessage(e)}`),
+      },
+    );
   }
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="text-2xl font-semibold">Configurações</h1>
       {notice && <Alert tone="success">{notice}</Alert>}
+      {saveError && <Alert tone="error">{saveError}</Alert>}
 
       <Section title="Perfil">
         {profile.isPending ? (

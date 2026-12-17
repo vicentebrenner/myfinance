@@ -5,7 +5,7 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { authErrorMessage } from '../../features/auth/authErrors';
 import { AuthCard } from '../../features/auth/AuthCard';
-import { appUrl, loadSupabase } from '../../features/auth/client';
+import { appUrl, loadSupabase, rememberAfterLogin } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signInSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
@@ -84,6 +84,7 @@ export function SignIn() {
 
   async function google() {
     setBusy(true);
+    rememberAfterLogin(from);
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.signInWithOAuth({

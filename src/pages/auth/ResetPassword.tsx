@@ -43,7 +43,11 @@ export function ResetPassword() {
     <AuthCard title="Nova senha">
       {exchange === 'working' && <p className="text-muted">Verificando o link…</p>}
       {exchange === 'invalid' && (
-        <ExpiredLink retryTo="/recuperar-senha" retryLabel="Pedir outro link" />
+        <ExpiredLink
+          retryTo="/recuperar-senha"
+          retryLabel="Pedir outro link"
+          hint="Peça um novo link: cada link de troca de senha vale uma vez só."
+        />
       )}
       {exchange === 'ok' && (
         <>

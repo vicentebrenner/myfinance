@@ -1,0 +1,117 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeSession, renderAt } from '../../app/test-utils';
+
+const auth = {
+  signInWithOAuth: vi.fn(),
+  exchangeCodeForSession: vi.fn(),
+};
+const profileUpdate = vi.fn();
+const from = vi.fn(() => ({
+  select: () => ({
+    single: async () => ({
+      data: { display_name: 'Ana', theme: 'system', onboarding_done: true },
+      error: null,
+    }),
+  }),
+  update: () => ({ eq: profileUpdate }),
+}));
+vi.mock('../../lib/supabase', () => ({ supabase: { auth, from } }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+  sessionStorage.clear();
+  delete (window as { turnstile?: unknown }).turnstile;
+  document.head.querySelectorAll('script').forEach((s) => s.remove());
+});
+
+describe('account flows', () => {
+  it('keeps the query and hash of a protected page to come back after sign-in', async () => {
+    renderAt('/lancamentos?de=2026-01-01#lista');
+    await screen.findByRole('heading', { name: 'Entrar' });
+    expect((window.history.state as { usr?: { from?: string } }).usr?.from).toBe(
+      '/lancamentos?de=2026-01-01#lista',
+    );
+  });
+
+  it('explains an expired reset link without talking about e-mail confirmation', async () => {
+    renderAt('/redefinir-senha');
+    expect(await screen.findByText('Este link expirou ou já foi usado.')).toBeInTheDocument();
+    expect(screen.queryByText(/confirmou o e-mail/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Peça um novo link/)).toBeInTheDocument();
+  });
+
+  it('shows the expired message for #error=otp_expired on the callback', async () => {
+    renderAt('/auth/callback#error=access_denied&error_code=otp_expired');
+    expect(await screen.findByText('Este link expirou ou já foi usado.')).toBeInTheDocument();
+  });
+
+  it('says the Google sign-in was cancelled instead of "link expired"', async () => {
+    renderAt('/auth/callback?error=access_denied&error_description=cancelled');
+    expect(await screen.findByText('Você cancelou a entrada com o Google.')).toBeInTheDocument();
+    expect(screen.queryByText('Este link expirou ou já foi usado.')).not.toBeInTheDocument();
+  });
+
+  it('remembers where the user was going before Google sign-in', async () => {
+    auth.signInWithOAuth.mockResolvedValue({ error: null });
+    renderAt('/orcamento');
+    fireEvent.click(await screen.findByRole('button', { name: 'Entrar com Google' }));
+    await waitFor(() => expect(auth.signInWithOAuth).toHaveBeenCalled());
+    expect(sessionStorage.getItem('myfinance:after-login')).toBe('/orcamento');
+  });
+
+  it('goes back to the saved page after the Google callback', async () => {
+    sessionStorage.setItem('myfinance:after-login', '/orcamento');
+    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+    renderAt('/auth/callback?code=abc', fakeSession);
+    await waitFor(() => expect(window.location.pathname).toBe('/myfinance/orcamento'));
+    expect(sessionStorage.getItem('myfinance:after-login')).toBeNull();
+  });
+
+  it('ignores a saved page that points outside the app', async () => {
+    sessionStorage.setItem('myfinance:after-login', '//evil.example');
+    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+    renderAt('/auth/callback?code=abc', fakeSession);
+    await waitFor(() => expect(window.location.pathname).toBe('/myfinance/inicio'));
+  });
+
+  it('shows "Abrir o app" instead of Entrar on public pages when signed in', async () => {
+    renderAt('/privacidade', fakeSession);
+    expect(await screen.findByRole('link', { name: 'Abrir o app' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
+  });
+
+  it('says there is no connection when the captcha script fails to load', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
+    renderAt('/entrar');
+    await screen.findByRole('heading', { name: 'Entrar' });
+    const script = await waitFor(() => {
+      const found = document.head.querySelector('script[src*="turnstile"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    act(() => {
+      script.dispatchEvent(new Event('error'));
+    });
+    expect(
+      await screen.findByText(/Sem conexão: a verificação de segurança não carregou/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a failed name save as an error', async () => {
+    profileUpdate.mockResolvedValue({ error: new TypeError('offline') });
+    renderAt('/mais', fakeSession);
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar nome' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão. Tente de novo.');
+  });
+
+  it('warns when the theme could not be saved', async () => {
+    profileUpdate.mockResolvedValue({ error: new TypeError('offline') });
+    renderAt('/mais', fakeSession);
+    fireEvent.click(await screen.findByRole('button', { name: 'Escuro' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O tema não foi salvo na conta. Sem conexão. Tente de novo.',
+    );
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface TurnstileOptions {
   sitekey: string;
@@ -46,6 +46,7 @@ interface Props {
 /** Widget gerenciado do Cloudflare Turnstile; o script é criado em código (a CSP não aceita inline). */
 export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let id: string | undefined;
@@ -62,7 +63,10 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
         });
         onWidgetId(id);
       })
-      .catch(() => onToken(null));
+      .catch(() => {
+        onToken(null);
+        if (active) setFailed(true);
+      });
     return () => {
       active = false;
       if (id) window.turnstile?.remove(id);
@@ -70,5 +74,15 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
     };
   }, [siteKey, onToken, onWidgetId]);
 
-  return <div ref={ref} />;
+  return (
+    <>
+      <div ref={ref} />
+      {failed && (
+        <p role="alert" className="text-sm text-danger">
+          Sem conexão: a verificação de segurança não carregou. Confira a internet e recarregue a
+          página.
+        </p>
+      )}
+    </>
+  );
 }

@@ -1,8 +1,10 @@
 import { Link, Outlet } from 'react-router';
 import { Logo } from '../../components/Logo';
+import { useSession } from '../session';
 import { ThemeToggle } from '../ThemeToggle';
 
 export function PublicLayout() {
+  const signedIn = !!useSession().session;
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
@@ -10,15 +12,26 @@ export function PublicLayout() {
           <Logo />
         </Link>
         <nav aria-label="Conta" className="flex items-center gap-2 text-sm">
-          <Link to="/entrar" className="rounded-md px-3 py-1.5 text-text">
-            Entrar
-          </Link>
-          <Link
-            to="/criar-conta"
-            className="rounded-md bg-primary-btn px-3 py-1.5 font-medium text-on-primary"
-          >
-            Criar conta
-          </Link>
+          {signedIn ? (
+            <Link
+              to="/inicio"
+              className="rounded-md bg-primary-btn px-3 py-1.5 font-medium text-on-primary"
+            >
+              Abrir o app
+            </Link>
+          ) : (
+            <>
+              <Link to="/entrar" className="rounded-md px-3 py-1.5 text-text">
+                Entrar
+              </Link>
+              <Link
+                to="/criar-conta"
+                className="rounded-md bg-primary-btn px-3 py-1.5 font-medium text-on-primary"
+              >
+                Criar conta
+              </Link>
+            </>
+          )}
         </nav>
       </header>
       <div className="flex-1">
