@@ -36,3 +36,4 @@ test-results
 .claude/
 brand/
 infra/cloudflare/.wrangler
+*.tsbuildinfo
