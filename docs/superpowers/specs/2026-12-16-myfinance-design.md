@@ -848,8 +848,7 @@ O `supabase start` precisa do Docker Desktop aberto. No fim ele mostra a URL e a
 ## 18. Convenções do projeto
 
 - Commits em Conventional Commits, em inglês (`feat(budget): copy previous month budget`). Títulos e descrições de PR em inglês.
-- Commit e push só quando o Vicente pedir.
-- Um PR por issue, ligado com `Closes #N`.
+- **[Decidido pelo Vicente em 17/12/2026]** Sem PR: commit e push direto na `main`, depois de rodar lint, typecheck, testes e build no PC. Issues fechadas pelo commit (`Closes #N`). Migrations continuam com aprovação no Environment `production`.
 - `SITUACAO.md` atualizado ao fechar cada tarefa.
 - Prints de README e de PR só com dados fictícios.
 
