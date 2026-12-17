@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { authErrorMessage } from '../../features/auth/authErrors';
 import { AuthCard } from '../../features/auth/AuthCard';
+import { GoogleButton } from '../../features/auth/GoogleButton';
 import { appUrl, loadSupabase, rememberAfterLogin } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signInSchema } from '../../features/auth/schemas';
@@ -19,6 +20,7 @@ export function SignIn() {
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
   const captcha = useCaptcha();
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,9 +126,21 @@ export function SignIn() {
       <Link to="/recuperar-senha" className="text-sm text-primary">
         Esqueci minha senha
       </Link>
-      <Button variant="secondary" busy={busy} onClick={google}>
-        Entrar com Google
-      </Button>
+      {googleClientId ? (
+        <GoogleButton
+          clientId={googleClientId}
+          captchaToken={captcha.token}
+          onSignedIn={() => navigate(from, { replace: true })}
+          onError={(message) => {
+            setFormError(message);
+            captcha.reset();
+          }}
+        />
+      ) : (
+        <Button variant="secondary" busy={busy} onClick={google}>
+          Entrar com Google
+        </Button>
+      )}
       <p className="text-sm text-muted">
         Não tem conta?{' '}
         <Link to="/criar-conta" className="font-medium text-primary">

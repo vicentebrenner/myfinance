@@ -19,17 +19,17 @@
 
 ## Estado atual (17/12/2026)
 
-| Peça                    | Onde                                                                                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Site                    | Render Static Site `myfinance` (`myfinance-cumh.onrender.com`), Blueprint `render.yaml`, deploy automático desligado                           |
-| Roteamento e keep-alive | Worker `myfinance-edge` (`infra/cloudflare`), publicado com `npm run edge:deploy`                                                              |
-| Conferência do pg_cron  | Workflow `cron-health.yml`, todo dia: falha (e o GitHub manda e-mail) se a limpeza da demonstração falhou ou parou                             |
-| Banco                   | Supabase `myfinance`, organização própria, `sa-east-1`, plano Free                                                                             |
-| Segredos do deploy      | Environment `production` do GitHub: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `RENDER_DEPLOY_HOOK_URL`          |
-| Segredo do Worker       | `SUPABASE_ANON_KEY` (chave pública), no painel do Cloudflare                                                                                   |
-| E-mail do Auth          | SMTP do Resend (`smtp.resend.com:465`, remetente `no-reply@vicentebrenner.com`), chave no painel do Supabase; textos em `docs/email-templates` |
-| Login com Google        | Projeto `myfinance-518016` no Google Cloud (cliente Web); Client ID e Secret no Supabase → Providers → Google                                  |
-| Turnstile               | Widget no Cloudflare; site key em `VITE_TURNSTILE_SITE_KEY` no Render, secret key no Supabase → Attack Protection                              |
+| Peça                    | Onde                                                                                                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Site                    | Render Static Site `myfinance` (`myfinance-cumh.onrender.com`), Blueprint `render.yaml`, deploy automático desligado                                                                                                                            |
+| Roteamento e keep-alive | Worker `myfinance-edge` (`infra/cloudflare`), publicado com `npm run edge:deploy`                                                                                                                                                               |
+| Conferência do pg_cron  | Workflow `cron-health.yml`, todo dia: falha (e o GitHub manda e-mail) se a limpeza da demonstração falhou ou parou                                                                                                                              |
+| Banco                   | Supabase `myfinance`, organização própria, `sa-east-1`, plano Free                                                                                                                                                                              |
+| Segredos do deploy      | Environment `production` do GitHub: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `RENDER_DEPLOY_HOOK_URL`                                                                                                           |
+| Segredo do Worker       | `SUPABASE_ANON_KEY` (chave pública), no painel do Cloudflare                                                                                                                                                                                    |
+| E-mail do Auth          | SMTP do Resend (`smtp.resend.com:465`, remetente `no-reply@vicentebrenner.com`), chave no painel do Supabase; textos em `docs/email-templates`                                                                                                  |
+| Login com Google        | Projeto `myfinance-518016` no Google Cloud (cliente Web); Client ID e Secret no Supabase → Providers → Google; o mesmo Client ID em `VITE_GOOGLE_CLIENT_ID` no Render (botão oficial do Google, origem `https://vicentebrenner.com` autorizada) |
+| Turnstile               | Widget no Cloudflare; site key em `VITE_TURNSTILE_SITE_KEY` no Render, secret key no Supabase → Attack Protection                                                                                                                               |
 
 ## Como sai um deploy
 

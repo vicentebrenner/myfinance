@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { authErrorMessage } from '../../features/auth/authErrors';
 import { AuthCard } from '../../features/auth/AuthCard';
+import { GoogleButton } from '../../features/auth/GoogleButton';
 import { appUrl, loadSupabase } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signUpSchema } from '../../features/auth/schemas';
@@ -16,6 +17,8 @@ export function SignUp() {
   const [sentTo, setSentTo] = useState<string>();
   const [busy, setBusy] = useState(false);
   const captcha = useCaptcha();
+  const navigate = useNavigate();
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,6 +121,31 @@ export function SignUp() {
           Criar conta
         </Button>
       </form>
+      {googleClientId && (
+        <>
+          <GoogleButton
+            clientId={googleClientId}
+            captchaToken={captcha.token}
+            text="signup_with"
+            onSignedIn={() => navigate('/inicio', { replace: true })}
+            onError={(message) => {
+              setFormError(message);
+              captcha.reset();
+            }}
+          />
+          <p className="text-xs text-muted">
+            Ao continuar com o Google, você aceita os{' '}
+            <Link to="/termos" className="text-primary">
+              Termos de Uso
+            </Link>{' '}
+            e a{' '}
+            <Link to="/privacidade" className="text-primary">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
+        </>
+      )}
       <p className="text-sm text-muted">
         Já tem conta?{' '}
         <Link to="/entrar" className="font-medium text-primary">

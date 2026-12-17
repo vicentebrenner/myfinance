@@ -4,6 +4,7 @@ import { fakeSession, renderAt } from '../../app/test-utils';
 
 const auth = {
   signInWithOAuth: vi.fn(),
+  signInWithIdToken: vi.fn(),
   exchangeCodeForSession: vi.fn(),
 };
 const profileUpdate = vi.fn();
@@ -23,6 +24,7 @@ afterEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   delete (window as { turnstile?: unknown }).turnstile;
+  delete (window as { google?: unknown }).google;
   document.head.querySelectorAll('script').forEach((s) => s.remove());
 });
 
@@ -113,5 +115,39 @@ describe('account flows', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'O tema não foi salvo na conta. Sem conexão. Tente de novo.',
     );
+  });
+
+  it('uses the official Google button and opens the app after it', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'cid');
+    let callback: (r: { credential: string }) => void = () => {};
+    window.google = {
+      accounts: {
+        id: {
+          initialize: (o: { callback: typeof callback }) => {
+            callback = o.callback;
+          },
+          renderButton: vi.fn(),
+        },
+      },
+    } as unknown as typeof window.google;
+    auth.signInWithIdToken.mockResolvedValue({ error: null });
+    // Com a sessão já no contexto, a ida para o Início depois do Google não volta para Entrar.
+    renderAt('/entrar', fakeSession);
+    await screen.findByRole('heading', { name: 'Entrar' });
+    expect(screen.queryByRole('button', { name: 'Entrar com Google' })).toBeNull();
+    await waitFor(() => expect(window.google!.accounts.id.renderButton).toHaveBeenCalled());
+    await act(async () => callback({ credential: 'jwt' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/myfinance/inicio'));
+  });
+
+  it('offers the official Google button on sign up too', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'cid');
+    const renderButton = vi.fn();
+    window.google = {
+      accounts: { id: { initialize: vi.fn(), renderButton } },
+    } as unknown as typeof window.google;
+    renderAt('/criar-conta');
+    await waitFor(() => expect(renderButton).toHaveBeenCalled());
+    expect(renderButton.mock.calls[0]![1]).toMatchObject({ text: 'signup_with' });
   });
 });
