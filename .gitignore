@@ -33,3 +33,5 @@ supabase/.temp
 playwright-report
 test-results
 .lighthouseci
+.claude/
+brand/

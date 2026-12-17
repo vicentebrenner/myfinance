@@ -1,0 +1,16 @@
+name: Funcionalidade
+description: Algo novo para o MyFinance
+labels: []
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que
+      description: O que a pessoa usuária consegue fazer quando isso estiver pronto?
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Critério de pronto
+      description: Como saber que terminou (testes, telas, regras).
+    validations: { required: true }
