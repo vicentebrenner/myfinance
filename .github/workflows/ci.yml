@@ -15,7 +15,7 @@ concurrency:
 env:
   # Serviços do Supabase local que nenhum teste usa.
   SB_EXCLUDE_DB: gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-  SB_EXCLUDE_API: realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+  SB_EXCLUDE_API: realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
   SB_EXCLUDE_E2E: realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
 jobs:
