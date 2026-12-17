@@ -16,6 +16,7 @@ env:
   # Serviços do Supabase local que nenhum teste usa.
   SB_EXCLUDE_DB: gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
   SB_EXCLUDE_API: realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+  SB_EXCLUDE_E2E: realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
 jobs:
   lint:
@@ -71,6 +72,11 @@ jobs:
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npx supabase start -x "$SB_EXCLUDE_E2E"
+      - name: Write .env.local from the local stack
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env.local
       - run: npx playwright test
       - if: failure()
         uses: actions/upload-artifact@v4

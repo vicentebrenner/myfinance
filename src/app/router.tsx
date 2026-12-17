@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from './layouts/AppLayout';
 import { PublicLayout } from './layouts/PublicLayout';
+import { Loading } from './Loading';
 import { NotFound } from './NotFound';
 import { RequireAuth } from './RequireAuth';
 
@@ -16,6 +17,7 @@ export function createAppRouter() {
     [
       {
         element: <PublicLayout />,
+        HydrateFallback: Loading,
         children: [
           { index: true, lazy: page(() => import('../pages/Landing'), 'Landing') },
           { path: 'entrar', lazy: page(() => import('../pages/auth/SignIn'), 'SignIn') },
@@ -41,6 +43,7 @@ export function createAppRouter() {
             <AppLayout />
           </RequireAuth>
         ),
+        HydrateFallback: Loading,
         children: [
           { path: 'inicio', lazy: page(() => import('../pages/Home'), 'Home') },
           { path: 'mais', lazy: page(() => import('../pages/More'), 'More') },
