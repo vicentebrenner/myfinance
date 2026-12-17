@@ -96,6 +96,13 @@ export function Settings() {
         </Link>
       </Section>
 
+      <Section title="Receitas">
+        <p className="text-sm text-muted">Salário e outras entradas que se repetem todo mês.</p>
+        <Link to="/receitas" className="text-primary underline">
+          Receitas
+        </Link>
+      </Section>
+
       <Section title="Conta">
         {accountError && <Alert tone="error">{accountError}</Alert>}
         <div className="flex flex-wrap gap-2">

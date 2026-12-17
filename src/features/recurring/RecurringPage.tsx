@@ -8,19 +8,29 @@ import { useToast } from '../../components/useToast';
 import { errorMessage } from '../../lib/errors';
 import { formatBRL } from '../../lib/money';
 import { useCategories } from '../categories/api';
-import { useMarkPaid, useRecurringStatus, useUnmarkPaid, type RecurringStatusRow } from './api';
+import {
+  useDeleteRecurring,
+  useMarkPaid,
+  useRecurringStatus,
+  useUnmarkPaid,
+  type RecurringStatusRow,
+} from './api';
 import { Commitments } from './Commitments';
+import { EditRecurringForm } from './EditRecurringForm';
+import { EndRecurringForm } from './EndRecurringForm';
 import { MarkPaidForm } from './MarkPaidForm';
 import { RecurringForm } from './RecurringForm';
 import { RecurringRow } from './RecurringRow';
 
 type Kind = 'expense' | 'income';
+type Mode = 'edit' | 'end' | 'delete';
 
 const TEXTS = {
   expense: {
     title: 'Gastos fixos',
     add: 'Novo fixo',
     dialog: 'Novo gasto fixo',
+    edit: 'Editar gasto fixo',
     empty: 'Nenhum gasto fixo neste mês.',
     saved: 'Fixo salvo.',
   },
@@ -28,6 +38,7 @@ const TEXTS = {
     title: 'Receitas',
     add: 'Nova receita',
     dialog: 'Nova receita',
+    edit: 'Editar receita',
     empty: 'Nenhuma receita neste mês.',
     saved: 'Receita salva.',
   },
@@ -57,6 +68,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
   const categories = useCategories();
   const [creating, setCreating] = useState(false);
   const [paying, setPaying] = useState<RecurringStatusRow>();
+  const [editing, setEditing] = useState<{ row: RecurringStatusRow; mode: Mode }>();
+  const remove = useDeleteRecurring();
   const toast = useToast();
   const unmark = useUnmarkPaid();
   const markPaid = useMarkPaid();
@@ -112,6 +125,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
                     <RecurringRow
                       key={r.id}
                       row={r}
+                      month={month}
+                      onOpen={() => setEditing({ row: r, mode: 'edit' })}
                       onPay={() => setPaying(r)}
                       onUnmark={() => unmarkWithUndo(r)}
                     />
@@ -124,6 +139,65 @@ export function RecurringPage({ kind }: { kind: Kind }) {
       </QueryStatus>
 
       {kind === 'expense' && <Commitments month={month} />}
+
+      {editing?.mode === 'edit' && (
+        <Dialog title={texts.edit} onClose={() => setEditing(undefined)}>
+          <EditRecurringForm
+            row={editing.row}
+            month={month}
+            onDone={() => {
+              setEditing(undefined);
+              toast.show('Alterações salvas.');
+            }}
+            onEnd={() => setEditing({ row: editing.row, mode: 'end' })}
+            onDelete={() => setEditing({ row: editing.row, mode: 'delete' })}
+          />
+        </Dialog>
+      )}
+
+      {editing?.mode === 'end' && (
+        <Dialog title="Encerrar" onClose={() => setEditing(undefined)}>
+          <EndRecurringForm
+            row={editing.row}
+            month={month}
+            onDone={() => {
+              setEditing(undefined);
+              toast.show('Item encerrado.');
+            }}
+          />
+        </Dialog>
+      )}
+
+      {editing?.mode === 'delete' && (
+        <Dialog title="Apagar de todos os meses?" onClose={() => setEditing(undefined)}>
+          <div className="flex flex-col gap-4">
+            <p>
+              <strong>{editing.row.name}</strong> sai de todos os meses, com os valores e os
+              pagamentos. Os meses passados vão mudar.
+            </p>
+            {remove.isError && <p className="text-sm text-danger">{errorMessage(remove.error)}</p>}
+            <div className="flex gap-2 [&>*]:flex-1">
+              <Button variant="secondary" onClick={() => setEditing(undefined)}>
+                Cancelar
+              </Button>
+              <Button
+                variant="danger"
+                busy={remove.isPending}
+                onClick={() =>
+                  remove.mutate(editing.row.id, {
+                    onSuccess: () => {
+                      setEditing(undefined);
+                      toast.show('Item apagado.');
+                    },
+                  })
+                }
+              >
+                Apagar de todos os meses
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
 
       {paying && (
         <Dialog title="Marcar como pago" onClose={() => setPaying(undefined)}>

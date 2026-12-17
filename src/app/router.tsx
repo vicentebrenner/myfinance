@@ -56,6 +56,7 @@ export function createAppRouter() {
                 lazy: page(() => import('../pages/Transactions'), 'Transactions'),
               },
               { path: 'fixos', lazy: page(() => import('../pages/Fixed'), 'Fixed') },
+              { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },
               { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
               {
                 path: 'mais/categorias',
