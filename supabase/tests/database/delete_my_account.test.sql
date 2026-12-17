@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'a1@test.local'),
@@ -9,6 +9,17 @@ insert into auth.users (id, email) values
 insert into public.transactions (id, user_id, kind, amount_cents, category_id, occurred_on)
 select gen_random_uuid(), user_id, 'expense', 100, id, '2027-01-10'
 from public.categories where user_id = '00000000-0000-0000-0000-0000000000a1' and name = 'Mercado';
+
+-- A tem fixo com versão, ajuste e pagamento: tudo sai na cascata.
+insert into public.recurring_items (id, user_id, kind, schedule, name, category_id, start_month)
+select '00000000-0000-0000-0000-00000000a1f1', user_id, 'expense', 'open_ended', 'Internet', id, '2027-01-01'
+from public.categories where user_id = '00000000-0000-0000-0000-0000000000a1' and name = 'Contas';
+insert into public.recurring_amounts (user_id, item_id, effective_month, amount_cents)
+values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a1f1', '2027-01-01', 9990);
+insert into public.recurring_overrides (user_id, item_id, month, amount_cents)
+values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a1f1', '2027-02-01', 0);
+insert into public.recurring_payments (user_id, item_id, month, paid_on)
+values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000a1f1', '2027-01-01', '2027-01-10');
 
 set local role anon;
 select throws_ok('select public.delete_my_account()', '42501', null, 'anon cannot delete accounts');
@@ -31,6 +42,11 @@ select is((select count(*) from public.categories where user_id = '00000000-0000
   'A categories went with the cascade');
 select is((select count(*) from public.transactions where user_id = '00000000-0000-0000-0000-0000000000a1')::int, 0,
   'A transactions went with the cascade');
+select is((select count(*) from public.recurring_items where user_id = '00000000-0000-0000-0000-0000000000a1')
+  + (select count(*) from public.recurring_amounts where user_id = '00000000-0000-0000-0000-0000000000a1')
+  + (select count(*) from public.recurring_overrides where user_id = '00000000-0000-0000-0000-0000000000a1')
+  + (select count(*) from public.recurring_payments where user_id = '00000000-0000-0000-0000-0000000000a1'),
+  0::bigint, 'A recurring rows went with the cascade');
 select is((select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-0000000000b1')::int, 1,
   'B is untouched');
 

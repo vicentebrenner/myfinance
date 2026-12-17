@@ -44,6 +44,30 @@ it('same id sent twice creates one recurring item, and user B cannot touch user 
   const foreignCat = await b.rpc('create_recurring_item', { ...args, p_id: crypto.randomUUID() });
   expect(foreignCat.error).not.toBeNull();
 
+  const paid = await a.rpc('mark_paid', {
+    p_item: id,
+    p_month: '2027-01-01',
+    p_paid_on: '2027-01-10',
+  });
+  expect(paid.error).toBeNull();
+  const unmark = await b.from('recurring_payments').delete().eq('item_id', id).select();
+  expect(unmark.data).toEqual([]);
+  const foreignPay = await b.rpc('mark_paid', {
+    p_item: id,
+    p_month: '2027-02-01',
+    p_paid_on: '2027-02-10',
+  });
+  expect(foreignPay.error).not.toBeNull();
+  const foreignStatus = await b.rpc('recurring_status', { p_month: '2027-01-01' });
+  expect(foreignStatus.error).toBeNull();
+  expect(foreignStatus.data).toEqual([]);
+  const status = await a.rpc('recurring_status', { p_month: '2027-01-01' });
+  expect(status.data?.[0]).toMatchObject({
+    status: 'paid',
+    paid_on: '2027-01-10',
+    amount_cents: 9990,
+  });
+
   const own = await a.from('recurring_items').select('name, end_month').eq('id', id).single();
   expect(own.data).toEqual({ name: 'Internet', end_month: null });
   const value = await a.rpc('recurring_month_amount', { p_item: id, p_month: '2027-02-01' });

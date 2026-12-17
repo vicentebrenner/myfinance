@@ -187,8 +187,21 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"mark_paid":
+{ Args: { "p_amount_cents"?: number,"p_item": string,"p_month": string,"p_paid_on": string }; Returns: undefined
+                           },
+"recurring_commitments":
+{ Args: { "p_month": string }; Returns: {
+              "end_month": string,"id": string,"name": string,"total_cents": number
+            }[]
+                           },
 "recurring_month_amount":
 { Args: { "p_item": string,"p_month": string }; Returns: number
+                           },
+"recurring_status":
+{ Args: { "p_month": string,"p_today"?: string }; Returns: {
+              "amount_cents": number,"category_id": string,"due_day": number,"due_on": string,"end_month": string,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
+            }[]
                            },
 "reorder_categories":
 { Args: { "p_ids": (string)[] }; Returns: undefined
@@ -198,6 +211,9 @@ isOneToOne: false
                            },
 "set_recurring_amount":
 { Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined
+                           },
+"today_sp":
+{ Args: { "p_now"?: string }; Returns: string
                            }
           }
           Enums: {
