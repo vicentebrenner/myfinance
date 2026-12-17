@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+
+const PROD_URL = process.env.PROD_URL ?? 'https://vicentebrenner.com/myfinance/';
+
+test('deep link and reload work in production', async ({ page }) => {
+  await page.goto(`${PROD_URL}nao-existe`);
+  await expect(page.getByText('Página não encontrada')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Página não encontrada')).toBeVisible();
+});
+
+test('security and cache headers are present', async ({ request, page }) => {
+  const res = await request.get(PROD_URL);
+  const headers = res.headers();
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['strict-transport-security']).toBe('max-age=31536000');
+  expect(headers['x-content-type-options']).toBe('nosniff');
+
+  await page.goto(PROD_URL);
+  const asset = await page.locator('script[type=module]').first().getAttribute('src');
+  const js = await request.get(new URL(asset!, PROD_URL).toString());
+  expect(js.headers()['cache-control']).toContain('immutable');
+});
+
+test('/myfinance without slash redirects to the app', async ({ page }) => {
+  await page.goto(PROD_URL.replace(/\/$/, ''));
+  await expect(page).toHaveURL(PROD_URL);
+  await expect(page.getByRole('heading', { name: 'MyFinance' })).toBeVisible();
+});
