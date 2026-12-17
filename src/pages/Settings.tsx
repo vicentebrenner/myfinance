@@ -96,6 +96,13 @@ export function Settings() {
         </Link>
       </Section>
 
+      <Section title="Orçamento">
+        <p className="text-sm text-muted">Teto de gasto por categoria em cada mês.</p>
+        <Link to="/orcamento" className="text-primary underline">
+          Orçamento
+        </Link>
+      </Section>
+
       <Section title="Receitas">
         <p className="text-sm text-muted">Salário e outras entradas que se repetem todo mês.</p>
         <Link to="/receitas" className="text-primary underline">

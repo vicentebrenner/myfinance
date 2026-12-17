@@ -12,6 +12,8 @@ function useInvalidate() {
     Promise.all([
       client.invalidateQueries({ queryKey: ['transactions'] }),
       client.invalidateQueries({ queryKey: ['recent-categories'] }),
+      client.invalidateQueries({ queryKey: ['summary'] }),
+      client.invalidateQueries({ queryKey: ['budget'] }),
     ]);
 }
 
