@@ -2,6 +2,8 @@ name = "myfinance-edge"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
+# Não apagar variáveis criadas no painel a cada deploy. A chave do Supabase fica como Secret.
+keep_vars = true
 
 # Só o app; o resto de vicentebrenner.com continua indo para o Churrasdora.
 routes = [
