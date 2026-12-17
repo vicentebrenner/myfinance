@@ -4,7 +4,8 @@ services:
   - type: web
     runtime: static
     name: myfinance
-    buildCommand: npm ci && npm run build
+    # Falha o build se o bundle tiver algo com cara de segredo (ex.: service_role colada por engano).
+    buildCommand: npm ci && npm run build && node scripts/check-dist-secrets.mjs
     staticPublishPath: ./dist
     # O deploy é disparado pelo deploy.yml, só depois da migration aprovada.
     autoDeployTrigger: 'off'
