@@ -34,6 +34,8 @@ export function createAppRouter() {
             path: 'auth/callback',
             lazy: page(() => import('../pages/auth/AuthCallback'), 'AuthCallback'),
           },
+          { path: 'privacidade', lazy: page(() => import('../pages/Privacy'), 'Privacy') },
+          { path: 'termos', lazy: page(() => import('../pages/Terms'), 'Terms') },
           { path: '*', element: <NotFound /> },
         ],
       },

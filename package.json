@@ -36,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "^5.20261214.1",
     "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
