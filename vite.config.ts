@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 // https://vite.dev/config/
 export default defineConfig({
   base: '/myfinance/',
+  // Os arquivos ficam em dist/myfinance: o Render serve dist e o caminho é o mesmo do domínio.
+  build: { outDir: 'dist/myfinance', emptyOutDir: true },
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'jsdom',
