@@ -51,3 +51,10 @@ export function monthInputToMonth(value: string): string {
 export function monthToMonthInput(month: string): string {
   return month.slice(0, 7);
 }
+
+/** Soma n dias a um 'YYYY-MM-DD'. */
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

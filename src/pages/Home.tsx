@@ -1,15 +1,27 @@
 import { useSession } from '../app/session';
+import { MonthPicker } from '../components/MonthPicker';
+import { useMonthParam } from '../components/useMonthParam';
+import { BudgetBars } from '../features/home/BudgetBars';
+import { DueSoonList } from '../features/home/DueSoonList';
+import { Summary } from '../features/home/Summary';
 import { useProfile } from '../features/profile/useProfile';
+import { monthOf, todaySP } from '../lib/dates';
 
 export function Home() {
   const { session } = useSession();
   const profile = useProfile();
+  const [month, setMonth] = useMonthParam();
   const name =
     profile.data?.display_name ?? (session?.user.user_metadata.display_name as string | undefined);
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8">
-      <h1 className="text-2xl font-semibold">{name ? `Olá, ${name}` : 'Olá'}</h1>
-      <p className="mt-2 text-muted">Em construção.</p>
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{name ? `Olá, ${name}` : 'Olá'}</h1>
+        <MonthPicker month={month} onChange={setMonth} />
+      </div>
+      <Summary month={month} />
+      <BudgetBars month={month} />
+      {month === monthOf(todaySP()) && <DueSoonList />}
     </main>
   );
 }

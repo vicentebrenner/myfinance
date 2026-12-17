@@ -35,3 +35,11 @@ describe('dates', () => {
     expect(monthToMonthInput('2027-03-01')).toBe('2027-03');
   });
 });
+
+describe('addDays', () => {
+  it('crosses month and year ends', async () => {
+    const { addDays } = await import('./dates');
+    expect(addDays('2027-01-28', 7)).toBe('2027-02-04');
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+  });
+});
