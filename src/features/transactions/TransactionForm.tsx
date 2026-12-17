@@ -33,9 +33,12 @@ function orderCategories(all: Category[], recentIds: string[], currentId?: strin
 export function TransactionForm({
   initial,
   onDone,
+  onDelete,
 }: {
   initial?: Transaction | undefined;
   onDone: (saved: Transaction) => void;
+  /** Só na edição: apaga e fecha; se falhar, o erro aparece no formulário. */
+  onDelete?: (() => Promise<void>) | undefined;
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const sending = useRef(false);
@@ -45,6 +48,18 @@ export function TransactionForm({
   const categories = useCategories();
   const recent = useRecentCategoryIds();
   const save = useSaveTransaction();
+  const [deleting, setDeleting] = useState(false);
+
+  async function remove() {
+    setFailure(undefined);
+    setDeleting(true);
+    try {
+      await onDelete!();
+    } catch (e) {
+      setFailure(errorMessage(e));
+      setDeleting(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,9 +168,16 @@ export function TransactionForm({
         error={errors.description}
       />
 
-      <Button type="submit" busy={save.isPending}>
-        Salvar
-      </Button>
+      <div className="flex gap-2 [&>*]:flex-1">
+        {onDelete && (
+          <Button variant="secondary" busy={deleting} disabled={save.isPending} onClick={remove}>
+            Apagar
+          </Button>
+        )}
+        <Button type="submit" busy={save.isPending} disabled={deleting}>
+          Salvar
+        </Button>
+      </div>
     </form>
   );
 }

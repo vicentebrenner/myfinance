@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '../../components/useToast';
-import type { Transaction } from './api';
+import { errorMessage } from '../../lib/errors';
+import { useDeleteTransaction, useRestoreTransaction, type Transaction } from './api';
 import { TransactionForm } from './TransactionForm';
 import { LaunchContext } from './useLaunch';
 
@@ -14,6 +15,8 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [opened, setOpened] = useState<Opened>();
   const toast = useToast();
+  const remove = useDeleteTransaction();
+  const restore = useRestoreTransaction();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -26,6 +29,17 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   const open = (initial?: Transaction) =>
     setOpened((old) => ({ key: (old?.key ?? 0) + 1, initial }));
   const close = () => ref.current?.close();
+
+  /** Apaga na hora; o "Desfazer" recria o mesmo lançamento, com o mesmo id. */
+  async function deleteWithUndo(row: Transaction) {
+    await remove.mutateAsync(row.id);
+    close();
+    toast.show('Lançamento apagado.', {
+      label: 'Desfazer',
+      onAction: () => restore.mutate(row, { onError: (e) => toast.show(errorMessage(e)) }),
+    });
+  }
+
   const title = opened?.initial ? 'Editar lançamento' : 'Novo lançamento';
 
   return (
@@ -55,6 +69,7 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
             <TransactionForm
               key={opened.key}
               initial={opened.initial}
+              onDelete={opened.initial && (() => deleteWithUndo(opened.initial!))}
               onDone={() => {
                 close();
                 toast.show('Lançamento salvo.');

@@ -18,9 +18,14 @@ function useInvalidate() {
 /** Insere ignorando o id repetido (duplo toque, nova tentativa): o banco faz `on conflict do nothing`. */
 async function insertOnce(row: Transaction) {
   const supabase = await loadSupabase();
+  // Só as colunas que o app pode gravar: a linha vinda da lista também traz user_id e datas do banco.
+  const { id, kind, amount_cents, category_id, occurred_on, description } = row;
   const { error } = await supabase
     .from('transactions')
-    .upsert(row, { onConflict: 'id', ignoreDuplicates: true });
+    .upsert(
+      { id, kind, amount_cents, category_id, occurred_on, description },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
   if (error) throw error;
 }
 

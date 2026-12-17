@@ -5,7 +5,10 @@ import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 import { LaunchProvider } from '../../features/transactions/LaunchDialog';
 import { useLaunch } from '../../features/transactions/useLaunch';
 
-const NAV_START = [{ to: '/inicio', label: 'Início' }];
+const NAV_START = [
+  { to: '/inicio', label: 'Início' },
+  { to: '/lancamentos', label: 'Lançamentos' },
+];
 const NAV_END = [{ to: '/mais', label: 'Mais' }];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
