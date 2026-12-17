@@ -51,6 +51,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"transactions": {
+                  Row: {
+                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -63,6 +83,24 @@ export type Database = {
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"list_transactions":
+{ Args: { "p_after_amount"?: number,"p_after_date"?: string,"p_after_id"?: string,"p_category_id"?: string,"p_from": string,"p_kind"?: string,"p_limit"?: number,"p_search"?: string,"p_sort"?: string,"p_to": string }; Returns: {
+              "amount_cents": number,
+"category_id": string | null,
+"created_at": string,
+"description": string | null,
+"id": string,
+"kind": string,
+"occurred_on": string,
+"updated_at": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "transactions"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "reorder_categories":
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
