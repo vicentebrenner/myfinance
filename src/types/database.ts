@@ -177,7 +177,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "copy_budget":
+            "budget_status":
+{ Args: { "p_month": string }; Returns: {
+              "budget_cents": number,"category_id": string,"name": string,"sort_order": number,"spent_cents": number,"status": string
+            }[]
+                           },
+"copy_budget":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
 "create_recurring_item":
@@ -212,6 +217,11 @@ isOneToOne: false
       } },
 "mark_paid":
 { Args: { "p_amount_cents"?: number,"p_item": string,"p_month": string,"p_paid_on": string }; Returns: undefined
+                           },
+"month_summary":
+{ Args: { "p_month": string }; Returns: {
+              "fixed_cents": number,"forecast_cents": number,"income_cents": number,"realized_cents": number,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
+            }[]
                            },
 "recurring_commitments":
 { Args: { "p_month": string }; Returns: {

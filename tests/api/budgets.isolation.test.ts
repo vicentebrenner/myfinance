@@ -25,6 +25,22 @@ it('user B cannot read, delete, set or copy user A budgets', async () => {
   const copied = await b.rpc('copy_budget', { p_from: '2027-01-01', p_to: '2027-02-01' });
   expect(copied.data).toBe(0);
 
+  const summary = await b.rpc('month_summary', { p_month: '2027-01-01' });
+  expect(summary.data).toEqual([
+    {
+      income_cents: 0,
+      fixed_cents: 0,
+      variable_cents: 0,
+      saved_cents: 0,
+      withdrawn_cents: 0,
+      realized_cents: 0,
+      forecast_cents: 0,
+    },
+  ]);
+  const status = await b.rpc('budget_status', { p_month: '2027-01-01' });
+  expect(status.data?.some((row) => row.category_id === aCat)).toBe(false);
+  expect(status.data?.every((row) => row.budget_cents === null)).toBe(true);
+
   const own = await a.from('budgets').select('month, amount_cents');
   expect(own.data).toEqual([{ month: '2027-01-01', amount_cents: 50000 }]);
 });
