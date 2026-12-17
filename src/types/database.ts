@@ -43,7 +43,10 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "keepalive":
+            "delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }

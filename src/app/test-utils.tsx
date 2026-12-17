@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { RouterProvider } from 'react-router';
 import { createAppRouter } from './router';
@@ -22,9 +23,12 @@ export const fakeSession = {
 /** Renderiza o app num caminho sob /myfinance com uma sessão já resolvida. */
 export function renderAt(path: string, session: Session | null = null) {
   window.history.pushState({}, '', `/myfinance${path}`);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <SessionContext.Provider value={{ session, loading: false }}>
-      <RouterProvider router={createAppRouter()} />
-    </SessionContext.Provider>,
+    <QueryClientProvider client={client}>
+      <SessionContext.Provider value={{ session, loading: false }}>
+        <RouterProvider router={createAppRouter()} />
+      </SessionContext.Provider>
+    </QueryClientProvider>,
   );
 }

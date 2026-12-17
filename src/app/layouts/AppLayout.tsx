@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../../components/Logo';
+import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 
 const NAV = [
   { to: '/inicio', label: 'Início' },
@@ -24,6 +25,7 @@ export function AppLayout() {
           ))}
         </nav>
       </header>
+      <ProfileThemeSync />
       <Outlet />
       <nav
         aria-label="Principal"

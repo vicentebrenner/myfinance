@@ -7,12 +7,13 @@ const OPTIONS: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Escuro' },
 ];
 
-export function ThemeToggle() {
+export function ThemeToggle({ onChange }: { onChange?: (pref: ThemePref) => void }) {
   const [pref, setPref] = useState<ThemePref>(readThemePref);
 
   function choose(value: ThemePref) {
     applyTheme(value);
     setPref(value);
+    onChange?.(value);
   }
 
   return (

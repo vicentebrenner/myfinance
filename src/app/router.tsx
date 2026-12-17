@@ -46,7 +46,7 @@ export function createAppRouter() {
         HydrateFallback: Loading,
         children: [
           { path: 'inicio', lazy: page(() => import('../pages/Home'), 'Home') },
-          { path: 'mais', lazy: page(() => import('../pages/More'), 'More') },
+          { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
         ],
       },
     ],

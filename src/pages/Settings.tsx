@@ -1,0 +1,108 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useSession } from '../app/session';
+import type { ThemePref } from '../app/theme';
+import { ThemeToggle } from '../app/ThemeToggle';
+import { Alert } from '../components/Alert';
+import { Button } from '../components/Button';
+import { Field } from '../components/Field';
+import { DeleteAccountDialog } from '../features/account/DeleteAccountDialog';
+import { authErrorMessage } from '../features/auth/authErrors';
+import { signOutAndLeave } from '../features/auth/client';
+import { useProfile, useUpdateProfile } from '../features/profile/useProfile';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Settings() {
+  const email = useSession().session?.user.email;
+  const profile = useProfile();
+  const update = useUpdateProfile();
+  const [notice, setNotice] = useState<string>();
+  const [nameError, setNameError] = useState<string>();
+
+  async function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get('displayName') ?? '').trim();
+    if (!name || name.length > 60) {
+      setNameError('Use de 1 a 60 caracteres.');
+      return;
+    }
+    setNameError(undefined);
+    await update.mutateAsync({ display_name: name }).then(
+      () => setNotice('Nome salvo.'),
+      (e: unknown) => setNotice(authErrorMessage(e)),
+    );
+  }
+
+  function saveTheme(theme: ThemePref) {
+    update.mutate({ theme }, { onSuccess: () => setNotice('Tema salvo.') });
+  }
+
+  return (
+    <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 py-8">
+      <h1 className="text-2xl font-semibold">Configurações</h1>
+      {notice && <Alert tone="success">{notice}</Alert>}
+
+      <Section title="Perfil">
+        {profile.isPending ? (
+          <div aria-busy="true" className="h-10 animate-pulse rounded bg-track" />
+        ) : profile.isError ? (
+          <Alert tone="error">
+            {authErrorMessage(profile.error)}{' '}
+            <button type="button" className="underline" onClick={() => profile.refetch()}>
+              Tentar de novo
+            </button>
+          </Alert>
+        ) : (
+          <form onSubmit={saveName} noValidate className="flex flex-col gap-4">
+            <Field
+              label="Nome"
+              name="displayName"
+              maxLength={60}
+              defaultValue={profile.data.display_name ?? ''}
+              error={nameError}
+            />
+            <Field label="E-mail" name="email" value={email ?? ''} readOnly />
+            <div>
+              <Button type="submit" busy={update.isPending}>
+                Salvar nome
+              </Button>
+            </div>
+          </form>
+        )}
+      </Section>
+
+      <Section title="Aparência">
+        <ThemeToggle onChange={saveTheme} />
+      </Section>
+
+      <Section title="Conta">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => signOutAndLeave()}>
+            Sair
+          </Button>
+          <Button variant="secondary" onClick={() => signOutAndLeave('global')}>
+            Sair de todos os dispositivos
+          </Button>
+          <DeleteAccountDialog />
+        </div>
+      </Section>
+
+      <nav aria-label="Documentos" className="flex gap-4 text-sm">
+        <Link to="/privacidade" className="text-primary">
+          Privacidade
+        </Link>
+        <Link to="/termos" className="text-primary">
+          Termos
+        </Link>
+      </nav>
+    </main>
+  );
+}
