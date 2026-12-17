@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/session';
@@ -15,6 +15,7 @@ const categories = [
   { id: 'old', name: 'Academia', sort_order: 5, archived_at: '2027-01-01T00:00:00Z' },
 ];
 let recent: { category_id: string }[] = [];
+let categoryRows: typeof categories = categories;
 
 /** Encadeia select/order/eq/limit e no fim resolve com os dados. */
 function chain(data: () => unknown) {
@@ -28,11 +29,11 @@ vi.mock('../auth/client', () => ({
   loadSupabase: async () => ({
     from: (table: string) =>
       table === 'categories'
-        ? chain(() => categories)
+        ? chain(() => categoryRows)
         : {
             ...chain(() => recent),
             upsert,
-            update: (changes: unknown) => ({ eq: () => update(changes) }),
+            update: (changes: unknown) => ({ eq: () => ({ select: () => update(changes) }) }),
           },
   }),
 }));
@@ -40,6 +41,8 @@ vi.mock('../auth/client', () => ({
 afterEach(() => {
   vi.clearAllMocks();
   recent = [];
+  categoryRows = categories;
+  onlineManager.setOnline(true);
 });
 
 function renderForm(props: Partial<Parameters<typeof TransactionForm>[0]> = {}) {
@@ -86,6 +89,7 @@ describe('TransactionForm', () => {
     upsert
       .mockResolvedValueOnce({ error: { message: 'TypeError: Failed to fetch', code: '' } })
       .mockResolvedValueOnce({ error: null });
+    update.mockResolvedValue({ data: [{ id: 'x' }], error: null });
     const { onDone } = renderForm();
     fireEvent.click(screen.getByRole('radio', { name: 'Entrada' }));
     fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '1.000' } });
@@ -96,6 +100,20 @@ describe('TransactionForm', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(upsert.mock.calls[1]![0].id).toBe(upsert.mock.calls[0]![0].id);
     expect(upsert.mock.calls[0]![0]).toMatchObject({ kind: 'income', category_id: null });
+  });
+
+  it('says the categories did not load when offline without cache', async () => {
+    onlineManager.setOnline(false);
+    renderForm();
+    expect(
+      await screen.findByText(/Sem conexão: as categorias ainda não carregaram/),
+    ).toBeInTheDocument();
+  });
+
+  it('explains when there is no active category', async () => {
+    categoryRows = [categories[4]!];
+    renderForm();
+    expect(await screen.findByText(/Nenhuma categoria ativa/)).toBeInTheDocument();
   });
 
   it('shows the field error and does not send', async () => {
@@ -115,8 +133,43 @@ describe('TransactionForm', () => {
     );
   });
 
+  it('a retry with a changed value saves the new value', async () => {
+    upsert
+      .mockResolvedValueOnce({ error: { message: 'TypeError: Failed to fetch', code: '' } })
+      .mockResolvedValueOnce({ error: null });
+    update.mockResolvedValue({ data: [{ id: 'x' }], error: null });
+    const { onDone } = renderForm();
+    fireEvent.click(screen.getByRole('radio', { name: 'Entrada' }));
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await screen.findByRole('alert');
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    // O primeiro envio pode ter chegado ao banco: o upsert ignora o repetido e o update grava o valor novo.
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ amount_cents: 15000 }));
+  });
+
+  it('says the transaction was deleted elsewhere instead of "saved"', async () => {
+    update.mockResolvedValue({ data: [], error: null });
+    const initial = {
+      id: 't1',
+      kind: 'income' as const,
+      amount_cents: 100,
+      category_id: null,
+      occurred_on: '2026-12-05',
+      description: null,
+    };
+    const { onDone } = renderForm({ initial });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este item foi apagado em outro lugar. Feche e atualize a lista.',
+    );
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it('editing keeps an archived category selected and updates by id', async () => {
-    update.mockResolvedValue({ error: null });
+    update.mockResolvedValue({ data: [{ id: 't1' }], error: null });
     const initial = {
       id: 't1',
       kind: 'expense' as const,

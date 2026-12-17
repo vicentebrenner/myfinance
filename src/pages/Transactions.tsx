@@ -43,7 +43,15 @@ export function Transactions() {
   const launch = useLaunch();
   const categories = useCategories();
 
-  const useRange = period === 'range' && !!range.from && !!range.to;
+  const rangeError =
+    period !== 'range'
+      ? undefined
+      : !range.from || !range.to
+        ? 'Preencha as duas datas.'
+        : range.from > range.to
+          ? 'A data inicial precisa vir antes da final.'
+          : undefined;
+  const useRange = period === 'range' && !rangeError;
   const filters: TransactionFilters = {
     from: useRange ? range.from : month,
     to: useRange ? range.to : lastDayOf(month),
@@ -122,6 +130,7 @@ export function Transactions() {
               type="date"
               value={range.to}
               onChange={(e) => setRange({ ...range, to: e.target.value })}
+              error={rangeError}
             />
           </>
         )}
@@ -134,50 +143,52 @@ export function Transactions() {
         </Select>
       </section>
 
-      <QueryStatus query={list}>
-        {rows.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5">
-            {filtered ? (
-              <>
-                <p>Nada encontrado com esses filtros.</p>
-                <Button variant="secondary" onClick={clearFilters}>
-                  Limpar filtros
-                </Button>
-              </>
-            ) : (
-              <>
-                <p>Nenhum lançamento neste mês.</p>
-                <Button onClick={() => launch.open()}>Lançar</Button>
-              </>
-            )}
-          </div>
-        ) : (
-          <>
-            <ul
-              aria-label="Lançamentos"
-              className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
-            >
-              {rows.map((t) => (
-                <TransactionRow
-                  key={t.id}
-                  transaction={t}
-                  categoryName={t.category_id ? names.get(t.category_id) : undefined}
-                  onOpen={() => launch.open(t)}
-                />
-              ))}
-            </ul>
-            {list.hasNextPage && (
-              <Button
-                variant="secondary"
-                busy={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
+      {!rangeError && (
+        <QueryStatus query={list}>
+          {rows.length === 0 ? (
+            <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5">
+              {filtered ? (
+                <>
+                  <p>Nada encontrado com esses filtros.</p>
+                  <Button variant="secondary" onClick={clearFilters}>
+                    Limpar filtros
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p>Nenhum lançamento neste mês.</p>
+                  <Button onClick={() => launch.open()}>Lançar</Button>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <ul
+                aria-label="Lançamentos"
+                className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
               >
-                Carregar mais
-              </Button>
-            )}
-          </>
-        )}
-      </QueryStatus>
+                {rows.map((t) => (
+                  <TransactionRow
+                    key={t.id}
+                    transaction={t}
+                    categoryName={t.category_id ? names.get(t.category_id) : undefined}
+                    onOpen={() => launch.open(t)}
+                  />
+                ))}
+              </ul>
+              {list.hasNextPage && (
+                <Button
+                  variant="secondary"
+                  busy={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  Carregar mais
+                </Button>
+              )}
+            </>
+          )}
+        </QueryStatus>
+      )}
     </main>
   );
 }

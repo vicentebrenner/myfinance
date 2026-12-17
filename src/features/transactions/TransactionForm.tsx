@@ -8,6 +8,7 @@ import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategories, useRecentCategoryIds, type Category } from '../categories/api';
+import { CategoriesNotice } from '../categories/CategoriesNotice';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
 
@@ -40,6 +41,7 @@ export function TransactionForm({
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const sending = useRef(false);
+  const tried = useRef(false);
   const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
@@ -72,9 +74,10 @@ export function TransactionForm({
     sending.current = true;
     const row = { id, ...parsed.data };
     try {
-      await save.mutateAsync({ row, isNew: !initial });
+      await save.mutateAsync({ row, isNew: !initial, retry: tried.current });
       onDone(row);
     } catch (e) {
+      tried.current = true;
       setFailure(errorMessage(e));
     } finally {
       sending.current = false;
@@ -120,14 +123,8 @@ export function TransactionForm({
           aria-describedby={errors.category_id ? `${id}-category-error` : undefined}
         >
           <legend className="mb-1 text-sm font-medium">Categoria</legend>
-          {categories.isError ? (
-            <Alert tone="error">
-              {errorMessage(categories.error)}{' '}
-              <button type="button" className="underline" onClick={() => categories.refetch()}>
-                Tentar de novo
-              </button>
-            </Alert>
-          ) : (
+          <CategoriesNotice query={categories} count={options.length} />
+          {options.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {options.map((c) => (
                 <label key={c.id} className={chip}>

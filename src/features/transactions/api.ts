@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { NotFoundError } from '../../lib/errors';
 import { loadSupabase } from '../auth/client';
 import type { TransactionInput } from './schema';
 
@@ -34,12 +35,30 @@ async function insertOnce(row: Transaction) {
 export function useSaveTransaction() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: async ({ row, isNew }: { row: Transaction; isNew: boolean }) => {
-      if (isNew) return insertOnce(row);
+    /**
+     * `retry`: o envio anterior pode ter chegado ao banco e o upsert ignora o id repetido,
+     * então grava também os valores atuais (a pessoa pode ter mudado algo antes de tentar de novo).
+     */
+    mutationFn: async ({
+      row,
+      isNew,
+      retry,
+    }: {
+      row: Transaction;
+      isNew: boolean;
+      retry?: boolean;
+    }) => {
+      if (isNew) await insertOnce(row);
+      if (isNew && !retry) return;
       const supabase = await loadSupabase();
-      const { id, ...changes } = row;
-      const { error } = await supabase.from('transactions').update(changes).eq('id', id);
+      const { id, kind, amount_cents, category_id, occurred_on, description } = row;
+      const { data, error } = await supabase
+        .from('transactions')
+        .update({ kind, amount_cents, category_id, occurred_on, description })
+        .eq('id', id)
+        .select('id');
       if (error) throw error;
+      if (data.length === 0) throw new NotFoundError();
     },
     onSuccess: invalidate,
   });

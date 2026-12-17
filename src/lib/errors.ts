@@ -12,6 +12,13 @@ const DEMO_LIMIT: Record<string, string> = {
   recurring: 'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
 };
 
+/** O update não achou a linha: ela foi apagada em outra aba ou outro aparelho. */
+export class NotFoundError extends Error {
+  constructor() {
+    super('not_found');
+  }
+}
+
 /** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem em pt-BR. */
 export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
@@ -20,6 +27,8 @@ export function errorMessage(error: unknown): string {
       message?: unknown;
       details?: unknown;
     };
+    if (error instanceof NotFoundError)
+      return 'Este item foi apagado em outro lugar. Feche e atualize a lista.';
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))

@@ -1,7 +1,6 @@
-import { Alert } from '../../components/Alert';
 import { chip } from '../../components/chip';
-import { errorMessage } from '../../lib/errors';
 import { useCategories } from '../categories/api';
+import { CategoriesNotice } from '../categories/CategoriesNotice';
 
 /** Categorias ativas como botões de rádio; a atual aparece mesmo arquivada. */
 export function CategoryChoice({
@@ -19,14 +18,8 @@ export function CategoryChoice({
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? errorId : undefined}>
       <legend className="mb-1 text-sm font-medium">Categoria</legend>
-      {categories.isError ? (
-        <Alert tone="error">
-          {errorMessage(categories.error)}{' '}
-          <button type="button" className="underline" onClick={() => categories.refetch()}>
-            Tentar de novo
-          </button>
-        </Alert>
-      ) : (
+      <CategoriesNotice query={categories} count={options.length} />
+      {options.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {options.map((c) => (
             <label key={c.id} className={chip}>

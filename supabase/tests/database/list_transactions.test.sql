@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000e1', 'e1@test.local'),
@@ -33,6 +33,10 @@ insert into public.transactions (id, user_id, kind, amount_cents, category_id, o
 select '00000000-0000-0000-0000-0000000000f7', '00000000-0000-0000-0000-0000000000e2', 'expense', 100, id, '2027-01-10'
 from public.categories where user_id = '00000000-0000-0000-0000-0000000000e2' and name = 'Mercado';
 
+insert into public.transactions (id, user_id, kind, amount_cents, occurred_on, description) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', 'income', 1, '2027-04-01', 'pasta C:\docs'),
+  (gen_random_uuid(), '00000000-0000-0000-0000-0000000000e1', 'income', 1, '2027-04-02', 'sem barra');
+
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
 
@@ -63,6 +67,10 @@ select is(array(select description from public.list_transactions('2027-01-01', '
   array['pizza 50%'], 'percent sign is literal');
 select is_empty($$ select 1 from public.list_transactions('2027-01-01', '2027-01-31', p_search => 'a_b') $$,
   'underscore is literal');
+select is(array(select description from public.list_transactions('2027-04-01', '2027-04-30', p_search => '\')),
+  array['pasta C:\docs'], 'backslash is literal');
+select is(array(select description from public.list_transactions('2027-04-01', '2027-04-30', p_search => 'C:\d')),
+  array['pasta C:\docs'], 'backslash followed by a letter is literal');
 select is((select count(*) from public.list_transactions('2027-01-01', '2027-01-31', p_search => 'PIZZA'))::int,
   2, 'search ignores case');
 select is((select count(*) from public.list_transactions('2027-01-01', '2027-01-31', p_search => ''))::int,
