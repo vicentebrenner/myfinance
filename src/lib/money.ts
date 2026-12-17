@@ -19,3 +19,8 @@ export function parseBRL(input: string): number | null {
 export function formatBRL(cents: number): string {
   return brl.format(cents / 100);
 }
+
+/** Centavos → texto para editar no campo, "1.234,56" (sem "R$"). */
+export function centsToInput(cents: number): string {
+  return formatBRL(cents).replace(/^R\$\s*/, '');
+}

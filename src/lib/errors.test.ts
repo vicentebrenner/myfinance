@@ -5,6 +5,13 @@ describe('errorMessage', () => {
   it('network failures say there is no connection', () => {
     expect(errorMessage(new TypeError('Failed to fetch'))).toBe('Sem conexão. Tente de novo.');
     expect(errorMessage({ name: 'AuthRetryableFetchError' })).toBe('Sem conexão. Tente de novo.');
+    // Sem rede, o PostgREST devolve um erro com o nome do erro de fetch na mensagem e code vazio.
+    expect(errorMessage({ message: 'TypeError: Failed to fetch', code: '' })).toBe(
+      'Sem conexão. Tente de novo.',
+    );
+    expect(errorMessage({ message: 'FetchError: network down', code: '' })).toBe(
+      'Sem conexão. Tente de novo.',
+    );
   });
 
   it('a duplicated active category name has its own message', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBRL, MAX_CENTS, parseBRL } from './money';
+import { centsToInput, formatBRL, MAX_CENTS, parseBRL } from './money';
 
 describe('parseBRL', () => {
   it.each([
@@ -26,5 +26,13 @@ describe('formatBRL', () => {
   it('uses pt-BR currency format', () => {
     expect(formatBRL(123456)).toBe('R$ 1.234,56');
     expect(formatBRL(5)).toBe('R$ 0,05');
+  });
+});
+
+describe('centsToInput', () => {
+  it('gives the text to edit, which parses back to the same cents', () => {
+    expect(centsToInput(9990)).toBe('99,90');
+    expect(centsToInput(123456)).toBe('1.234,56');
+    expect(parseBRL(centsToInput(123456))).toBe(123456);
   });
 });

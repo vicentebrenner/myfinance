@@ -1,5 +1,8 @@
 import { authErrorMessage } from '../features/auth/authErrors';
 
+// Sem rede, o PostgREST não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
+const FETCH_FAILED = /^(TypeError|FetchError|AbortError): /;
+
 const BY_CODE: Record<string, string> = {
   '23505': 'Já existe uma categoria com esse nome.',
 };
@@ -7,7 +10,9 @@ const BY_CODE: Record<string, string> = {
 /** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem em pt-BR. */
 export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
-    const { code } = error as { code?: unknown };
+    const { code, message } = error as { code?: unknown; message?: unknown };
+    if (typeof message === 'string' && FETCH_FAILED.test(message))
+      return 'Sem conexão. Tente de novo.';
     if (typeof code === 'string' && code in BY_CODE) return BY_CODE[code]!;
   }
   return authErrorMessage(error);
