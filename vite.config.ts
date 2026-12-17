@@ -12,5 +12,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'infra/**/*.test.ts', 'scripts/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
+    // Telas lazy são transformadas na primeira visita; com a máquina ocupada, 5 s não bastavam.
+    testTimeout: 15000,
   },
 });
