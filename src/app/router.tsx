@@ -5,7 +5,7 @@ import { PublicLayout } from './layouts/PublicLayout';
 import { NotFound } from './NotFound';
 import { RequireAuth } from './RequireAuth';
 
-export const BASENAME = '/myfinance';
+import { BASENAME } from './basename';
 
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return async () => ({ Component: (await load())[name] });
@@ -19,6 +19,19 @@ export function createAppRouter() {
         children: [
           { index: true, lazy: page(() => import('../pages/Landing'), 'Landing') },
           { path: 'entrar', lazy: page(() => import('../pages/auth/SignIn'), 'SignIn') },
+          { path: 'criar-conta', lazy: page(() => import('../pages/auth/SignUp'), 'SignUp') },
+          {
+            path: 'recuperar-senha',
+            lazy: page(() => import('../pages/auth/ForgotPassword'), 'ForgotPassword'),
+          },
+          {
+            path: 'redefinir-senha',
+            lazy: page(() => import('../pages/auth/ResetPassword'), 'ResetPassword'),
+          },
+          {
+            path: 'auth/callback',
+            lazy: page(() => import('../pages/auth/AuthCallback'), 'AuthCallback'),
+          },
           { path: '*', element: <NotFound /> },
         ],
       },

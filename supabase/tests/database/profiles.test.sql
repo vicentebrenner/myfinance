@@ -1,11 +1,22 @@
 begin;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
   ('00000000-0000-0000-0000-00000000000b', 'b@test.local');
 
-select is((select count(*) from public.profiles)::int, 2, 'profile created on signup');
+select is((select count(*) from public.profiles where user_id in
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'))::int,
+  2, 'profile created on signup');
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000c', 'c@test.local', '{"display_name":"  Carla  "}'),
+  ('00000000-0000-0000-0000-00000000000d', 'd@test.local', jsonb_build_object('display_name', repeat('x', 80)));
+select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000c'),
+  'Carla', 'signup name goes to the profile, trimmed');
+select is((select char_length(display_name) from public.profiles where user_id = '00000000-0000-0000-0000-00000000000d'),
+  60, 'long signup name is cut to 60');
+delete from auth.users where id in ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000d');
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'RLS enabled');
 
 set local role authenticated;

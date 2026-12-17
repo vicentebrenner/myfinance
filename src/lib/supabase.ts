@@ -8,4 +8,7 @@ if (!url || !anonKey) {
   throw new Error('Faltam VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env.local');
 }
 
-export const supabase = createClient<Database>(url, anonKey);
+// PKCE, e a troca do `code` da URL é feita pelas telas de retorno, que mostram o erro se o link não valer.
+export const supabase = createClient<Database>(url, anonKey, {
+  auth: { flowType: 'pkce', detectSessionInUrl: false },
+});

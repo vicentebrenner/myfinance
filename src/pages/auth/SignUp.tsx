@@ -1,0 +1,120 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { Alert } from '../../components/Alert';
+import { Button } from '../../components/Button';
+import { Field } from '../../components/Field';
+import { authErrorMessage } from '../../features/auth/authErrors';
+import { AuthCard } from '../../features/auth/AuthCard';
+import { appUrl, loadSupabase } from '../../features/auth/client';
+import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
+import { signUpSchema } from '../../features/auth/schemas';
+
+export function SignUp() {
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string>();
+  const [sentTo, setSentTo] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const parsed = parseForm(signUpSchema, form);
+    setErrors(parsed.errors ?? {});
+    setFormError(undefined);
+    if (!parsed.data) return;
+    const { email, password, displayName } = parsed.data;
+    setBusy(true);
+    try {
+      const supabase = await loadSupabase();
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { display_name: displayName },
+          emailRedirectTo: appUrl('/auth/callback'),
+        },
+      });
+      if (error) throw error;
+      setSentTo(email);
+    } catch (error) {
+      clearPasswords(form);
+      setFormError(authErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sentTo) {
+    return (
+      <AuthCard title="Confirme seu e-mail">
+        <Alert tone="success">
+          Enviamos um link para {sentTo}. Abra o e-mail e clique no link para ativar a conta.
+        </Alert>
+        <Link to="/entrar" className="text-sm text-primary">
+          Voltar para Entrar
+        </Link>
+      </AuthCard>
+    );
+  }
+
+  return (
+    <AuthCard title="Criar conta">
+      {formError && <Alert tone="error">{formError}</Alert>}
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Field
+          label="Nome"
+          name="displayName"
+          autoComplete="given-name"
+          maxLength={60}
+          error={errors.displayName}
+        />
+        <Field label="E-mail" name="email" type="email" autoComplete="email" error={errors.email} />
+        <Field
+          label="Senha"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.password}
+        />
+        <Field
+          label="Confirmar senha"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirmPassword}
+        />
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              aria-invalid={errors.acceptTerms ? true : undefined}
+              className="mt-1"
+            />
+            <span>
+              Li e aceito os{' '}
+              <Link to="/termos" className="text-primary">
+                Termos de Uso
+              </Link>{' '}
+              e a{' '}
+              <Link to="/privacidade" className="text-primary">
+                Política de Privacidade
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.acceptTerms && <p className="text-sm text-danger">{errors.acceptTerms}</p>}
+        </div>
+        <Button type="submit" busy={busy}>
+          Criar conta
+        </Button>
+      </form>
+      <p className="text-sm text-muted">
+        Já tem conta?{' '}
+        <Link to="/entrar" className="font-medium text-primary">
+          Entrar
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}
