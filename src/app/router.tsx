@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter } from 'react-router';
-import { AppLayout } from './layouts/AppLayout';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { PublicLayout } from './layouts/PublicLayout';
 import { Loading } from './Loading';
 import { NotFound } from './NotFound';
@@ -42,20 +41,26 @@ export function createAppRouter() {
       {
         element: (
           <RequireAuth>
-            <AppLayout />
+            <Outlet />
           </RequireAuth>
         ),
         HydrateFallback: Loading,
         children: [
-          { path: 'inicio', lazy: page(() => import('../pages/Home'), 'Home') },
           {
-            path: 'lancamentos',
-            lazy: page(() => import('../pages/Transactions'), 'Transactions'),
-          },
-          { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
-          {
-            path: 'mais/categorias',
-            lazy: page(() => import('../pages/Categories'), 'Categories'),
+            // A casca logada (com o Lançar e o Zod) só baixa depois de entrar.
+            lazy: page(() => import('./layouts/AppLayout'), 'AppLayout'),
+            children: [
+              { path: 'inicio', lazy: page(() => import('../pages/Home'), 'Home') },
+              {
+                path: 'lancamentos',
+                lazy: page(() => import('../pages/Transactions'), 'Transactions'),
+              },
+              { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
+              {
+                path: 'mais/categorias',
+                lazy: page(() => import('../pages/Categories'), 'Categories'),
+              },
+            ],
           },
         ],
       },
