@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -13,6 +13,12 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","r
 select is((select count(*) from public.profiles)::int, 1, 'A sees only own profile');
 select is_empty($$ update public.profiles set display_name = 'x'
   where user_id = '00000000-0000-0000-0000-00000000000b' returning 1 $$, 'A cannot update B');
+select throws_ok($$ update public.profiles set created_at = now() $$, '42501', null,
+  'A cannot update non-editable columns');
+select lives_ok($$ update public.profiles set display_name = 'Ana', theme = 'dark', onboarding_done = true $$,
+  'A updates editable columns');
+select ok(not has_table_privilege('authenticated', 'public.profiles', 'TRUNCATE'),
+  'authenticated cannot truncate');
 
 reset role;
 set local role anon;
