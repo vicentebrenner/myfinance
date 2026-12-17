@@ -718,6 +718,7 @@ Estados obrigatórios em toda tela com dados: carregando (esqueleto), vazio (com
 - Importar extrato (CSV/OFX).
 - Notificação push.
 - Contas compartilhadas.
+- **[Pedido pelo Vicente em 17/12/2026] Revisão final, depois da Fase 2:** instalar ferramentas e skills de design e redesenhar a interface de todas as telas; usar skills de segurança, de otimização e de QA para uma auditoria e um teste completo do app pronto; estudar APIs gratuitas que valham a pena integrar.
 
 **Não implementar**
 - Anúncios.
