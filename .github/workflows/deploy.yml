@@ -34,7 +34,8 @@ jobs:
       - run: npm ci
       - run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
       # A CLI 3.x mira o banco local por padrão: --remote aplica no projeto linkado.
-      - run: npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
+      # --yes: a confirmação humana é a aprovação do Environment "production".
+      - run: npx supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       # Mesmo job: uma aprovação só, e o site nunca sobe se a migration falhar.
       - name: Deploy site on Render
         run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
