@@ -29,9 +29,9 @@
 
 ## Como sai um deploy
 
-1. PR com a CI verde é mesclado na `main`.
-2. A CI roda de novo na `main`; quando passa, o workflow **Deploy** espera aprovação.
-3. Aprovar em Actions → Deploy → **Review deployments** → `production`.
+1. Commit com as checagens locais passando vai direto para a `main`.
+2. A CI roda de novo na `main`; quando passa, o workflow **Deploy** roda sozinho.
+3. Sem aprovação manual: o Environment `production` só aceita deploy da `main`.
 4. O job roda `supabase db push --remote --yes` e, só se der certo, chama o deploy hook do Render.
 
 ## Cuidados
