@@ -8,7 +8,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANTS = {
   primary: 'bg-primary-btn text-on-primary',
   secondary: 'border border-border bg-surface text-text',
-  danger: 'bg-danger text-on-primary',
+  danger: 'bg-danger-btn text-on-primary',
 };
 
 export function Button({ busy, variant = 'primary', disabled, children, ...rest }: ButtonProps) {
