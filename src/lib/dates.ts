@@ -17,3 +17,22 @@ export function addMonths(month: string, n: number): string {
   const m = total - year * 12 + 1;
   return `${year}-${String(m).padStart(2, '0')}-01`;
 }
+
+const monthName = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** 'YYYY-MM-01' → 'Janeiro de 2027'. */
+export function formatMonth(month: string): string {
+  const text = monthName.format(new Date(`${month}T00:00:00Z`));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** 'YYYY-MM-01' → último dia do mês, 'YYYY-MM-DD'. */
+export function lastDayOf(month: string): string {
+  const next = new Date(`${addMonths(month, 1)}T00:00:00Z`);
+  next.setUTCDate(0);
+  return next.toISOString().slice(0, 10);
+}
