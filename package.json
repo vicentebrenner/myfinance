@@ -21,7 +21,9 @@
     "test:e2e": "playwright test",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:secrets": "node scripts/check-dist-secrets.mjs",
-    "lighthouse": "vite build --mode mock && lhci autorun"
+    "lighthouse": "vite build --mode mock && lhci autorun",
+    "test:prod": "playwright test -c playwright.prod.config.ts",
+    "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -32,6 +34,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
@@ -49,7 +52,8 @@
     "supabase": "^3.6.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
   },
   "license": "MIT"
 }

@@ -1,0 +1,17 @@
+name = "myfinance-edge"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+# Só o app; o resto de vicentebrenner.com continua indo para o Churrasdora.
+routes = [
+  { pattern = "vicentebrenner.com/myfinance", zone_name = "vicentebrenner.com" },
+  { pattern = "vicentebrenner.com/myfinance/*", zone_name = "vicentebrenner.com" },
+]
+
+[triggers]
+crons = ["0 9 * * *"]
+
+[vars]
+ORIGIN = "https://myfinance-cumh.onrender.com"
+SUPABASE_URL = "https://nlecgmzfnfcbsbgouxsi.supabase.co"
