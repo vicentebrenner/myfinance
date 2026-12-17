@@ -1,12 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { Logo } from '../components/Logo';
 import { useSetBudget } from '../features/budget/api';
 import { useCategories, type Category } from '../features/categories/api';
-import { useUpdateProfile } from '../features/profile/useProfile';
+import { useProfile, useUpdateProfile } from '../features/profile/useProfile';
 import { useCreateRecurring } from '../features/recurring/api';
 import { amountSchema } from '../features/recurring/schema';
 import { monthOf, todaySP } from '../lib/dates';
@@ -51,6 +51,7 @@ export function Onboarding() {
   const createRecurring = useCreateRecurring();
   const setBudget = useSetBudget();
   const updateProfile = useUpdateProfile();
+  const profile = useProfile();
   const month = monthOf(todaySP());
 
   async function finishStep(save: () => Promise<void>) {
@@ -92,6 +93,12 @@ export function Onboarding() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    // Sem as categorias, os valores digitados seriam pulados sem aviso.
+    if (step > 0 && !categories.data) {
+      setFailure('Não deu para carregar as categorias. Tente de novo.');
+      void categories.refetch();
+      return;
+    }
     const all = categories.data ?? [];
     if (step === 0) {
       const amounts = readAmounts(form, ['income']);
@@ -142,6 +149,11 @@ export function Onboarding() {
         });
       });
     }
+  }
+
+  // Já fez o primeiro acesso: refazer duplicaria a renda e os fixos.
+  if (profile.data?.onboarding_done && !updateProfile.isPending) {
+    return <Navigate to="/inicio" replace />;
   }
 
   return (
