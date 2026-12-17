@@ -27,3 +27,15 @@ test('/myfinance without slash redirects to the app', async ({ page }) => {
   await expect(page).toHaveURL(PROD_URL);
   await expect(page.getByRole('heading', { name: 'MyFinance' })).toBeVisible();
 });
+
+test('the account screens are live and load without CSP errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto(`${PROD_URL}entrar`);
+  await expect(page.getByRole('heading', { name: 'Entrar', level: 1 })).toBeVisible();
+  await page.goto(`${PROD_URL}criar-conta`);
+  await expect(page.getByRole('heading', { name: 'Criar conta', level: 1 })).toBeVisible();
+  expect(errors.filter((e) => e.includes('Content Security Policy'))).toEqual([]);
+});
