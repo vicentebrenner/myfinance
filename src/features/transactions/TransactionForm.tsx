@@ -9,7 +9,7 @@ import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
-import { useCategories, useRecentCategoryIds, type Category } from '../categories/api';
+import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
 import { CategoryPicker } from '../categories/CategoryPicker';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
@@ -22,13 +22,12 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'income', label: tr('Entrada', 'Income') },
 ];
 
-/** As 3 recentes primeiro, depois as ativas na ordem; a categoria do lançamento editado aparece mesmo arquivada. */
-function orderCategories(all: Category[], recentIds: string[], currentId?: string | null) {
-  const visible = all.filter((c) => !c.archived_at || c.id === currentId);
+/** As 3 usadas por último primeiro; depois, as outras na ordem preferida. */
+function recentFirst(options: Category[], recentIds: string[]) {
   const recent = recentIds
-    .map((id) => visible.find((c) => c.id === id))
+    .map((id) => options.find((c) => c.id === id))
     .filter((c): c is Category => !!c);
-  return [...recent, ...visible.filter((c) => !recentIds.includes(c.id))];
+  return [...recent, ...options.filter((c) => !recentIds.includes(c.id))];
 }
 
 /** Formulário do Lançar. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
@@ -48,7 +47,7 @@ export function TransactionForm({
   const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
-  const categories = useCategories();
+  const categories = useCategoryOptions(initial?.category_id);
   const recent = useRecentCategoryIds();
   const save = useSaveTransaction();
   const [deleting, setDeleting] = useState(false);
@@ -87,7 +86,7 @@ export function TransactionForm({
     }
   }
 
-  const options = orderCategories(categories.data ?? [], recent.data ?? [], initial?.category_id);
+  const options = recentFirst(categories, recent.data ?? []);
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">

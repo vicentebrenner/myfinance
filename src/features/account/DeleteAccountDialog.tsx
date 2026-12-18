@@ -1,73 +1,93 @@
-import { useRef, useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useSession } from '../../app/session';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
+import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
-import { authErrorMessage } from '../auth/authErrors';
-import { loadSupabase, signOutAndLeave } from '../auth/client';
+import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
+import { loadSupabase, signOutAndLeave } from '../auth/client';
+import { CodeField } from '../mfa/CodeField';
+import { codeSchema } from '../mfa/codeSchema';
+import { verifiedFactor, verifyCode } from '../mfa/mfa';
 
-const WORD = tr('EXCLUIR', 'DELETE');
+const WORD = tr('excluir', 'delete');
 
-/** `<dialog>` nativo: prende o foco e fecha com Esc. */
-export function DeleteAccountDialog() {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [typed, setTyped] = useState('');
-  const [error, setError] = useState<string>();
+/** Pede a senha (conferida no banco); conta sem senha digita uma palavra. Com duas etapas, também o código. */
+export function DeleteAccountDialog({
+  hasPassword,
+  onClose,
+}: {
+  hasPassword: boolean;
+  onClose: () => void;
+}) {
+  const { session } = useSession();
+  const factor = session && verifiedFactor(session);
+  const [errors, setErrors] = useState<{ confirm?: string; code?: string }>({});
+  const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  async function confirm() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const confirm = String(data.get('confirm') ?? '');
+    const code = codeSchema.safeParse(data.get('code') ?? '');
+    const next: typeof errors = {};
+    if (hasPassword && !confirm) next.confirm = tr('Digite sua senha.', 'Enter your password.');
+    if (!hasPassword && confirm.trim().toLowerCase() !== WORD)
+      next.confirm = tr(`Digite "${WORD}".`, `Type "${WORD}".`);
+    if (factor && !code.success) next.code = code.error.issues[0]!.message;
+    setErrors(next);
+    setFailure(undefined);
+    if (Object.keys(next).length > 0) return;
     setBusy(true);
-    setError(undefined);
     try {
       const supabase = await loadSupabase();
-      const { error } = await supabase.rpc('delete_my_account');
+      if (factor) await verifyCode(factor.id, code.data!);
+      const { error } = await supabase.rpc(
+        'delete_my_account',
+        hasPassword ? { p_password: confirm } : {},
+      );
       if (error) throw error;
       await signOutAndLeave();
     } catch (e) {
-      setError(authErrorMessage(e));
+      setFailure(errorMessage(e));
       setBusy(false);
     }
   }
 
   return (
-    <>
-      <Button variant="danger" onClick={() => ref.current?.showModal()}>
-        {tr('Excluir conta', 'Delete account')}
-      </Button>
-      <dialog
-        ref={ref}
-        aria-labelledby="delete-title"
-        onClose={() => setTyped('')}
-        className="m-auto max-w-sm rounded-lg border border-border bg-surface p-5 text-text backdrop:bg-black/50"
-      >
-        <h2 id="delete-title" className="text-lg font-semibold">
-          {tr('Excluir conta', 'Delete account')}
-        </h2>
-        <p className="mt-2 text-sm text-muted">
+    <Dialog title={tr('Excluir conta', 'Delete account')} onClose={onClose}>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <p>
           {tr(
             'Isso apaga sua conta e todos os seus dados para sempre. Não dá para desfazer.',
             "This deletes your account and all your data forever. It can't be undone.",
           )}
         </p>
-        <div className="mt-4 flex flex-col gap-4">
-          {error && <Alert tone="error">{error}</Alert>}
-          <Field
-            label={tr(`Digite ${WORD} para confirmar`, `Type ${WORD} to confirm`)}
-            name="confirm"
-            autoComplete="off"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => ref.current?.close()}>
-              {tr('Cancelar', 'Cancel')}
-            </Button>
-            <Button variant="danger" busy={busy} disabled={typed !== WORD} onClick={confirm}>
-              {tr('Excluir definitivamente', 'Delete permanently')}
-            </Button>
-          </div>
+        {failure && <Alert tone="error">{failure}</Alert>}
+        <Field
+          data-autofocus
+          label={
+            hasPassword
+              ? tr('Sua senha', 'Your password')
+              : tr(`Digite "${WORD}" para confirmar`, `Type "${WORD}" to confirm`)
+          }
+          name="confirm"
+          type={hasPassword ? 'password' : 'text'}
+          autoComplete={hasPassword ? 'current-password' : 'off'}
+          error={errors.confirm}
+        />
+        {factor && <CodeField error={errors.code} />}
+        <div className="flex gap-2 [&>*]:flex-1">
+          <Button variant="secondary" onClick={onClose}>
+            {tr('Cancelar', 'Cancel')}
+          </Button>
+          <Button type="submit" variant="danger" busy={busy}>
+            {tr('Excluir para sempre', 'Delete forever')}
+          </Button>
         </div>
-      </dialog>
-    </>
+      </form>
+    </Dialog>
   );
 }

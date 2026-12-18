@@ -23,7 +23,7 @@ const DEMO_LIMIT: Record<string, string> = {
     'The demo allows up to 300 transactions. Create your account to continue.',
   ),
   recurring: tr(
-    'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+    'Na demonstração dá para ter até 30 fixos e rendas. Crie sua conta para continuar.',
     'The demo allows up to 30 fixed expenses and income items. Create your account to continue.',
   ),
   categories: tr(
@@ -31,7 +31,7 @@ const DEMO_LIMIT: Record<string, string> = {
     'The demo allows up to 30 categories. Create your account to continue.',
   ),
   budgets: tr(
-    'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
+    'Na demonstração dá para ter até 200 limites de orçamento. Crie sua conta para continuar.',
     'The demo allows up to 200 budget limits. Create your account to continue.',
   ),
   payments: tr(
@@ -54,22 +54,23 @@ const DEMO_LIMIT: Record<string, string> = {
 
 const BY_MESSAGE: Record<string, string> = {
   category_archived: tr(
-    'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
-    'This category is archived. Restore it in More › Categories to use it.',
+    'Essa categoria está arquivada. Restaure em Configurações › Categorias para usar.',
+    'This category is archived. Restore it in Settings › Categories to use it.',
   ),
   goal_insufficient: tr(
     'A caixinha não tem esse saldo. Resgate até o valor guardado.',
     "The goal doesn't have that balance. Withdraw up to the amount saved.",
   ),
   goal_negative: tr(
-    'Apagar este depósito deixaria a caixinha com saldo negativo.',
-    'Deleting this deposit would leave the goal with a negative balance.',
+    'Essa mudança deixaria a caixinha com saldo negativo.',
+    'This change would leave the goal with a negative balance.',
   ),
   goal_archived: tr('Esta caixinha está encerrada.', 'This goal is closed.'),
   mfa_required: tr(
     'Entre de novo e digite o código do app autenticador.',
     'Sign in again and type the code from your authenticator app.',
   ),
+  wrong_password: tr('Senha incorreta.', 'Wrong password.'),
   closing_not_available: tr(
     'Só dá para fechar um mês depois que ele acabou.',
     'A month can only be closed after it ends.',

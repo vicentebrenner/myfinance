@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { loadSupabase } from '../auth/client';
+import { readCategorySort, sortCategories } from './sortCategories';
 
 export interface Category {
   id: string;
@@ -80,9 +81,12 @@ export interface CategoryLook {
   icon: string;
 }
 
+/** Sem cor e ícone, o banco escolhe pelo nome. */
 export function useCreateCategory() {
-  return useCategoryMutation(async (row: CategoryLook & { sort_order: number }) =>
-    (await loadSupabase()).from('categories').insert(row),
+  return useCategoryMutation(
+    async (row: Partial<CategoryLook> & { name: string; sort_order: number }) =>
+      // Os tipos gerados não sabem que um trigger preenche cor e ícone.
+      (await loadSupabase()).from('categories').insert(row as CategoryLook & typeof row),
   );
 }
 
@@ -106,5 +110,39 @@ export function useArchiveCategory() {
 export function useReorderCategories() {
   return useCategoryMutation(async (ids: string[]) =>
     (await loadSupabase()).rpc('reorder_categories', { p_ids: ids }),
+  );
+}
+
+/** Quantos dos últimos lançamentos usam cada categoria. Só busca quando a ordem precisa. */
+export function useCategoryUsage(enabled: boolean) {
+  const userId = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['recent-categories', userId, 'usage'],
+    enabled: enabled && !!userId,
+    queryFn: async (): Promise<Map<string, number>> => {
+      const supabase = await loadSupabase();
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('category_id')
+        .eq('kind', 'expense')
+        .order('created_at', { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      const usage = new Map<string, number>();
+      for (const { category_id: id } of data) if (id) usage.set(id, (usage.get(id) ?? 0) + 1);
+      return usage;
+    },
+  });
+}
+
+/** Categorias para escolher num formulário, na ordem preferida; a atual aparece mesmo arquivada. */
+export function useCategoryOptions(currentId?: string | null): Category[] {
+  const [sort] = useState(readCategorySort);
+  const usage = useCategoryUsage(sort === 'used').data;
+  const all = useCategories().data ?? [];
+  return sortCategories(
+    all.filter((c) => !c.archived_at || c.id === currentId),
+    sort,
+    usage,
   );
 }

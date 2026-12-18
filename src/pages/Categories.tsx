@@ -1,176 +1,185 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
-import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
+import { Icon } from '../components/Icon';
+import { IconButton } from '../components/IconButton';
+import { Page } from '../components/Page';
 import { QueryStatus } from '../components/QueryStatus';
+import { Select } from '../components/Select';
+import { useToast } from '../components/useToast';
 import {
   useArchiveCategory,
   useCategories,
+  useCategoryUsage,
   useCreateCategory,
-  useRenameCategory,
   useReorderCategories,
+  useUpdateCategory,
   type Category,
 } from '../features/categories/api';
+import { CategoryBadge } from '../features/categories/CategoryBadge';
+import { LookPicker, type Look } from '../features/categories/LookPicker';
+import {
+  readCategorySort,
+  saveCategorySort,
+  sortCategories,
+  type CategorySort,
+} from '../features/categories/sortCategories';
+import { useDragOrder } from '../features/categories/useDragOrder';
 import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
 
 const NAME_ERROR = tr('Use de 1 a 40 caracteres.', 'Use 1 to 40 characters.');
-const small =
-  'min-h-11 rounded-md px-3 text-sm text-primary underline-offset-2 hover:underline disabled:opacity-40';
 
-function validName(text: string) {
-  const name = text.trim();
+function nameFrom(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
   return name.length >= 1 && name.length <= 40 ? name : null;
 }
 
-function nameFrom(event: FormEvent<HTMLFormElement>, field: string) {
-  event.preventDefault();
-  return String(new FormData(event.currentTarget).get(field) ?? '');
-}
+const SORTS: { value: CategorySort; label: string }[] = [
+  { value: 'mine', label: tr('Minha ordem', 'My order') },
+  { value: 'az', label: tr('A a Z', 'A to Z') },
+  { value: 'recent', label: tr('Mais recentes', 'Newest') },
+  { value: 'used', label: tr('Mais usadas', 'Most used') },
+];
 
 export function Categories() {
   const categories = useCategories();
-  const create = useCreateCategory();
-  const rename = useRenameCategory();
   const archive = useArchiveCategory();
   const reorder = useReorderCategories();
-  const [editing, setEditing] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [newError, setNewError] = useState<string>();
+  const toast = useToast();
+  const [sort, setSort] = useState(readCategorySort);
+  const usage = useCategoryUsage(sort === 'used').data;
+  const [editing, setEditing] = useState<Category>();
 
   const all = categories.data ?? [];
   const active = all.filter((c) => !c.archived_at);
   const archived = all.filter((c) => c.archived_at);
-  const run = (promise: Promise<unknown>) =>
-    promise.then(
-      () => setError(undefined),
-      (e: unknown) => setError(errorMessage(e)),
-    );
-
-  function submitNew(event: FormEvent<HTMLFormElement>) {
-    const form = event.currentTarget;
-    const name = validName(nameFrom(event, 'name'));
-    if (!name) return setNewError(NAME_ERROR);
-    setNewError(undefined);
-    const sort_order = Math.max(0, ...all.map((c) => c.sort_order)) + 1;
-    void run(create.mutateAsync({ name, sort_order }).then(() => form.reset()));
-  }
-
-  function submitRename(event: FormEvent<HTMLFormElement>, category: Category) {
-    const name = validName(nameFrom(event, 'name'));
-    if (!name) return setError(NAME_ERROR);
-    void run(rename.mutateAsync({ id: category.id, name }).then(() => setEditing(undefined)));
-  }
+  const onError = (e: unknown) => toast.show(errorMessage(e));
+  const save = (ids: string[]) => reorder.mutate(ids, { onError });
+  // Enquanto salva, mostra a ordem nova (a lista do banco ainda é a antiga).
+  const ids = reorder.isPending && reorder.variables ? reorder.variables : active.map((c) => c.id);
+  const drag = useDragOrder(ids, save);
+  const mine = sort === 'mine';
+  const rows = mine
+    ? drag.order.map((id) => active.find((c) => c.id === id)).filter((c): c is Category => !!c)
+    : sortCategories(active, sort, usage);
 
   function move(index: number, step: -1 | 1) {
-    const ids = active.map((c) => c.id);
-    [ids[index], ids[index + step]] = [ids[index + step]!, ids[index]!];
-    void run(reorder.mutateAsync(ids));
+    const next = [...ids];
+    [next[index], next[index + step]] = [next[index + step]!, next[index]!];
+    save(next);
+  }
+
+  function setArchived(c: Category, archived: boolean) {
+    archive.mutate(
+      { id: c.id, archived },
+      {
+        onError,
+        onSuccess: () =>
+          archived &&
+          toast.show(tr(`${c.name} arquivada.`, `${c.name} archived.`), {
+            label: tr('Desfazer', 'Undo'),
+            onAction: () => archive.mutate({ id: c.id, archived: false }, { onError }),
+          }),
+      },
+    );
   }
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 py-8">
-      <div>
-        <Link to="/mais" className="text-sm text-primary underline">
-          {tr('Voltar para Configurações', 'Back to Settings')}
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">{tr('Categorias', 'Categories')}</h1>
-      </div>
-      {error && <Alert tone="error">{error}</Alert>}
-
-      <form onSubmit={submitNew} noValidate className="flex items-end gap-2">
-        <div className="flex-1">
-          <Field
-            label={tr('Nova categoria', 'New category')}
-            name="name"
-            maxLength={40}
-            error={newError}
-          />
-        </div>
-        <Button type="submit" busy={create.isPending}>
-          {tr('Criar', 'Create')}
-        </Button>
-      </form>
+    <Page
+      title={tr('Categorias', 'Categories')}
+      description={tr('Organize seus gastos do seu jeito.', 'Organize your spending your way.')}
+      back={{
+        to: '/configuracoes',
+        label: tr('Voltar para Configurações', 'Back to Settings'),
+      }}
+    >
+      <NewCategory nextOrder={Math.max(0, ...all.map((c) => c.sort_order)) + 1} />
 
       <QueryStatus query={categories}>
+        <div className="max-w-60">
+          <Select
+            label={tr('Ordenar', 'Sort')}
+            value={sort}
+            onChange={(e) => {
+              const next = e.target.value as CategorySort;
+              saveCategorySort(next);
+              setSort(next);
+            }}
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </div>
         <ul
           aria-label={tr('Categorias ativas', 'Active categories')}
-          className="divide-y divide-border rounded-lg border border-border bg-surface"
+          className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
         >
-          {active.map((c, i) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-              {editing === c.id ? (
-                <form
-                  onSubmit={(e) => submitRename(e, c)}
-                  noValidate
-                  className="flex w-full items-end gap-2"
+          {rows.map((c, i) => (
+            <li
+              key={c.id}
+              data-drag-id={c.id}
+              className={`flex items-center gap-1 py-1.5 pr-2 pl-2 sm:pl-3 ${drag.dragging === c.id ? 'bg-primary-soft' : ''}`}
+            >
+              {mine && (
+                <span
+                  aria-hidden="true"
+                  title={tr('Arraste para mudar a ordem', 'Drag to reorder')}
+                  className="flex h-11 w-8 cursor-grab touch-none items-center justify-center text-muted active:cursor-grabbing"
+                  {...drag.handle(c.id)}
                 >
-                  <div className="flex-1">
-                    <Field
-                      label={tr(`Novo nome de ${c.name}`, `New name for ${c.name}`)}
-                      name="name"
-                      maxLength={40}
-                      defaultValue={c.name}
-                      autoFocus
-                    />
-                  </div>
-                  <Button type="submit" busy={rename.isPending}>
-                    {tr('Salvar nome', 'Save name')}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setEditing(undefined)}>
-                    {tr('Cancelar', 'Cancel')}
-                  </Button>
-                </form>
-              ) : (
-                <>
-                  <span className="font-medium">{c.name}</span>
-                  <span className="flex flex-wrap">
-                    <button
-                      type="button"
-                      className={small}
-                      aria-label={tr(`Subir ${c.name}`, `Move up ${c.name}`)}
-                      disabled={i === 0 || reorder.isPending}
-                      onClick={() => move(i, -1)}
-                    >
-                      {tr('Subir', 'Move up')}
-                    </button>
-                    <button
-                      type="button"
-                      className={small}
-                      aria-label={tr(`Descer ${c.name}`, `Move down ${c.name}`)}
-                      disabled={i === active.length - 1 || reorder.isPending}
-                      onClick={() => move(i, 1)}
-                    >
-                      {tr('Descer', 'Move down')}
-                    </button>
-                    <button
-                      type="button"
-                      className={small}
-                      aria-label={tr(`Renomear ${c.name}`, `Rename ${c.name}`)}
-                      onClick={() => setEditing(c.id)}
-                    >
-                      {tr('Renomear', 'Rename')}
-                    </button>
-                    <button
-                      type="button"
-                      className={small}
-                      aria-label={tr(`Arquivar ${c.name}`, `Archive ${c.name}`)}
-                      onClick={() => void run(archive.mutateAsync({ id: c.id, archived: true }))}
-                    >
-                      {tr('Arquivar', 'Archive')}
-                    </button>
-                  </span>
-                </>
+                  <Icon name="grip" />
+                </span>
               )}
+              <button
+                type="button"
+                aria-label={tr(`Editar ${c.name}`, `Edit ${c.name}`)}
+                onClick={() => setEditing(c)}
+                className="group flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left"
+              >
+                <CategoryBadge color={c.color} icon={c.icon} />
+                <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                <Icon name="pencil" className="size-5 text-muted group-hover:text-primary" />
+              </button>
+              {mine && (
+                <span className="sr-only sm:not-sr-only sm:flex">
+                  <IconButton
+                    icon="arrow-up"
+                    label={tr(`Subir ${c.name}`, `Move up ${c.name}`)}
+                    disabled={i === 0 || reorder.isPending}
+                    onClick={() => move(i, -1)}
+                    className="hover:text-primary"
+                  />
+                  <IconButton
+                    icon="arrow-down"
+                    label={tr(`Descer ${c.name}`, `Move down ${c.name}`)}
+                    disabled={i === rows.length - 1 || reorder.isPending}
+                    onClick={() => move(i, 1)}
+                    className="hover:text-primary"
+                  />
+                </span>
+              )}
+              <IconButton
+                icon="archive"
+                label={tr(`Arquivar ${c.name}`, `Archive ${c.name}`)}
+                onClick={() => setArchived(c, true)}
+              />
             </li>
           ))}
         </ul>
 
         {archived.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">{tr('Arquivadas', 'Archived')}</h2>
-            <p className="text-sm text-muted">
+          <details>
+            <summary className="min-h-11 cursor-pointer content-center font-medium">
+              {tr(`Arquivadas (${archived.length})`, `Archived (${archived.length})`)}
+            </summary>
+            <p className="mb-2 text-sm text-muted">
               {tr(
                 'Não aparecem no Lançar. Os lançamentos antigos continuam com elas.',
                 "They don't show up when you add a transaction. Old transactions keep them.",
@@ -178,25 +187,144 @@ export function Categories() {
             </p>
             <ul
               aria-label={tr('Categorias arquivadas', 'Archived categories')}
-              className="divide-y divide-border rounded-lg border border-border bg-surface"
+              className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
             >
               {archived.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-2 px-4 py-2">
-                  <span className="text-muted">{c.name}</span>
-                  <button
-                    type="button"
-                    className={small}
+                <li key={c.id} className="flex items-center gap-3 px-4 py-2">
+                  <CategoryBadge color="gray" icon={c.icon} />
+                  <span className="min-w-0 flex-1 truncate text-muted">{c.name}</span>
+                  <Button
+                    small
+                    variant="soft"
+                    icon="restore"
                     aria-label={tr(`Restaurar ${c.name}`, `Restore ${c.name}`)}
-                    onClick={() => void run(archive.mutateAsync({ id: c.id, archived: false }))}
+                    onClick={() => setArchived(c, false)}
                   >
                     {tr('Restaurar', 'Restore')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
       </QueryStatus>
-    </main>
+
+      {editing && (
+        <Dialog
+          title={tr('Editar categoria', 'Edit category')}
+          onClose={() => setEditing(undefined)}
+        >
+          <EditCategory category={editing} onDone={() => setEditing(undefined)} />
+        </Dialog>
+      )}
+    </Page>
+  );
+}
+
+/** Nome, cor e ícone na mesma linha. Sem escolher, a cor e o ícone saem do nome. */
+function NewCategory({ nextOrder }: { nextOrder: number }) {
+  const create = useCreateCategory();
+  const toast = useToast();
+  const [look, setLook] = useState<Look>();
+  const [picking, setPicking] = useState(false);
+  const [error, setError] = useState<string>();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget;
+    const name = nameFrom(event);
+    setError(name ? undefined : NAME_ERROR);
+    if (!name) return;
+    create.mutate(
+      { name, sort_order: nextOrder, ...look },
+      {
+        onError: (e) => setError(errorMessage(e)),
+        onSuccess: () => {
+          form.reset();
+          setLook(undefined);
+          setPicking(false);
+          toast.show(tr('Categoria criada.', 'Category created.'));
+        },
+      },
+    );
+  }
+
+  return (
+    <Card>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <div className="flex items-end gap-3">
+          <button
+            type="button"
+            aria-label={tr('Escolher cor e ícone', 'Choose color and icon')}
+            title={tr('Escolher cor e ícone', 'Choose color and icon')}
+            aria-expanded={picking}
+            onClick={() => setPicking(!picking)}
+            className="mb-0.5 rounded-xl p-0.5 ring-border hover:ring-2"
+          >
+            <CategoryBadge color={look?.color} icon={look?.icon} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <Field
+              label={tr('Nova categoria', 'New category')}
+              name="name"
+              maxLength={40}
+              autoComplete="off"
+              aria-invalid={!!error}
+            />
+          </div>
+          <Button type="submit" busy={create.isPending} className="mb-0.5">
+            {tr('Criar', 'Create')}
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        {picking && <LookPicker look={look ?? { color: 'gray', icon: 'tag' }} onChange={setLook} />}
+      </form>
+    </Card>
+  );
+}
+
+function EditCategory({ category, onDone }: { category: Category; onDone: () => void }) {
+  const update = useUpdateCategory();
+  const toast = useToast();
+  const [look, setLook] = useState<Look>({ color: category.color, icon: category.icon });
+  const [error, setError] = useState<string>();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    const name = nameFrom(event);
+    setError(name ? undefined : NAME_ERROR);
+    if (!name) return;
+    update.mutate(
+      { id: category.id, name, ...look },
+      {
+        onError: (e) => setError(errorMessage(e)),
+        onSuccess: () => {
+          onDone();
+          toast.show(tr('Categoria salva.', 'Category saved.'));
+        },
+      },
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <div className="flex justify-center">
+        <CategoryBadge color={look.color} icon={look.icon} />
+      </div>
+      <Field
+        label={tr('Nome', 'Name')}
+        name="name"
+        maxLength={40}
+        autoComplete="off"
+        defaultValue={category.name}
+        error={error}
+      />
+      <LookPicker look={look} onChange={setLook} />
+      <Button type="submit" busy={update.isPending}>
+        {tr('Salvar', 'Save')}
+      </Button>
+    </form>
   );
 }

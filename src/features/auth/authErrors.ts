@@ -10,6 +10,13 @@ const WRONG_CODE = tr(
   'Wrong code. Type the code showing now in your authenticator app.',
 );
 
+/** O Turnstile ainda não respondeu. */
+export const CAPTCHA_WAIT = tr(
+  'Aguarde a verificação de segurança terminar.',
+  'Wait for the security check to finish.',
+);
+const WRONG_PASSWORD = tr('Senha atual incorreta.', 'Wrong current password.');
+
 const BY_CODE: Record<string, string> = {
   invalid_credentials: tr('E-mail ou senha incorretos.', 'Wrong email or password.'),
   email_not_confirmed: tr('Confirme seu e-mail para entrar.', 'Confirm your email to sign in.'),
@@ -25,6 +32,12 @@ const BY_CODE: Record<string, string> = {
     'Senha fraca: use 8 caracteres ou mais, com letras e números.',
     'Weak password: use 8 or more characters, with letters and numbers.',
   ),
+  same_password: tr(
+    'A nova senha precisa ser diferente da atual.',
+    'The new password must be different from the current one.',
+  ),
+  current_password_required: WRONG_PASSWORD,
+  current_password_invalid: WRONG_PASSWORD,
   over_email_send_rate_limit: RATE_LIMIT,
   over_request_rate_limit: RATE_LIMIT,
   captcha_failed: tr(

@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import { useSession } from '../../app/session';
 import { Alert } from '../../components/Alert';
+import { Flag } from '../../components/Flag';
+import { Segmented } from '../../components/Segmented';
 import { errorMessage } from '../../lib/errors';
 import { lang, switchLang, tr, type Lang } from '../../lib/i18n';
 import { saveLanguage } from './saveLanguage';
 
-const OPTIONS: { value: Lang; label: string; locale: string }[] = [
-  { value: 'pt', label: 'Português', locale: 'pt-BR' },
-  { value: 'en', label: 'English', locale: 'en' },
-];
-
-/** Troca o idioma e recarrega. Logado, salva antes na conta. */
-export function LangToggle() {
-  const signedIn = !!useSession().session;
+/** Troca o idioma e recarrega. `save`: guarda antes na conta (nas páginas públicas, só a leitura muda). */
+export function LangToggle({ save = false }: { save?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -21,7 +16,7 @@ export function LangToggle() {
     setBusy(true);
     setError(undefined);
     try {
-      if (signedIn) await saveLanguage(value);
+      if (save) await saveLanguage(value);
       switchLang(value);
     } catch (e) {
       setError(errorMessage(e));
@@ -31,24 +26,15 @@ export function LangToggle() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <div
-        role="group"
-        aria-label={tr('Idioma', 'Language')}
-        className="inline-flex rounded-lg border border-border p-0.5"
-      >
-        {OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            lang={option.locale}
-            aria-pressed={lang === option.value}
-            onClick={() => void choose(option.value)}
-            className="rounded-md px-3 py-1.5 text-sm text-muted aria-pressed:bg-primary-btn aria-pressed:text-on-primary"
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label={tr('Idioma', 'Language')}
+        value={lang}
+        options={[
+          { value: 'pt', label: 'Português', lang: 'pt-BR', content: <Flag lang="pt" /> },
+          { value: 'en', label: 'English', lang: 'en', content: <Flag lang="en" /> },
+        ]}
+        onChange={(value) => void choose(value)}
+      />
       {error && <Alert tone="error">{error}</Alert>}
     </div>
   );

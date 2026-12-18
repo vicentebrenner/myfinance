@@ -45,8 +45,8 @@ export function CategoriesNotice({
     return (
       <p className="text-sm text-muted">
         {tr(
-          'Nenhuma categoria ativa. Crie uma em Mais › Categorias.',
-          'No active categories. Create one in More › Categories.',
+          'Nenhuma categoria ativa. Crie uma em Configurações › Categorias.',
+          'No active categories. Create one in Settings › Categories.',
         )}
       </p>
     );

@@ -1,55 +1,55 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
+import { buttonClass } from '../../components/buttonClass';
 import { Logo } from '../../components/Logo';
 import { LangToggle } from '../../features/profile/LangToggle';
-import { useSession } from '../session';
-import { ThemeToggle } from '../ThemeToggle';
 import { tr } from '../../lib/i18n';
+import { useSession } from '../session';
 
+/** Páginas abertas: só o topo, sem rodapé. Entrar mostra só "Criar conta", e vice-versa. */
 export function PublicLayout() {
   const signedIn = !!useSession().session;
+  const { pathname } = useLocation();
+  const legal = pathname === '/privacidade' || pathname === '/termos';
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
-        <Link to="/" aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}>
-          <Logo />
-        </Link>
-        <nav aria-label={tr('Conta', 'Account')} className="flex items-center gap-2 text-sm">
-          {signedIn ? (
-            <Link
-              to="/inicio"
-              className="rounded-md bg-primary-btn px-3 py-1.5 font-medium text-on-primary"
-            >
-              {tr('Abrir o app', 'Open the app')}
-            </Link>
-          ) : (
-            <>
-              <Link to="/entrar" className="rounded-md px-3 py-1.5 text-text">
-                {tr('Entrar', 'Sign in')}
-              </Link>
-              <Link
-                to="/criar-conta"
-                className="rounded-md bg-primary-btn px-3 py-1.5 font-medium text-on-primary"
-              >
-                {tr('Criar conta', 'Sign up')}
-              </Link>
-            </>
-          )}
-        </nav>
+      <header className="sticky top-0 z-20 border-b border-border/70 bg-surface/80 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+          <Link to="/" aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}>
+            <Logo />
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {legal && <LangToggle />}
+            <nav aria-label={tr('Conta', 'Account')} className="flex items-center gap-2">
+              {signedIn ? (
+                <Link to="/inicio" className={buttonClass()}>
+                  {tr('Abrir o app', 'Open the app')}
+                </Link>
+              ) : (
+                <>
+                  {pathname !== '/entrar' && (
+                    <Link
+                      to="/entrar"
+                      className={buttonClass(
+                        legal || pathname === '/criar-conta' ? 'primary' : 'plain',
+                      )}
+                    >
+                      {tr('Entrar', 'Sign in')}
+                    </Link>
+                  )}
+                  {pathname !== '/criar-conta' && !legal && (
+                    <Link to="/criar-conta" className={buttonClass()}>
+                      {tr('Criar conta', 'Sign up')}
+                    </Link>
+                  )}
+                </>
+              )}
+            </nav>
+          </div>
+        </div>
       </header>
-      <div className="flex-1">
+      <div className="flex flex-1 flex-col">
         <Outlet />
       </div>
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 text-sm text-muted">
-        <nav aria-label={tr('Rodapé', 'Footer')} className="flex gap-4">
-          <Link to="/privacidade">{tr('Privacidade', 'Privacy')}</Link>
-          <Link to="/termos">{tr('Termos', 'Terms')}</Link>
-          <a href="https://github.com/vicentebrenner/myfinance">GitHub</a>
-        </nav>
-        <div className="flex flex-wrap gap-3">
-          <LangToggle />
-          <ThemeToggle />
-        </div>
-      </footer>
     </div>
   );
 }
