@@ -2,7 +2,7 @@ import { CONTACT, LegalPage } from '../features/legal/LegalPage';
 
 export function Privacy() {
   return (
-    <LegalPage title="Política de Privacidade">
+    <LegalPage title="Política de Privacidade" version="18 de dezembro de 2026">
       <p>
         O MyFinance é um projeto pessoal e gratuito de controle de finanças. Esta página explica, em
         linguagem simples, quais dados ele guarda e o que você pode fazer com eles, conforme a Lei

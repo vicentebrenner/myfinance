@@ -2,7 +2,7 @@ import { CONTACT, LegalPage } from '../features/legal/LegalPage';
 
 export function Terms() {
   return (
-    <LegalPage title="Termos de Uso">
+    <LegalPage title="Termos de Uso" version="17 de dezembro de 2026">
       <p>
         Ao criar uma conta no MyFinance, você concorda com estes termos. Eles são curtos de
         propósito.
