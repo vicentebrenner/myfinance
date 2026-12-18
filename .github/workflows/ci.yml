@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
+      # O runner usa portas dessa faixa em conexões de saída e às vezes ocupa as do Supabase.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx supabase start -x "$SB_EXCLUDE_DB"
       - run: npx supabase test db
       - run: npx supabase db lint --fail-on error
@@ -57,6 +59,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
+      # O runner usa portas dessa faixa em conexões de saída e às vezes ocupa as do Supabase.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx supabase start -x "$SB_EXCLUDE_API"
       - name: Write .env.local from the local stack
         run: |
@@ -72,6 +76,8 @@ jobs:
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # O runner usa portas dessa faixa em conexões de saída e às vezes ocupa as do Supabase.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx supabase start -x "$SB_EXCLUDE_E2E"
       - name: Write .env.local from the local stack
         run: |
