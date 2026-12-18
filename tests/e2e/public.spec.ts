@@ -14,7 +14,7 @@ test('the landing page leads to sign-up, sign-in, terms and privacy', async ({ p
   await expect(
     page.getByRole('heading', { name: 'Política de Privacidade', level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText('vicentebrenner10@gmail.com')).toBeVisible();
+  await expect(page.getByText('contato@vicentebrenner.com')).toBeVisible();
   await page.getByRole('link', { name: 'Termos' }).click();
   await expect(page.getByRole('heading', { name: 'Termos de Uso', level: 1 })).toBeVisible();
 });
