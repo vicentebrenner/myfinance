@@ -48,6 +48,7 @@ function useBudgetMutation<T, R>(run: (input: T) => Promise<R>) {
       Promise.all([
         client.invalidateQueries({ queryKey: ['budget'] }),
         client.invalidateQueries({ queryKey: ['summary'] }),
+        client.invalidateQueries({ queryKey: ['history'] }),
       ]),
   });
 }

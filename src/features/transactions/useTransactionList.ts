@@ -3,6 +3,9 @@ import { useSession } from '../../app/session';
 import { loadSupabase } from '../auth/client';
 import type { Transaction } from './api';
 
+/** Linha da lista: vem com a data de criação, usada para marcar o que entrou depois do fechamento. */
+export type ListedTransaction = Transaction & { created_at: string };
+
 export const PAGE_SIZE = 50;
 
 export type Sort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
@@ -34,7 +37,7 @@ export function useTransactionList(filters: TransactionFilters) {
     queryKey: ['transactions', userId, filters],
     enabled: !!userId,
     initialPageParam: undefined as Cursor | undefined,
-    queryFn: async ({ pageParam }): Promise<Transaction[]> => {
+    queryFn: async ({ pageParam }): Promise<ListedTransaction[]> => {
       const supabase = await loadSupabase();
       const { data, error } = await supabase.rpc('list_transactions', {
         p_from: filters.from,
@@ -47,7 +50,7 @@ export function useTransactionList(filters: TransactionFilters) {
         ...pageParam,
       });
       if (error) throw error;
-      return data as Transaction[];
+      return data as ListedTransaction[];
     },
     getNextPageParam: (page) => nextPageParam(page, filters.sort),
   });

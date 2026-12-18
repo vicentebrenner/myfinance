@@ -62,64 +62,80 @@ export async function exportTransactionsCsv(from: string, to: string): Promise<B
 export async function exportAllZip(): Promise<Blob> {
   const supabase = await loadSupabase();
   const categories = await categoryNames();
-  const [items, amounts, overrides, payments, budgets, goals, movements] = await Promise.all([
-    fetchAll((f, t) =>
-      supabase
-        .from('recurring_items')
-        .select(
-          'id, kind, schedule, name, category_id, due_day, start_month, end_month, installments_total',
-        )
-        .order('id')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('recurring_amounts')
-        .select('item_id, effective_month, amount_cents')
-        .order('item_id')
-        .order('effective_month')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('recurring_overrides')
-        .select('item_id, month, amount_cents')
-        .order('item_id')
-        .order('month')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('recurring_payments')
-        .select('item_id, month, paid_on')
-        .order('item_id')
-        .order('month')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('budgets')
-        .select('category_id, month, amount_cents')
-        .order('month')
-        .order('category_id')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('savings_goals')
-        .select('id, name, target_cents, deadline_month, archived_at')
-        .order('id')
-        .range(f, t),
-    ),
-    fetchAll((f, t) =>
-      supabase
-        .from('savings_movements')
-        .select('id, goal_id, kind, amount_cents, occurred_on')
-        .order('occurred_on')
-        .order('id')
-        .range(f, t),
-    ),
-  ]);
+  const [items, amounts, overrides, payments, budgets, goals, movements, closings, adjustments] =
+    await Promise.all([
+      fetchAll((f, t) =>
+        supabase
+          .from('recurring_items')
+          .select(
+            'id, kind, schedule, name, category_id, due_day, start_month, end_month, installments_total',
+          )
+          .order('id')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('recurring_amounts')
+          .select('item_id, effective_month, amount_cents')
+          .order('item_id')
+          .order('effective_month')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('recurring_overrides')
+          .select('item_id, month, amount_cents')
+          .order('item_id')
+          .order('month')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('recurring_payments')
+          .select('item_id, month, paid_on')
+          .order('item_id')
+          .order('month')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('budgets')
+          .select('category_id, month, amount_cents')
+          .order('month')
+          .order('category_id')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('savings_goals')
+          .select('id, name, target_cents, deadline_month, archived_at')
+          .order('id')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('savings_movements')
+          .select('id, goal_id, kind, amount_cents, occurred_on')
+          .order('occurred_on')
+          .order('id')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('month_closings')
+          .select('month, status, closed_at')
+          .order('month')
+          .range(f, t),
+      ),
+      fetchAll((f, t) =>
+        supabase
+          .from('closing_adjustments')
+          .select('month, category_id, informed_total_cents, launched_at_closing_cents')
+          .order('month')
+          .order('category_id')
+          .range(f, t),
+      ),
+    ]);
   const goal = new Map(goals.map((g) => [g.id, g.name]));
   const item = new Map(items.map((i) => [i.id, i.name]));
   const cat = (id: string | null) => (id ? (categories.name.get(id) ?? '') : null);
@@ -179,6 +195,19 @@ export async function exportAllZip(): Promise<Blob> {
         m.occurred_on,
         m.kind === 'deposit' ? 'guardado' : 'resgatado',
         centsToCsv(m.amount_cents),
+      ]),
+    ),
+    'fechamentos.csv': toCsv(
+      ['mes', 'situacao', 'fechado_em'],
+      closings.map((c) => [c.month, c.status === 'closed' ? 'fechado' : 'reaberto', c.closed_at]),
+    ),
+    'ajustes-do-fechamento.csv': toCsv(
+      ['mes', 'categoria', 'total_informado', 'lancado_no_fechamento'],
+      adjustments.map((a) => [
+        a.month,
+        cat(a.category_id),
+        centsToCsv(a.informed_total_cents),
+        centsToCsv(a.launched_at_closing_cents),
       ]),
     ),
   };

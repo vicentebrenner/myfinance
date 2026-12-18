@@ -57,6 +57,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"closing_adjustments": {
+                  Row: {
+                    "category_id": string,"informed_total_cents": number,"launched_at_closing_cents": number,"month": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"informed_total_cents": number,"launched_at_closing_cents": number,"month": string,"user_id"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"informed_total_cents"?: number,"launched_at_closing_cents"?: number,"month"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "closing_adjustments_category_id_user_id_fkey"
+      columns: ["category_id","user_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "closing_adjustments_user_id_month_fkey"
+      columns: ["user_id","month"]
+isOneToOne: false
+      referencedRelation: "month_closings"
+      referencedColumns: ["user_id","month"]
+    }
+                  ]
+                },"month_closings": {
+                  Row: {
+                    "closed_at": string,"month": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string,"month": string,"status": string,"user_id"?: string
+                  }
+                  Update: {
+                    "closed_at"?: string,"month"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
@@ -230,6 +270,9 @@ isOneToOne: false
 "close_goal":
 { Args: { "p_goal": string }; Returns: undefined
                            },
+"close_month":
+{ Args: { "p_adjustments"?: Json,"p_month": string }; Returns: undefined
+                           },
 "copy_budget":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
@@ -275,6 +318,16 @@ isOneToOne: false
 "mark_paid":
 { Args: { "p_amount_cents"?: number,"p_item": string,"p_month": string,"p_paid_on": string }; Returns: undefined
                            },
+"month_history":
+{ Args: { "p_to": string }; Returns: {
+              "accumulated_cents": number,"budget_count": number,"closing_status": string,"fixed_cents": number,"income_cents": number,"month": string,"over_count": number,"realized_cents": number,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
+            }[]
+                           },
+"month_spending":
+{ Args: { "p_month": string }; Returns: {
+              "adjusted": boolean,"category_id": string,"considered_cents": number,"informed_cents": number,"launched_cents": number
+            }[]
+                           },
 "month_summary":
 { Args: { "p_month": string }; Returns: {
               "fixed_cents": number,"forecast_cents": number,"income_cents": number,"realized_cents": number,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
@@ -292,6 +345,9 @@ isOneToOne: false
 { Args: { "p_month": string,"p_today"?: string }; Returns: {
               "amount_cents": number,"category_id": string,"due_day": number,"due_on": string,"end_month": string,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
             }[]
+                           },
+"reopen_month":
+{ Args: { "p_month": string }; Returns: undefined
                            },
 "reorder_categories":
 { Args: { "p_ids": (string)[] }; Returns: undefined

@@ -11,6 +11,8 @@ erDiagram
   auth_users ||--o{ budgets : tem
   auth_users ||--o{ savings_goals : tem
   savings_goals ||--o{ savings_movements : "guardado e resgatado"
+  month_closings ||--o{ closing_adjustments : "total informado"
+  categories ||--o{ closing_adjustments : "categoria ajustada"
   categories ||--o{ transactions : classifica
   categories ||--o{ recurring_items : classifica
   categories ||--o{ budgets : limita
@@ -28,6 +30,8 @@ erDiagram
   budgets { uuid user_id PK uuid category_id PK date month PK bigint amount_cents }
   savings_goals { uuid id PK text name bigint target_cents date deadline_month timestamptz archived_at }
   savings_movements { uuid id PK uuid goal_id text kind bigint amount_cents date occurred_on }
+  month_closings { date month PK text status timestamptz closed_at }
+  closing_adjustments { date month PK uuid category_id PK bigint informed_total_cents bigint launched_at_closing_cents }
 ```
 
 Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou teto só aponte para categoria (ou item) do mesmo dono.
@@ -45,6 +49,8 @@ Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fix
 | `set_budget`, `copy_budget`                                                           | definer  | `authenticated`                  | Teto por categoria e "copiar do mês anterior"                          |
 | `month_summary`, `budget_status`                                                      | invoker  | `authenticated`                  | Sobra do mês e estado do orçamento ([regras](financial-rules.md))      |
 | `goal_deposit`, `goal_withdraw`, `delete_goal_movement`, `close_goal`                 | definer  | `authenticated`                  | Caixinhas: trava a caixinha, saldo nunca negativo                      |
+| `month_spending`, `month_history`                                                     | invoker  | `authenticated`                  | Lançado, informado e considerado por categoria; histórico e acumulado  |
+| `close_month`, `reopen_month`                                                         | definer  | `authenticated`                  | Fechamento: só mês que já acabou; ajuste é total fixo                  |
 | `goal_balances` (view)                                                                | invoker  | `authenticated`                  | Saldo e quanto guardar por mês                                         |
 | `delete_my_account`                                                                   | definer  | `authenticated`                  | Apaga só `auth.uid()`                                                  |
 | `seed_demo_data`                                                                      | invoker  | `authenticated` (só JWT anônimo) | Dados fictícios da demonstração                                        |

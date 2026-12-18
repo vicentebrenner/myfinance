@@ -59,7 +59,7 @@ function useGoalMutation<T>(run: (input: T) => Promise<void>) {
     mutationFn: run,
     onSuccess: () =>
       Promise.all(
-        ['goals', 'goal-movements', 'summary'].map((key) =>
+        ['goals', 'goal-movements', 'summary', 'history'].map((key) =>
           client.invalidateQueries({ queryKey: [key] }),
         ),
       ),

@@ -1,7 +1,9 @@
+import { Link } from 'react-router';
 import { QueryStatus } from '../../components/QueryStatus';
 import { addMonths, monthOf, todaySP } from '../../lib/dates';
 import { formatBRL } from '../../lib/money';
 import { useMonthSummary } from '../budget/api';
+import { useClosings } from '../closing/api';
 import { compareText } from './compareText';
 
 /**
@@ -13,6 +15,7 @@ export function Summary({ month }: { month: string }) {
   const previousMonth = addMonths(month, -1);
   const summary = useMonthSummary(month);
   const previous = useMonthSummary(previousMonth);
+  const closing = useClosings().data?.find((c) => c.month === month && c.status === 'closed');
   const s = summary.data;
   const p = previous.data;
   const past = month < current;
@@ -55,6 +58,17 @@ export function Summary({ month }: { month: string }) {
                 {text}
               </p>
             ))}
+            {closing && closing.closing_adjustments.length > 0 && (
+              <p className="text-sm">
+                Total ajustado no fechamento.{' '}
+                <Link
+                  to={`/fechamento?mes=${month.slice(0, 7)}`}
+                  className="text-primary underline"
+                >
+                  Ver fechamento
+                </Link>
+              </p>
+            )}
             {month === current && (
               <p className="text-sm text-muted">Gasto até agora: {formatBRL(s.variable_cents)}</p>
             )}

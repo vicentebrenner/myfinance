@@ -48,6 +48,7 @@ function useRecurringMutation<T, R = void>(run: (input: T) => Promise<R>) {
         client.invalidateQueries({ queryKey: ['recurring'] }),
         client.invalidateQueries({ queryKey: ['commitments'] }),
         client.invalidateQueries({ queryKey: ['summary'] }),
+        client.invalidateQueries({ queryKey: ['history'] }),
       ]),
   });
 }

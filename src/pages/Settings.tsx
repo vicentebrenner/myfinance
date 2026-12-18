@@ -109,6 +109,13 @@ export function Settings() {
         </Link>
       </Section>
 
+      <Section title="Histórico">
+        <p className="text-sm text-muted">Meses anteriores, saldo acumulado e fechamento do mês.</p>
+        <Link to="/historico" className="text-primary underline">
+          Histórico
+        </Link>
+      </Section>
+
       <Section title="Fixos">
         <p className="text-sm text-muted">Contas, assinaturas e parcelados de todo mês.</p>
         <Link to="/fixos" className="text-primary underline">

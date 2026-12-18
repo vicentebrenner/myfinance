@@ -6,6 +6,8 @@ const PAGES = [
   'inicio',
   'lancamentos',
   'caixinhas',
+  'historico',
+  'fechamento',
   'fixos',
   'receitas',
   'orcamento',

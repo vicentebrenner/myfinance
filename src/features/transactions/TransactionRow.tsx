@@ -9,10 +9,12 @@ function signedAmount(t: Pick<Transaction, 'kind' | 'amount_cents'>) {
 export function TransactionRow({
   transaction: t,
   categoryName,
+  afterClosing = false,
   onOpen,
 }: {
   transaction: Transaction;
   categoryName: string | undefined;
+  afterClosing?: boolean;
   onOpen: () => void;
 }) {
   const [, month, day] = t.occurred_on.split('-');
@@ -28,6 +30,7 @@ export function TransactionRow({
           <span className="truncate font-medium">{t.description ?? label}</span>
           <span className="text-sm text-muted">
             {label} · {day}/{month}
+            {afterClosing && ' · depois do fechamento'}
           </span>
         </span>
         <span

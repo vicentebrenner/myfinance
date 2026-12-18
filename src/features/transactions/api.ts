@@ -15,6 +15,8 @@ function useInvalidate() {
       client.invalidateQueries({ queryKey: ['recent-categories'] }),
       client.invalidateQueries({ queryKey: ['summary'] }),
       client.invalidateQueries({ queryKey: ['budget'] }),
+      client.invalidateQueries({ queryKey: ['spending'] }),
+      client.invalidateQueries({ queryKey: ['history'] }),
     ]);
 }
 

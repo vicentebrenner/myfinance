@@ -2,6 +2,7 @@ import { Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { MonthPicker } from '../components/MonthPicker';
 import { useMonthParam } from '../components/useMonthParam';
+import { CloseSuggestion } from '../features/home/CloseSuggestion';
 import { BudgetBars } from '../features/home/BudgetBars';
 import { DueSoonList } from '../features/home/DueSoonList';
 import { GoalsCard } from '../features/home/GoalsCard';
@@ -26,6 +27,7 @@ export function Home() {
         <h1 className="text-2xl font-semibold">{name ? `Olá, ${name}` : 'Olá'}</h1>
         <MonthPicker month={month} onChange={setMonth} />
       </div>
+      {month === monthOf(todaySP()) && <CloseSuggestion />}
       <Summary month={month} />
       <BudgetBars month={month} />
       {month === monthOf(todaySP()) && <DueSoonList />}

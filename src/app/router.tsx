@@ -65,6 +65,8 @@ export function createAppRouter() {
                 path: 'caixinhas/:id',
                 lazy: page(() => import('../pages/GoalDetail'), 'GoalDetail'),
               },
+              { path: 'historico', lazy: page(() => import('../pages/History'), 'History') },
+              { path: 'fechamento', lazy: page(() => import('../pages/Closing'), 'Closing') },
               { path: 'fixos', lazy: page(() => import('../pages/Fixed'), 'Fixed') },
               { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },
               { path: 'orcamento', lazy: page(() => import('../pages/Budget'), 'Budget') },

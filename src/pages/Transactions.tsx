@@ -6,6 +6,8 @@ import { QueryStatus } from '../components/QueryStatus';
 import { Select } from '../components/Select';
 import { useMonthParam } from '../components/useMonthParam';
 import { useCategories } from '../features/categories/api';
+import { afterClosing } from '../features/closing/afterClosing';
+import { useClosings } from '../features/closing/api';
 import { TransactionRow } from '../features/transactions/TransactionRow';
 import { useLaunch } from '../features/transactions/useLaunch';
 import {
@@ -63,6 +65,7 @@ export function Transactions() {
   const list = useTransactionList(filters);
   const rows = list.data?.pages.flat() ?? [];
   const filtered = !!(kind || categoryId || search || period === 'range');
+  const closings = useClosings().data ?? [];
   const names = new Map(categories.data?.map((c) => [c.id, c.name]));
 
   function clearFilters() {
@@ -172,6 +175,7 @@ export function Transactions() {
                     key={t.id}
                     transaction={t}
                     categoryName={t.category_id ? names.get(t.category_id) : undefined}
+                    afterClosing={afterClosing(t, closings)}
                     onOpen={() => launch.open(t)}
                   />
                 ))}
