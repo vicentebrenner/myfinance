@@ -9,10 +9,10 @@ Personal finance dashboard: income, fixed and day-to-day expenses, how much is l
 Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). To look around without an account: [try the demo](https://vicentebrenner.com/myfinance/demonstracao) (fictional data, deleted after 24 hours). [Português](README.md)
 
 <p>
-  <img src="docs/screenshots/inicio-claro-celular.webp" alt="Home on mobile, light theme: forecast leftover, monthly budget and upcoming bills" width="260">
-  <img src="docs/screenshots/inicio-escuro-celular.webp" alt="Home on mobile, dark theme" width="260">
+  <img src="docs/screenshots/inicio-claro-celular-en.webp" alt="Home on mobile, light theme: forecast leftover, monthly budget and upcoming bills" width="260">
+  <img src="docs/screenshots/inicio-escuro-celular-en.webp" alt="Home on mobile, dark theme" width="260">
 </p>
-<img src="docs/screenshots/lancamentos-claro-computador.webp" alt="Transactions on desktop, light theme, with search and filters" width="800">
+<img src="docs/screenshots/lancamentos-claro-computador-en.webp" alt="Transactions on desktop, light theme, with search and filters" width="800">
 
 ## Features
 
@@ -20,7 +20,7 @@ Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). T
 - **Transactions:** quick entry, search, filters and sorting; delete with "Undo".
 - **Fixed costs and income:** open-ended, fixed-term and installments ("3 of 10"), amount changes for "this month only" or "from now on", paid, pending and overdue.
 - **Budget:** cap per category, copy from last month, state in words (Ok, Attention, Over).
-- **Account:** e-mail and password or Google, 3-step onboarding, light and dark themes, two-step verification, CSV, ZIP and JSON export, account deletion.
+- **Account:** e-mail and password or Google, 3-step onboarding, light and dark themes, Portuguese and English, two-step verification, CSV, ZIP and JSON export, account deletion.
 
 ## Architecture
 

@@ -9,6 +9,7 @@ import { GoalsCard } from '../features/home/GoalsCard';
 import { Summary } from '../features/home/Summary';
 import { useProfile } from '../features/profile/useProfile';
 import { monthOf, todaySP } from '../lib/dates';
+import { tr } from '../lib/i18n';
 
 export function Home() {
   const { session } = useSession();
@@ -24,7 +25,9 @@ export function Home() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{name ? `Olá, ${name}` : 'Olá'}</h1>
+        <h1 className="text-2xl font-semibold">
+          {name ? tr(`Olá, ${name}`, `Hello, ${name}`) : tr('Olá', 'Hello')}
+        </h1>
         <MonthPicker month={month} onChange={setMonth} />
       </div>
       {month === monthOf(todaySP()) && <CloseSuggestion />}

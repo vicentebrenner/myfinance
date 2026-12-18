@@ -6,14 +6,15 @@ import { NotificationBell } from '../../features/notifications/NotificationBell'
 import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 import { LaunchProvider } from '../../features/transactions/LaunchDialog';
 import { useLaunch } from '../../features/transactions/useLaunch';
+import { tr } from '../../lib/i18n';
 
 const NAV_START = [
-  { to: '/inicio', label: 'Início' },
-  { to: '/lancamentos', label: 'Lançamentos' },
+  { to: '/inicio', label: tr('Início', 'Home') },
+  { to: '/lancamentos', label: tr('Lançamentos', 'Transactions') },
 ];
 const NAV_END = [
-  { to: '/caixinhas', label: 'Caixinhas' },
-  { to: '/mais', label: 'Mais' },
+  { to: '/caixinhas', label: tr('Caixinhas', 'Goals') },
+  { to: '/mais', label: tr('Mais', 'More') },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -32,7 +33,7 @@ function LaunchButton() {
   return (
     <button
       type="button"
-      aria-label="Lançar"
+      aria-label={tr('Lançar', 'Add')}
       onClick={() => launch.open()}
       className="flex size-11 items-center justify-center rounded-full bg-primary-btn text-2xl text-on-primary"
     >
@@ -43,7 +44,7 @@ function LaunchButton() {
 
 function Nav({ className }: { className: string }) {
   return (
-    <nav aria-label="Principal" className={className}>
+    <nav aria-label={tr('Principal', 'Main')} className={className}>
       <Links items={NAV_START} />
       <LaunchButton />
       <Links items={NAV_END} />
@@ -58,7 +59,7 @@ export function AppLayout() {
         <div className="min-h-dvh bg-bg pb-20 text-text md:pb-0">
           <DemoBanner />
           <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
-            <NavLink to="/inicio" aria-label="MyFinance, início">
+            <NavLink to="/inicio" aria-label={tr('MyFinance, início', 'MyFinance, home')}>
               <Logo />
             </NavLink>
             <div className="flex items-center gap-1">

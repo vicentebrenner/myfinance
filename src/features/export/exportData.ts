@@ -1,6 +1,7 @@
 import type { Database } from '../../types/database';
 import { loadSupabase } from '../auth/client';
 import { centsToCsv, toCsv } from './csv';
+import { tr } from '../../lib/i18n';
 
 const PAGE = 1000;
 
@@ -18,11 +19,11 @@ export async function fetchAll<T>(page: Page<T>): Promise<T[]> {
   }
 }
 
-const KIND = { expense: 'Gasto', income: 'Entrada' } as const;
+const KIND = { expense: tr('Gasto', 'Expense'), income: tr('Entrada', 'Income') } as const;
 const SCHEDULE = {
-  open_ended: 'Sem fim',
-  fixed_term: 'Com fim',
-  installment: 'Parcelado',
+  open_ended: tr('Sem fim', 'No end date'),
+  fixed_term: tr('Com fim', 'With end date'),
+  installment: tr('Parcelado', 'Installments'),
 } as const;
 
 type Transaction = Database['public']['Tables']['transactions']['Row'];
@@ -44,7 +45,13 @@ async function fetchTransactions(from?: string, to?: string) {
 
 function transactionsCsv(rows: Transaction[], names: Map<string, string>) {
   return toCsv(
-    ['data', 'tipo', 'categoria', 'descricao', 'valor'],
+    [
+      tr('data', 'date'),
+      tr('tipo', 'type'),
+      tr('categoria', 'category'),
+      tr('descricao', 'description'),
+      tr('valor', 'amount'),
+    ],
     rows.map((t) => [
       t.occurred_on,
       KIND[t.kind as keyof typeof KIND],
@@ -156,9 +163,18 @@ export async function exportAllZip(): Promise<Blob> {
   const cat = (id: string | null) => (id ? (names.get(id) ?? '') : null);
 
   const files: Record<string, string> = {
-    'lancamentos.csv': transactionsCsv(all.transactions, names),
-    'fixos-e-receitas.csv': toCsv(
-      ['nome', 'tipo', 'forma', 'categoria', 'dia', 'inicio', 'fim', 'parcelas'],
+    [tr('lancamentos.csv', 'transactions.csv')]: transactionsCsv(all.transactions, names),
+    [tr('fixos-e-receitas.csv', 'fixed-and-income.csv')]: toCsv(
+      [
+        tr('nome', 'name'),
+        tr('tipo', 'type'),
+        tr('forma', 'schedule'),
+        tr('categoria', 'category'),
+        tr('dia', 'due_day'),
+        tr('inicio', 'start'),
+        tr('fim', 'end'),
+        tr('parcelas', 'installments'),
+      ],
       all.recurring_items.map((i) => [
         i.name,
         KIND[i.kind as keyof typeof KIND],
@@ -170,62 +186,72 @@ export async function exportAllZip(): Promise<Blob> {
         i.installments_total,
       ]),
     ),
-    'valores-dos-fixos.csv': toCsv(
-      ['nome', 'a_partir_de', 'valor'],
+    [tr('valores-dos-fixos.csv', 'fixed-amounts.csv')]: toCsv(
+      [tr('nome', 'name'), tr('a_partir_de', 'from_month'), tr('valor', 'amount')],
       all.recurring_amounts.map((a) => [
         item.get(a.item_id) ?? '',
         a.effective_month,
         centsToCsv(a.amount_cents),
       ]),
     ),
-    'ajustes-do-mes.csv': toCsv(
-      ['nome', 'mes', 'valor'],
+    [tr('ajustes-do-mes.csv', 'month-adjustments.csv')]: toCsv(
+      [tr('nome', 'name'), tr('mes', 'month'), tr('valor', 'amount')],
       all.recurring_overrides.map((o) => [
         item.get(o.item_id) ?? '',
         o.month,
         centsToCsv(o.amount_cents),
       ]),
     ),
-    'pagamentos.csv': toCsv(
-      ['nome', 'mes', 'pago_em'],
+    [tr('pagamentos.csv', 'payments.csv')]: toCsv(
+      [tr('nome', 'name'), tr('mes', 'month'), tr('pago_em', 'paid_on')],
       all.recurring_payments.map((p) => [item.get(p.item_id) ?? '', p.month, p.paid_on]),
     ),
-    'categorias.csv': toCsv(
-      ['nome', 'arquivada'],
-      all.categories.map((c) => [c.name, c.archived_at ? 'sim' : 'não']),
+    [tr('categorias.csv', 'categories.csv')]: toCsv(
+      [tr('nome', 'name'), tr('arquivada', 'archived')],
+      all.categories.map((c) => [c.name, c.archived_at ? tr('sim', 'yes') : tr('não', 'no')]),
     ),
-    'orcamentos.csv': toCsv(
-      ['mes', 'categoria', 'teto'],
+    [tr('orcamentos.csv', 'budgets.csv')]: toCsv(
+      [tr('mes', 'month'), tr('categoria', 'category'), tr('teto', 'limit')],
       all.budgets.map((b) => [b.month, cat(b.category_id), centsToCsv(b.amount_cents)]),
     ),
-    'caixinhas.csv': toCsv(
-      ['nome', 'alvo', 'prazo', 'encerrada'],
+    [tr('caixinhas.csv', 'goals.csv')]: toCsv(
+      [
+        tr('nome', 'name'),
+        tr('alvo', 'target'),
+        tr('prazo', 'deadline'),
+        tr('encerrada', 'closed'),
+      ],
       all.savings_goals.map((g) => [
         g.name,
         centsToCsv(g.target_cents),
         g.deadline_month,
-        g.archived_at ? 'sim' : 'não',
+        g.archived_at ? tr('sim', 'yes') : tr('não', 'no'),
       ]),
     ),
-    'movimentacoes-das-caixinhas.csv': toCsv(
-      ['caixinha', 'data', 'tipo', 'valor'],
+    [tr('movimentacoes-das-caixinhas.csv', 'goal-movements.csv')]: toCsv(
+      [tr('caixinha', 'goal'), tr('data', 'date'), tr('tipo', 'type'), tr('valor', 'amount')],
       all.savings_movements.map((m) => [
         goal.get(m.goal_id) ?? '',
         m.occurred_on,
-        m.kind === 'deposit' ? 'guardado' : 'resgatado',
+        m.kind === 'deposit' ? tr('guardado', 'saved') : tr('resgatado', 'withdrawn'),
         centsToCsv(m.amount_cents),
       ]),
     ),
-    'fechamentos.csv': toCsv(
-      ['mes', 'situacao', 'fechado_em'],
+    [tr('fechamentos.csv', 'closings.csv')]: toCsv(
+      [tr('mes', 'month'), tr('situacao', 'status'), tr('fechado_em', 'closed_at')],
       all.month_closings.map((c) => [
         c.month,
-        c.status === 'closed' ? 'fechado' : 'reaberto',
+        c.status === 'closed' ? tr('fechado', 'closed') : tr('reaberto', 'reopened'),
         c.closed_at,
       ]),
     ),
-    'ajustes-do-fechamento.csv': toCsv(
-      ['mes', 'categoria', 'total_informado', 'lancado_no_fechamento'],
+    [tr('ajustes-do-fechamento.csv', 'closing-adjustments.csv')]: toCsv(
+      [
+        tr('mes', 'month'),
+        tr('categoria', 'category'),
+        tr('total_informado', 'reported_total'),
+        tr('lancado_no_fechamento', 'recorded_at_closing'),
+      ],
       all.closing_adjustments.map((a) => [
         a.month,
         cat(a.category_id),

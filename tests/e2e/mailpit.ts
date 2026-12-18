@@ -26,3 +26,12 @@ export async function countMessagesFor(email: string): Promise<number> {
   const res = await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${email}"`)}`);
   return ((await res.json()) as { messages: Summary[] }).messages.length;
 }
+
+export async function latestMessageFor(email: string): Promise<{ Subject: string; Text: string }> {
+  const res = await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${email}"`)}`);
+  const { messages } = (await res.json()) as { messages: Summary[] };
+  return (await (await fetch(`${MAILPIT}/message/${messages[0]!.ID}`)).json()) as {
+    Subject: string;
+    Text: string;
+  };
+}

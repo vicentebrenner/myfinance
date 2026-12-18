@@ -2,6 +2,7 @@ import { QueryStatus } from '../../components/QueryStatus';
 import { formatMonth } from '../../lib/dates';
 import { formatBRL } from '../../lib/money';
 import { useCommitments } from './api';
+import { tr } from '../../lib/i18n';
 
 /** Quanto os fixos e parcelas comprometem nos próximos 12 meses e quando cada um termina. */
 export function Commitments({ month }: { month: string }) {
@@ -13,7 +14,7 @@ export function Commitments({ month }: { month: string }) {
   return (
     <section aria-labelledby="commitments-title" className="flex flex-col gap-2">
       <h2 id="commitments-title" className="text-lg font-semibold">
-        Comprometido nos próximos 12 meses
+        {tr('Comprometido nos próximos 12 meses', 'Committed over the next 12 months')}
       </h2>
       <QueryStatus query={commitments}>
         <p className="text-lg">
@@ -25,7 +26,12 @@ export function Commitments({ month }: { month: string }) {
               <div>
                 <p className="font-medium">{r.name}</p>
                 <p className="text-sm text-muted">
-                  {r.end_month ? `termina em ${formatMonth(r.end_month)}` : 'sem fim'}
+                  {r.end_month
+                    ? tr(
+                        `termina em ${formatMonth(r.end_month)}`,
+                        `ends in ${formatMonth(r.end_month)}`,
+                      )
+                    : tr('sem fim', 'no end date')}
                 </p>
               </div>
               <p className="font-medium">{formatBRL(r.total_cents)}</p>

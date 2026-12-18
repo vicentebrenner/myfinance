@@ -1,6 +1,7 @@
+import { LOCALE } from '../../lib/i18n';
 import { formatBRL } from '../../lib/money';
 
-const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat(LOCALE, { month: 'long', timeZone: 'UTC' });
 
 /** "↑ R$ 120,00 de gastos vs dezembro"; `null` quando não mudou. */
 export function compareText(

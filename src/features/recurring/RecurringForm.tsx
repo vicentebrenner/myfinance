@@ -9,13 +9,15 @@ import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
 import { recurringCreateSchema } from './schema';
+import { tr } from '../../lib/i18n';
+import { AMOUNT_PLACEHOLDER } from '../../lib/money';
 
 type Schedule = 'open_ended' | 'fixed_term' | 'installment';
 
 const SCHEDULES: { value: Schedule; label: string }[] = [
-  { value: 'open_ended', label: 'Sem fim' },
-  { value: 'fixed_term', label: 'Com fim' },
-  { value: 'installment', label: 'Parcelado' },
+  { value: 'open_ended', label: tr('Sem fim', 'No end date') },
+  { value: 'fixed_term', label: tr('Com fim', 'With end date') },
+  { value: 'installment', label: tr('Parcelado', 'Installments') },
 ];
 
 /** Cadastro de gasto fixo ou receita. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
@@ -61,18 +63,28 @@ export function RecurringForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
       <input type="hidden" name="kind" value={kind} />
-      <Field label="Nome" name="name" maxLength={60} autoComplete="off" error={errors.name} />
       <Field
-        label={schedule === 'installment' ? 'Valor da parcela' : 'Valor'}
+        label={tr('Nome', 'Name')}
+        name="name"
+        maxLength={60}
+        autoComplete="off"
+        error={errors.name}
+      />
+      <Field
+        label={
+          schedule === 'installment'
+            ? tr('Valor da parcela', 'Installment amount')
+            : tr('Valor', 'Amount')
+        }
         name="amount"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="0,00"
+        placeholder={AMOUNT_PLACEHOLDER}
         error={errors.amount}
       />
       {kind === 'expense' && <CategoryChoice idPrefix={id} error={errors.category_id} />}
       <Field
-        label="Dia de vencimento (opcional)"
+        label={tr('Dia de vencimento (opcional)', 'Due day (optional)')}
         name="due_day"
         inputMode="numeric"
         autoComplete="off"
@@ -80,7 +92,7 @@ export function RecurringForm({
       />
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Tipo</legend>
+        <legend className="mb-1 text-sm font-medium">{tr('Tipo', 'Type')}</legend>
         <div className="flex flex-wrap gap-2">
           {schedules.map((s) => (
             <label key={s.value} className={chip}>
@@ -99,18 +111,27 @@ export function RecurringForm({
       </fieldset>
 
       <Field
-        label={schedule === 'installment' ? 'Mês da primeira parcela' : 'Mês de início'}
+        label={
+          schedule === 'installment'
+            ? tr('Mês da primeira parcela', 'Month of the first installment')
+            : tr('Mês de início', 'Start month')
+        }
         name="start_month"
         type="month"
         defaultValue={monthToMonthInput(month)}
         error={errors.start_month}
       />
       {schedule === 'fixed_term' && (
-        <Field label="Mês de fim" name="end_month" type="month" error={errors.end_month} />
+        <Field
+          label={tr('Mês de fim', 'End month')}
+          name="end_month"
+          type="month"
+          error={errors.end_month}
+        />
       )}
       {schedule === 'installment' && (
         <Field
-          label="Número de parcelas"
+          label={tr('Número de parcelas', 'Number of installments')}
           name="installments"
           inputMode="numeric"
           autoComplete="off"
@@ -119,7 +140,7 @@ export function RecurringForm({
       )}
 
       <Button type="submit" busy={create.isPending}>
-        Salvar
+        {tr('Salvar', 'Save')}
       </Button>
     </form>
   );

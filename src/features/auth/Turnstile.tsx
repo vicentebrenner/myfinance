@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { lang, tr } from '../../lib/i18n';
 
 interface TurnstileOptions {
   sitekey: string;
@@ -56,7 +57,7 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
         if (!active || !ref.current || !window.turnstile) return;
         id = window.turnstile.render(ref.current, {
           sitekey: siteKey,
-          language: 'pt-br',
+          language: lang === 'en' ? 'en' : 'pt-br',
           callback: (token) => {
             setFailed(undefined);
             onToken(token);
@@ -86,8 +87,14 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
       {failed && (
         <p role="alert" className="text-sm text-danger">
           {failed === 'load'
-            ? 'Sem conexão: a verificação de segurança não carregou. Confira a internet e recarregue a página.'
-            : 'A verificação de segurança falhou. Recarregue a página e tente de novo.'}
+            ? tr(
+                'Sem conexão: a verificação de segurança não carregou. Confira a internet e recarregue a página.',
+                "No connection: the security check didn't load. Check your internet connection and reload the page.",
+              )
+            : tr(
+                'A verificação de segurança falhou. Recarregue a página e tente de novo.',
+                'The security check failed. Reload the page and try again.',
+              )}
         </p>
       )}
     </>

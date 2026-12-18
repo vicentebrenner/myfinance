@@ -1,12 +1,16 @@
 import { Link } from 'react-router';
 import { Alert } from '../../components/Alert';
+import { tr } from '../../lib/i18n';
 
-const CONFIRM_HINT = 'Se você já confirmou o e-mail em outro aparelho, é só entrar com sua senha.';
+const CONFIRM_HINT = tr(
+  'Se você já confirmou o e-mail em outro aparelho, é só entrar com sua senha.',
+  'If you already confirmed the email on another device, just sign in with your password.',
+);
 
 export function ExpiredLink({
   retryTo,
   retryLabel,
-  message = 'Este link expirou ou já foi usado.',
+  message = tr('Este link expirou ou já foi usado.', 'This link has expired or was already used.'),
   hint = CONFIRM_HINT,
 }: {
   retryTo: string;
@@ -23,7 +27,7 @@ export function ExpiredLink({
           {retryLabel}
         </Link>
         <Link to="/entrar" className="text-primary">
-          Entrar
+          {tr('Entrar', 'Sign in')}
         </Link>
       </div>
     </>

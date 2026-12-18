@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
+                    "created_at": string,"display_name": string | null,"language": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"display_name"?: string | null,"language"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"display_name"?: string | null,"language"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -380,13 +380,16 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: undefined
                            },
 "seed_default_categories":
-{ Args: { "p_user": string }; Returns: undefined
+{ Args: { "p_language"?: string,"p_user": string }; Returns: undefined
                            },
 "seed_demo_data":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "set_budget":
 { Args: { "p_amount_cents": number,"p_category_id": string,"p_month": string }; Returns: undefined
+                           },
+"set_language":
+{ Args: { "p_language": string }; Returns: undefined
                            },
 "set_recurring_amount":
 { Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined

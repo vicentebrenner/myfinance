@@ -14,23 +14,27 @@ const PAGES = { inicio: 'inicio', lancamentos: 'lancamentos' };
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
-for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+const RUNS = ['pt-BR', 'en-US'].flatMap((locale) =>
+  Object.entries(VIEWPORTS).map((v) => [locale, ...v]),
+);
+for (const [locale, device, viewport] of RUNS) {
   for (const scheme of ['light', 'dark']) {
     const { width, height, ...options } = viewport;
     const context = await browser.newContext({
       viewport: { width, height },
       ...options,
       colorScheme: scheme,
+      locale,
     });
     const page = await context.newPage();
     await page.goto(BASE);
-    await page.getByRole('link', { name: 'Testar sem conta' }).click();
+    await page.getByRole('link', { name: /Testar sem conta|Try without/ }).click();
     await page.waitForURL(/\/inicio$/, { timeout: 20_000 });
     for (const [name, path] of Object.entries(PAGES)) {
       await page.goto(new URL(path, BASE).href);
       await page.waitForLoadState('networkidle');
       const png = await page.screenshot();
-      const file = `${OUT}/${name}-${scheme === 'light' ? 'claro' : 'escuro'}-${device}.webp`;
+      const file = `${OUT}/${name}-${scheme === 'light' ? 'claro' : 'escuro'}-${device}${locale === 'en-US' ? '-en' : ''}.webp`;
       await sharp(png).webp({ quality: 80 }).toFile(file);
       console.log(file);
     }

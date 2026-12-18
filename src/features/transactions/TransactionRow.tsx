@@ -1,5 +1,6 @@
 import { formatBRL } from '../../lib/money';
 import type { Transaction } from './api';
+import { tr } from '../../lib/i18n';
 
 /** Valor com sinal em texto: o tipo nunca aparece só pela cor. */
 function signedAmount(t: Pick<Transaction, 'kind' | 'amount_cents'>) {
@@ -18,7 +19,8 @@ export function TransactionRow({
   onOpen: () => void;
 }) {
   const [, month, day] = t.occurred_on.split('-');
-  const label = t.kind === 'income' ? 'Entrada' : (categoryName ?? 'Gasto');
+  const label =
+    t.kind === 'income' ? tr('Entrada', 'Income') : (categoryName ?? tr('Gasto', 'Expense'));
   return (
     <li>
       <button
@@ -30,7 +32,7 @@ export function TransactionRow({
           <span className="truncate font-medium">{t.description ?? label}</span>
           <span className="text-sm text-muted">
             {label} · {day}/{month}
-            {afterClosing && ' · depois do fechamento'}
+            {afterClosing && tr(' · depois do fechamento', ' · after closing')}
           </span>
         </span>
         <span

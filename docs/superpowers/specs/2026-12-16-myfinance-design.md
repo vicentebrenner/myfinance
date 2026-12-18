@@ -36,7 +36,7 @@ Por que existe:
 **Não-metas (agora)**
 - Conectar com banco ou Open Finance, importar extrato (OFX/CSV).
 - App Flutter (vem depois, seção 14).
-- Outras moedas: só real (BRL). Na v1, interface só em português do Brasil (inglês vem na Fase 2, baixa prioridade).
+- Outras moedas: só real (BRL). Interface em português e inglês desde a Fase 2E.
 - Contas compartilhadas entre pessoas (casal, família).
 - Funcionalidades com IA.
 - Notificação push.

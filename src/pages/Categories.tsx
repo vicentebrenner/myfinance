@@ -13,8 +13,9 @@ import {
   type Category,
 } from '../features/categories/api';
 import { errorMessage } from '../lib/errors';
+import { tr } from '../lib/i18n';
 
-const NAME_ERROR = 'Use de 1 a 40 caracteres.';
+const NAME_ERROR = tr('Use de 1 a 40 caracteres.', 'Use 1 to 40 characters.');
 const small =
   'min-h-11 rounded-md px-3 text-sm text-primary underline-offset-2 hover:underline disabled:opacity-40';
 
@@ -72,24 +73,29 @@ export function Categories() {
     <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 py-8">
       <div>
         <Link to="/mais" className="text-sm text-primary underline">
-          Voltar para Configurações
+          {tr('Voltar para Configurações', 'Back to Settings')}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Categorias</h1>
+        <h1 className="mt-2 text-2xl font-semibold">{tr('Categorias', 'Categories')}</h1>
       </div>
       {error && <Alert tone="error">{error}</Alert>}
 
       <form onSubmit={submitNew} noValidate className="flex items-end gap-2">
         <div className="flex-1">
-          <Field label="Nova categoria" name="name" maxLength={40} error={newError} />
+          <Field
+            label={tr('Nova categoria', 'New category')}
+            name="name"
+            maxLength={40}
+            error={newError}
+          />
         </div>
         <Button type="submit" busy={create.isPending}>
-          Criar
+          {tr('Criar', 'Create')}
         </Button>
       </form>
 
       <QueryStatus query={categories}>
         <ul
-          aria-label="Categorias ativas"
+          aria-label={tr('Categorias ativas', 'Active categories')}
           className="divide-y divide-border rounded-lg border border-border bg-surface"
         >
           {active.map((c, i) => (
@@ -102,7 +108,7 @@ export function Categories() {
                 >
                   <div className="flex-1">
                     <Field
-                      label={`Novo nome de ${c.name}`}
+                      label={tr(`Novo nome de ${c.name}`, `New name for ${c.name}`)}
                       name="name"
                       maxLength={40}
                       defaultValue={c.name}
@@ -110,10 +116,10 @@ export function Categories() {
                     />
                   </div>
                   <Button type="submit" busy={rename.isPending}>
-                    Salvar nome
+                    {tr('Salvar nome', 'Save name')}
                   </Button>
                   <Button variant="secondary" onClick={() => setEditing(undefined)}>
-                    Cancelar
+                    {tr('Cancelar', 'Cancel')}
                   </Button>
                 </form>
               ) : (
@@ -123,36 +129,36 @@ export function Categories() {
                     <button
                       type="button"
                       className={small}
-                      aria-label={`Subir ${c.name}`}
+                      aria-label={tr(`Subir ${c.name}`, `Move up ${c.name}`)}
                       disabled={i === 0 || reorder.isPending}
                       onClick={() => move(i, -1)}
                     >
-                      Subir
+                      {tr('Subir', 'Move up')}
                     </button>
                     <button
                       type="button"
                       className={small}
-                      aria-label={`Descer ${c.name}`}
+                      aria-label={tr(`Descer ${c.name}`, `Move down ${c.name}`)}
                       disabled={i === active.length - 1 || reorder.isPending}
                       onClick={() => move(i, 1)}
                     >
-                      Descer
+                      {tr('Descer', 'Move down')}
                     </button>
                     <button
                       type="button"
                       className={small}
-                      aria-label={`Renomear ${c.name}`}
+                      aria-label={tr(`Renomear ${c.name}`, `Rename ${c.name}`)}
                       onClick={() => setEditing(c.id)}
                     >
-                      Renomear
+                      {tr('Renomear', 'Rename')}
                     </button>
                     <button
                       type="button"
                       className={small}
-                      aria-label={`Arquivar ${c.name}`}
+                      aria-label={tr(`Arquivar ${c.name}`, `Archive ${c.name}`)}
                       onClick={() => void run(archive.mutateAsync({ id: c.id, archived: true }))}
                     >
-                      Arquivar
+                      {tr('Arquivar', 'Archive')}
                     </button>
                   </span>
                 </>
@@ -163,12 +169,15 @@ export function Categories() {
 
         {archived.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">Arquivadas</h2>
+            <h2 className="text-lg font-semibold">{tr('Arquivadas', 'Archived')}</h2>
             <p className="text-sm text-muted">
-              Não aparecem no Lançar. Os lançamentos antigos continuam com elas.
+              {tr(
+                'Não aparecem no Lançar. Os lançamentos antigos continuam com elas.',
+                "They don't show up when you add a transaction. Old transactions keep them.",
+              )}
             </p>
             <ul
-              aria-label="Categorias arquivadas"
+              aria-label={tr('Categorias arquivadas', 'Archived categories')}
               className="divide-y divide-border rounded-lg border border-border bg-surface"
             >
               {archived.map((c) => (
@@ -177,10 +186,10 @@ export function Categories() {
                   <button
                     type="button"
                     className={small}
-                    aria-label={`Restaurar ${c.name}`}
+                    aria-label={tr(`Restaurar ${c.name}`, `Restore ${c.name}`)}
                     onClick={() => void run(archive.mutateAsync({ id: c.id, archived: false }))}
                   >
-                    Restaurar
+                    {tr('Restaurar', 'Restore')}
                   </button>
                 </li>
               ))}

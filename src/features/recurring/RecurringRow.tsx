@@ -2,22 +2,34 @@ import { Button } from '../../components/Button';
 import { formatDayMonth } from '../../lib/dates';
 import { formatBRL } from '../../lib/money';
 import type { RecurringStatusRow } from './api';
+import { tr } from '../../lib/i18n';
 
-const STATUS: Record<string, string> = { pending: 'Pendente', late: 'Atrasado' };
+const STATUS: Record<string, string> = {
+  pending: tr('Pendente', 'Pending'),
+  late: tr('Atrasado', 'Late'),
+};
 
 /** Estado sempre em texto: "Pago em 05/01", "Pendente" ou "Atrasado". */
 function statusText(row: RecurringStatusRow) {
-  if (row.status === 'paid') return `Pago em ${formatDayMonth(row.paid_on)}`;
+  if (row.status === 'paid')
+    return tr(`Pago em ${formatDayMonth(row.paid_on)}`, `Paid on ${formatDayMonth(row.paid_on)}`);
   return STATUS[row.status] ?? '';
 }
 
 function details(row: RecurringStatusRow, month: string) {
-  const parts = [row.due_day ? `dia ${row.due_day}` : 'fim do mês'];
+  const parts = [
+    row.due_day ? tr(`dia ${row.due_day}`, `day ${row.due_day}`) : tr('fim do mês', 'end of month'),
+  ];
   if (row.schedule === 'installment') {
-    parts.push(`parcela ${row.installment_number} de ${row.installments_total}`);
+    parts.push(
+      tr(
+        `parcela ${row.installment_number} de ${row.installments_total}`,
+        `installment ${row.installment_number} of ${row.installments_total}`,
+      ),
+    );
     // Encerrado antes da última parcela: o mês do fim mostra a quitação.
     if (row.end_month === month && row.installment_number < row.installments_total)
-      parts.push('quitado antecipadamente');
+      parts.push(tr('quitado antecipadamente', 'paid off early'));
   }
   return parts.join(' · ');
 }
@@ -55,11 +67,13 @@ export function RecurringRow({
         {row.kind === 'expense' &&
           (row.status === 'paid' ? (
             <Button variant="secondary" onClick={onUnmark}>
-              Desmarcar<span className="sr-only"> {row.name}</span>
+              {tr('Desmarcar', 'Unmark')}
+              <span className="sr-only"> {row.name}</span>
             </Button>
           ) : (
             <Button variant="secondary" onClick={onPay}>
-              Marcar como pago<span className="sr-only"> {row.name}</span>
+              {tr('Marcar como pago', 'Mark as paid')}
+              <span className="sr-only"> {row.name}</span>
             </Button>
           ))}
       </div>

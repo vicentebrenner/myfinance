@@ -5,6 +5,7 @@ import { useHistory, type HistoryMonth } from '../features/closing/api';
 import { budgetResultText } from '../features/closing/closingText';
 import { addMonths, formatMonth, monthOf, todaySP } from '../lib/dates';
 import { formatBRL } from '../lib/money';
+import { tr } from '../lib/i18n';
 
 export function History() {
   const last = addMonths(monthOf(todaySP()), -1);
@@ -18,30 +19,38 @@ export function History() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-8">
-      <h1 className="text-2xl font-semibold">Histórico</h1>
+      <h1 className="text-2xl font-semibold">{tr('Histórico', 'History')}</h1>
       <QueryStatus query={history}>
         {months.length === 0 ? (
           <p className="rounded-lg border border-border bg-surface p-5">
-            Ainda não há meses anteriores com dados.
+            {tr(
+              'Ainda não há meses anteriores com dados.',
+              'There are no previous months with data yet.',
+            )}
           </p>
         ) : (
           <>
             <section
-              aria-label="Saldo acumulado"
+              aria-label={tr('Saldo acumulado', 'Accumulated balance')}
               className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-5"
             >
-              <h2 className="text-sm font-medium text-muted">Saldo acumulado</h2>
+              <h2 className="text-sm font-medium text-muted">
+                {tr('Saldo acumulado', 'Accumulated balance')}
+              </h2>
               <p className="text-4xl font-semibold">
                 {formatBRL(months.at(-1)!.accumulated_cents)}
               </p>
               <p className="text-sm text-muted">
-                Soma do que sobrou em todos os meses até {formatMonth(last).toLowerCase()}.
+                {tr(
+                  `Soma do que sobrou em todos os meses até ${formatMonth(last).toLowerCase()}.`,
+                  `Sum of what was left in every month up to ${formatMonth(last)}.`,
+                )}
               </p>
             </section>
             <div className="flex items-center justify-center gap-4">
               <button
                 type="button"
-                aria-label="Ano anterior"
+                aria-label={tr('Ano anterior', 'Previous year')}
                 disabled={index <= 0}
                 onClick={() => setChosen(years[index - 1])}
                 className="min-h-11 min-w-11 rounded-lg border border-border disabled:opacity-40"
@@ -51,7 +60,7 @@ export function History() {
               <h2 className="text-lg font-semibold">{year}</h2>
               <button
                 type="button"
-                aria-label="Próximo ano"
+                aria-label={tr('Próximo ano', 'Next year')}
                 disabled={index >= years.length - 1}
                 onClick={() => setChosen(years[index + 1])}
                 className="min-h-11 min-w-11 rounded-lg border border-border disabled:opacity-40"
@@ -60,7 +69,10 @@ export function History() {
               </button>
             </div>
             <YearChart year={year!} months={ofYear} />
-            <ul aria-label={`Meses de ${year}`} className="flex flex-col gap-3">
+            <ul
+              aria-label={tr(`Meses de ${year}`, `Months of ${year}`)}
+              className="flex flex-col gap-3"
+            >
               {[...ofYear].reverse().map((m) => (
                 <MonthCard key={m.month} month={m} />
               ))}
@@ -82,8 +94,17 @@ function YearChart({ year, months }: { year: string; months: HistoryMonth[] }) {
   const scale = (hasNegative ? 55 : 105) / max;
   return (
     <figure className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-      <figcaption className="text-sm text-muted">Sobra realizada por mês em {year}</figcaption>
-      <svg viewBox="0 0 240 130" role="img" aria-label={`Gráfico da sobra realizada em ${year}`}>
+      <figcaption className="text-sm text-muted">
+        {tr(`Sobra realizada por mês em ${year}`, `Actual surplus by month in ${year}`)}
+      </figcaption>
+      <svg
+        viewBox="0 0 240 130"
+        role="img"
+        aria-label={tr(
+          `Gráfico da sobra realizada em ${year}`,
+          `Chart of the actual surplus in ${year}`,
+        )}
+      >
         <line x1="0" x2="240" y1={zero} y2={zero} stroke="var(--color-border)" />
         {Array.from({ length: 12 }, (_, i) => {
           const value = byMonth.get(i + 1);
@@ -124,19 +145,23 @@ function MonthCard({ month: m }: { month: HistoryMonth }) {
     <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">{formatMonth(m.month)}</h3>
-        <span className="text-sm">{closed ? 'Fechado' : 'Não fechado'}</span>
+        <span className="text-sm">
+          {closed ? tr('Fechado', 'Closed') : tr('Não fechado', 'Not closed')}
+        </span>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-        <Item label="Entrou" value={m.income_cents} />
-        <Item label="Saiu" value={m.fixed_cents + m.variable_cents} />
-        <Item label="Guardou" value={m.saved_cents - m.withdrawn_cents} />
-        <Item label="Sobrou" value={m.realized_cents} />
-        <Item label="Saldo acumulado" value={m.accumulated_cents} />
+        <Item label={tr('Entrou', 'In')} value={m.income_cents} />
+        <Item label={tr('Saiu', 'Out')} value={m.fixed_cents + m.variable_cents} />
+        <Item label={tr('Guardou', 'Saved')} value={m.saved_cents - m.withdrawn_cents} />
+        <Item label={tr('Sobrou', 'Left')} value={m.realized_cents} />
+        <Item label={tr('Saldo acumulado', 'Accumulated balance')} value={m.accumulated_cents} />
       </dl>
       <p className="text-sm">{budgetResultText(m.budget_count, m.over_count)}</p>
       <Link to={`/fechamento?mes=${mes}`} className="self-start text-primary underline">
-        {closed ? 'Ver fechamento' : 'Fechar mês'}
-        <span className="sr-only"> de {formatMonth(m.month).toLowerCase()}</span>
+        {closed ? tr('Ver fechamento', 'See closing') : tr('Fechar mês', 'Close month')}
+        <span className="sr-only">
+          {tr(` de ${formatMonth(m.month).toLowerCase()}`, ` of ${formatMonth(m.month)}`)}
+        </span>
       </Link>
     </li>
   );

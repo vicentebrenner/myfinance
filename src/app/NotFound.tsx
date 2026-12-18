@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
+import { tr } from '../lib/i18n';
 
 export function NotFound() {
   return (
     <main>
-      <h1>Página não encontrada</h1>
+      <h1>{tr('Página não encontrada', 'Page not found')}</h1>
       <p>
-        <Link to="/">Voltar para o início</Link>
+        <Link to="/">{tr('Voltar para o início', 'Back to the home page')}</Link>
       </p>
     </main>
   );

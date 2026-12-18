@@ -14,6 +14,7 @@ flowchart LR
 ```
 
 - **Front:** React + Vite + TypeScript, SPA em `/myfinance/` (`base` do Vite e `basename` do React Router). Tema claro e escuro por tokens CSS (Tailwind 4).
+- **Idiomas:** português e inglês, lado a lado no código com `tr('texto', 'text')` (`src/lib/i18n.ts`). O idioma é lido uma vez, ao abrir a página; trocar recarrega. Logado, vale `profiles.language`, gravado por `set_language`, que também traduz as categorias padrão e define o idioma dos e-mails (metadado `lang`). Os endereços ficam em português e a moeda é sempre BRL.
 - **Dados:** Supabase. Toda tabela de usuário tem RLS `own_rows`; o papel `anon` não lê nada. Regras financeiras ficam no banco ([ADR 0002](adr/0002-financial-rules-in-postgres.md)).
 - **Roteamento:** Worker no modo keep ([ADR 0004](adr/0004-subpath-routing-cloudflare.md)).
 - **Deploy:** CI verde na `main` → job no Environment `production` (segredos) → `supabase db push` → deploy hook do Render. Se a migration falhar, o site não sobe.

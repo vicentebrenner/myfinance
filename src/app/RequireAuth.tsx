@@ -1,8 +1,10 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { needsMfaCode } from '../features/mfa/mfa';
+import { ProfileLangSync } from '../features/profile/ProfileLangSync';
 import { Loading } from './Loading';
 import { useSession } from './session';
+import { tr } from '../lib/i18n';
 
 const MfaChallenge = lazy(async () => ({
   default: (await import('../features/mfa/MfaChallenge')).MfaChallenge,
@@ -14,7 +16,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div aria-busy="true" aria-label="Carregando" className="mx-auto max-w-3xl px-5 py-10">
+      <div
+        aria-busy="true"
+        aria-label={tr('Carregando', 'Loading')}
+        className="mx-auto max-w-3xl px-5 py-10"
+      >
         <div className="h-6 w-40 animate-pulse rounded bg-border" />
       </div>
     );
@@ -35,5 +41,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       </Suspense>
     );
   }
-  return children;
+  return (
+    <>
+      <ProfileLangSync />
+      {children}
+    </>
+  );
 }

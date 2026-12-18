@@ -1,5 +1,6 @@
 import { formatDayMonth, formatMonth } from '../../lib/dates';
 import { formatBRL } from '../../lib/money';
+import { tr } from '../../lib/i18n';
 
 interface Base {
   key: string;
@@ -31,8 +32,14 @@ export function notificationText(n: Notification): { title: string; detail: stri
     case 'late':
     case 'due':
       return {
-        title: n.kind === 'late' ? `${n.name} está atrasado` : `${n.name} vence em breve`,
-        detail: `${formatBRL(n.amount_cents)} · ${n.kind === 'late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
+        title:
+          n.kind === 'late'
+            ? tr(`${n.name} está atrasado`, `${n.name} is late`)
+            : tr(`${n.name} vence em breve`, `${n.name} is due soon`),
+        detail: tr(
+          `${formatBRL(n.amount_cents)} · ${n.kind === 'late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
+          `${formatBRL(n.amount_cents)} · ${n.kind === 'late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
+        ),
         to: `/fixos?mes=${n.month.slice(0, 7)}`,
       };
     case 'budget_over':
@@ -40,27 +47,39 @@ export function notificationText(n: Notification): { title: string; detail: stri
       return {
         title:
           n.kind === 'budget_over'
-            ? `${n.name} passou do orçamento`
-            : `${n.name} já usou 80% do orçamento`,
-        detail: `Gasto de ${formatBRL(n.amount_cents)} em ${formatMonth(n.month).toLowerCase()}`,
+            ? tr(`${n.name} passou do orçamento`, `${n.name} went over budget`)
+            : tr(`${n.name} já usou 80% do orçamento`, `${n.name} has used 80% of its budget`),
+        detail: tr(
+          `Gasto de ${formatBRL(n.amount_cents)} em ${formatMonth(n.month).toLowerCase()}`,
+          `Spent ${formatBRL(n.amount_cents)} in ${formatMonth(n.month)}`,
+        ),
         to: `/orcamento?mes=${n.month.slice(0, 7)}`,
       };
     case 'goal_behind':
       return {
-        title: `${n.name} está atrás do ritmo`,
-        detail: `Faltam ${formatBRL(n.amount_cents)} para o alvo`,
+        title: tr(`${n.name} está atrás do ritmo`, `${n.name} is behind schedule`),
+        detail: tr(
+          `Faltam ${formatBRL(n.amount_cents)} para o alvo`,
+          `${formatBRL(n.amount_cents)} to go to reach the target`,
+        ),
         to: `/caixinhas/${n.ref_id}`,
       };
     case 'goal_reached':
       return {
-        title: `${n.name} atingiu o alvo`,
-        detail: `Alvo de ${formatBRL(n.amount_cents)}`,
+        title: tr(`${n.name} atingiu o alvo`, `${n.name} reached its target`),
+        detail: tr(
+          `Alvo de ${formatBRL(n.amount_cents)}`,
+          `Target of ${formatBRL(n.amount_cents)}`,
+        ),
         to: `/caixinhas/${n.ref_id}`,
       };
     case 'closing':
       return {
-        title: `${formatMonth(n.month)} ainda não foi fechado`,
-        detail: 'Confira os gastos e feche o mês',
+        title: tr(
+          `${formatMonth(n.month)} ainda não foi fechado`,
+          `${formatMonth(n.month)} hasn't been closed yet`,
+        ),
+        detail: tr('Confira os gastos e feche o mês', 'Check your spending and close the month'),
         to: `/fechamento?mes=${n.month.slice(0, 7)}`,
       };
   }

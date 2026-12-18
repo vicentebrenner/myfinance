@@ -5,7 +5,10 @@ import { RouterProvider } from 'react-router';
 import { AuthProvider } from './app/AuthProvider';
 import { queryClient } from './app/queryClient';
 import { createAppRouter } from './app/router';
+import { LOCALE } from './lib/i18n';
 import './index.css';
+
+document.documentElement.lang = LOCALE;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

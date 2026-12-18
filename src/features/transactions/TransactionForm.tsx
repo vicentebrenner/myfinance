@@ -5,18 +5,19 @@ import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput } from '../../lib/money';
+import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategories, useRecentCategoryIds, type Category } from '../categories/api';
 import { CategoriesNotice } from '../categories/CategoriesNotice';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
+import { tr } from '../../lib/i18n';
 
 type Kind = Transaction['kind'];
 
 const KINDS: { value: Kind; label: string }[] = [
-  { value: 'expense', label: 'Gasto' },
-  { value: 'income', label: 'Entrada' },
+  { value: 'expense', label: tr('Gasto', 'Expense') },
+  { value: 'income', label: tr('Entrada', 'Income') },
 ];
 
 /** As 3 recentes primeiro, depois as ativas na ordem; a categoria do lançamento editado aparece mesmo arquivada. */
@@ -91,7 +92,7 @@ export function TransactionForm({
       {failure && <Alert tone="error">{failure}</Alert>}
 
       <fieldset className="flex gap-2">
-        <legend className="sr-only">Tipo</legend>
+        <legend className="sr-only">{tr('Tipo', 'Type')}</legend>
         {KINDS.map((k) => (
           <label key={k.value} className={chip}>
             <input
@@ -108,11 +109,11 @@ export function TransactionForm({
       </fieldset>
 
       <Field
-        label="Valor"
+        label={tr('Valor', 'Amount')}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="0,00"
+        placeholder={AMOUNT_PLACEHOLDER}
         defaultValue={initial ? centsToInput(initial.amount_cents) : ''}
         error={errors.amount}
       />
@@ -122,7 +123,7 @@ export function TransactionForm({
           className="flex flex-col gap-2"
           aria-describedby={errors.category_id ? `${id}-category-error` : undefined}
         >
-          <legend className="mb-1 text-sm font-medium">Categoria</legend>
+          <legend className="mb-1 text-sm font-medium">{tr('Categoria', 'Category')}</legend>
           <CategoriesNotice query={categories} count={options.length} />
           {options.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -149,14 +150,14 @@ export function TransactionForm({
       )}
 
       <Field
-        label="Data"
+        label={tr('Data', 'Date')}
         name="occurred_on"
         type="date"
         defaultValue={initial?.occurred_on ?? todaySP()}
         error={errors.occurred_on}
       />
       <Field
-        label="Descrição (opcional)"
+        label={tr('Descrição (opcional)', 'Description (optional)')}
         name="description"
         maxLength={140}
         defaultValue={initial?.description ?? ''}
@@ -166,11 +167,11 @@ export function TransactionForm({
       <div className="flex gap-2 [&>*]:flex-1">
         {onDelete && (
           <Button variant="secondary" busy={deleting} disabled={save.isPending} onClick={remove}>
-            Apagar
+            {tr('Apagar', 'Delete')}
           </Button>
         )}
         <Button type="submit" busy={save.isPending} disabled={deleting}>
-          Salvar
+          {tr('Salvar', 'Save')}
         </Button>
       </div>
     </form>

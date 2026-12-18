@@ -21,26 +21,27 @@ import { EndRecurringForm } from './EndRecurringForm';
 import { MarkPaidForm } from './MarkPaidForm';
 import { RecurringForm } from './RecurringForm';
 import { RecurringRow } from './RecurringRow';
+import { tr } from '../../lib/i18n';
 
 type Kind = 'expense' | 'income';
 type Mode = 'edit' | 'end' | 'delete';
 
 const TEXTS = {
   expense: {
-    title: 'Gastos fixos',
-    add: 'Novo fixo',
-    dialog: 'Novo gasto fixo',
-    edit: 'Editar gasto fixo',
-    empty: 'Nenhum gasto fixo neste mês.',
-    saved: 'Fixo salvo.',
+    title: tr('Gastos fixos', 'Fixed expenses'),
+    add: tr('Novo fixo', 'New fixed'),
+    dialog: tr('Novo gasto fixo', 'New fixed expense'),
+    edit: tr('Editar gasto fixo', 'Edit fixed expense'),
+    empty: tr('Nenhum gasto fixo neste mês.', 'No fixed expenses this month.'),
+    saved: tr('Fixo salvo.', 'Fixed expense saved.'),
   },
   income: {
-    title: 'Receitas',
-    add: 'Nova receita',
-    dialog: 'Nova receita',
-    edit: 'Editar receita',
-    empty: 'Nenhuma receita neste mês.',
-    saved: 'Receita salva.',
+    title: tr('Receitas', 'Income'),
+    add: tr('Nova receita', 'New income'),
+    dialog: tr('Nova receita', 'New income'),
+    edit: tr('Editar receita', 'Edit income'),
+    empty: tr('Nenhuma receita neste mês.', 'No income this month.'),
+    saved: tr('Receita salva.', 'Income saved.'),
   },
 };
 
@@ -86,8 +87,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
       {
         onError: (e) => toast.show(errorMessage(e)),
         onSuccess: () =>
-          toast.show('Pagamento desmarcado.', {
-            label: 'Desfazer',
+          toast.show(tr('Pagamento desmarcado.', 'Payment unmarked.'), {
+            label: tr('Desfazer', 'Undo'),
             onAction: () =>
               markPaid.mutate(
                 { p_item: row.id, p_month: month, p_paid_on: row.paid_on },
@@ -118,7 +119,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-lg">
-                Total do mês <strong>{formatBRL(total)}</strong>
+                {tr('Total do mês ', 'Month total ')}
+                <strong>{formatBRL(total)}</strong>
               </p>
               <Button onClick={() => setCreating(true)}>{texts.add}</Button>
             </div>
@@ -152,7 +154,7 @@ export function RecurringPage({ kind }: { kind: Kind }) {
             month={month}
             onDone={() => {
               setEditing(undefined);
-              toast.show('Alterações salvas.');
+              toast.show(tr('Alterações salvas.', 'Changes saved.'));
             }}
             onEnd={() => setEditing({ row: editing.row, mode: 'end' })}
             onDelete={() => {
@@ -164,29 +166,35 @@ export function RecurringPage({ kind }: { kind: Kind }) {
       )}
 
       {editing?.mode === 'end' && (
-        <Dialog title="Encerrar" onClose={() => setEditing(undefined)}>
+        <Dialog title={tr('Encerrar', 'End')} onClose={() => setEditing(undefined)}>
           <EndRecurringForm
             row={editing.row}
             month={month}
             onDone={() => {
               setEditing(undefined);
-              toast.show('Item encerrado.');
+              toast.show(tr('Item encerrado.', 'Item ended.'));
             }}
           />
         </Dialog>
       )}
 
       {editing?.mode === 'delete' && (
-        <Dialog title="Apagar de todos os meses?" onClose={() => setEditing(undefined)}>
+        <Dialog
+          title={tr('Apagar de todos os meses?', 'Delete from every month?')}
+          onClose={() => setEditing(undefined)}
+        >
           <div className="flex flex-col gap-4">
             <p>
-              <strong>{editing.row.name}</strong> sai de todos os meses, com os valores e os
-              pagamentos. Os meses passados vão mudar.
+              <strong>{editing.row.name}</strong>
+              {tr(
+                ' sai de todos os meses, com os valores e os pagamentos. Os meses passados vão mudar.',
+                ' is removed from every month, with its amounts and payments. Past months will change.',
+              )}
             </p>
             {remove.isError && <p className="text-sm text-danger">{errorMessage(remove.error)}</p>}
             <div className="flex gap-2 [&>*]:flex-1">
               <Button variant="secondary" onClick={() => setEditing(undefined)}>
-                Cancelar
+                {tr('Cancelar', 'Cancel')}
               </Button>
               <Button
                 variant="danger"
@@ -195,12 +203,12 @@ export function RecurringPage({ kind }: { kind: Kind }) {
                   remove.mutate(editing.row.id, {
                     onSuccess: () => {
                       setEditing(undefined);
-                      toast.show('Item apagado.');
+                      toast.show(tr('Item apagado.', 'Item deleted.'));
                     },
                   })
                 }
               >
-                Apagar de todos os meses
+                {tr('Apagar de todos os meses', 'Delete from every month')}
               </Button>
             </div>
           </div>
@@ -208,13 +216,13 @@ export function RecurringPage({ kind }: { kind: Kind }) {
       )}
 
       {paying && (
-        <Dialog title="Marcar como pago" onClose={() => setPaying(undefined)}>
+        <Dialog title={tr('Marcar como pago', 'Mark as paid')} onClose={() => setPaying(undefined)}>
           <MarkPaidForm
             row={paying}
             month={month}
             onDone={() => {
               setPaying(undefined);
-              toast.show('Pagamento marcado.');
+              toast.show(tr('Pagamento marcado.', 'Payment marked.'));
             }}
           />
         </Dialog>

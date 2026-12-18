@@ -1,4 +1,5 @@
 import { addMonths, formatMonth } from '../lib/dates';
+import { tr } from '../lib/i18n';
 
 const arrow =
   'flex size-11 items-center justify-center rounded-md text-xl text-text hover:bg-track';
@@ -15,7 +16,7 @@ export function MonthPicker({
     <div className="flex items-center gap-1">
       <button
         type="button"
-        aria-label="Mês anterior"
+        aria-label={tr('Mês anterior', 'Previous month')}
         className={arrow}
         onClick={() => onChange(addMonths(month, -1))}
       >
@@ -26,7 +27,7 @@ export function MonthPicker({
       </span>
       <button
         type="button"
-        aria-label="Próximo mês"
+        aria-label={tr('Próximo mês', 'Next month')}
         className={arrow}
         onClick={() => onChange(addMonths(month, 1))}
       >

@@ -35,6 +35,7 @@ try {
   await waitForServer(BASE);
   // Contexto persistente = contexto padrão do Chrome: o Lighthouse abre a aba nele e vê a sessão.
   const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'lh-')), {
+    locale: 'pt-BR',
     args: [`--remote-debugging-port=${DEBUG_PORT}`],
   });
   const page = context.pages()[0] ?? (await context.newPage());

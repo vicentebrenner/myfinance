@@ -5,6 +5,7 @@ import { formatBRL } from '../../lib/money';
 import { useMonthSummary } from '../budget/api';
 import { useClosings } from '../closing/api';
 import { compareText } from './compareText';
+import { tr } from '../../lib/i18n';
 
 /**
  * Número principal do mês: sobra prevista no mês atual e nos futuros, realizada nos passados.
@@ -24,8 +25,13 @@ export function Summary({ month }: { month: string }) {
   const changes =
     s && p
       ? [
-          compareText(s.income_cents, p.income_cents, 'de entradas', previousMonth),
-          compareText(out(s), out(p), 'de gastos', previousMonth),
+          compareText(
+            s.income_cents,
+            p.income_cents,
+            tr('de entradas', 'in income'),
+            previousMonth,
+          ),
+          compareText(out(s), out(p), tr('de gastos', 'in expenses'), previousMonth),
           compareText(s.saved_cents, p.saved_cents, 'guardado', previousMonth),
         ].filter((t): t is string => t !== null)
       : [];
@@ -36,7 +42,7 @@ export function Summary({ month }: { month: string }) {
       className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-5"
     >
       <h2 id="summary-title" className="text-sm font-medium text-muted">
-        {past ? 'Sobra realizada' : 'Sobra prevista'}
+        {past ? tr('Sobra realizada', 'Actual surplus') : tr('Sobra prevista', 'Projected surplus')}
       </h2>
       <QueryStatus query={summary}>
         {s && (
@@ -45,12 +51,17 @@ export function Summary({ month }: { month: string }) {
               {formatBRL(past ? s.realized_cents : s.forecast_cents)}
             </p>
             <p>
-              Entra {formatBRL(s.income_cents)} · Sai {formatBRL(out(s))}
+              {tr(
+                `Entra ${formatBRL(s.income_cents)} · Sai ${formatBRL(out(s))}`,
+                `In ${formatBRL(s.income_cents)} · Out ${formatBRL(out(s))}`,
+              )}
             </p>
             {(s.saved_cents > 0 || s.withdrawn_cents > 0) && (
               <p className="text-sm">
-                Guardado {formatBRL(s.saved_cents)}
-                {s.withdrawn_cents > 0 && ` · Resgatado ${formatBRL(s.withdrawn_cents)}`}
+                {tr(
+                  `Guardado ${formatBRL(s.saved_cents)}${s.withdrawn_cents > 0 ? ` · Resgatado ${formatBRL(s.withdrawn_cents)}` : ''}`,
+                  `Saved ${formatBRL(s.saved_cents)}${s.withdrawn_cents > 0 ? ` · Withdrawn ${formatBRL(s.withdrawn_cents)}` : ''}`,
+                )}
               </p>
             )}
             {changes.map((text) => (
@@ -60,17 +71,22 @@ export function Summary({ month }: { month: string }) {
             ))}
             {closing && closing.closing_adjustments.length > 0 && (
               <p className="text-sm">
-                Total ajustado no fechamento.{' '}
+                {tr('Total ajustado no fechamento. ', 'Total adjusted at closing. ')}
                 <Link
                   to={`/fechamento?mes=${month.slice(0, 7)}`}
                   className="text-primary underline"
                 >
-                  Ver fechamento
+                  {tr('Ver fechamento', 'See closing')}
                 </Link>
               </p>
             )}
             {month === current && (
-              <p className="text-sm text-muted">Gasto até agora: {formatBRL(s.variable_cents)}</p>
+              <p className="text-sm text-muted">
+                {tr(
+                  `Gasto até agora: ${formatBRL(s.variable_cents)}`,
+                  `Spent so far: ${formatBRL(s.variable_cents)}`,
+                )}
+              </p>
             )}
           </>
         )}

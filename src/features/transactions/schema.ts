@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { parseBRL } from '../../lib/money';
+import { tr } from '../../lib/i18n';
 
-const AMOUNT = 'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.';
+const AMOUNT = tr(
+  'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.',
+  'Enter an amount between R$0.01 and R$10,000,000.00.',
+);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isRealDate(value: string) {
@@ -22,11 +26,14 @@ export const transactionSchema = z
       return cents;
     }),
     category_id: z.string().nullish(),
-    occurred_on: z.string().refine(isRealDate, 'Data inválida.'),
-    description: z.string().trim().max(140, 'Use até 140 caracteres.'),
+    occurred_on: z.string().refine(isRealDate, tr('Data inválida.', 'Invalid date.')),
+    description: z
+      .string()
+      .trim()
+      .max(140, tr('Use até 140 caracteres.', 'Use up to 140 characters.')),
   })
   .refine((v) => v.kind === 'income' || !!v.category_id, {
-    message: 'Escolha uma categoria.',
+    message: tr('Escolha uma categoria.', 'Choose a category.'),
     path: ['category_id'],
   })
   .transform((v) => ({

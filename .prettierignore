@@ -6,3 +6,4 @@ docs/brand
 package-lock.json
 src/types/database.ts
 supabase/.branches
+docs/email-templates/*.html

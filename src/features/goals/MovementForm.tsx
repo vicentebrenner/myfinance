@@ -4,10 +4,11 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { formatBRL } from '../../lib/money';
+import { AMOUNT_PLACEHOLDER, formatBRL } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useMoveGoal, type Goal, type Movement } from './api';
 import { movementSchema } from './schema';
+import { tr } from '../../lib/i18n';
 
 /** Guardar ou resgatar. O id fica fixo enquanto o formulário está aberto: tentar de novo não duplica. */
 export function MovementForm({
@@ -53,25 +54,28 @@ export function MovementForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="text-sm text-muted">
-        {goal.name} · saldo {formatBRL(goal.balance_cents)}
+        {tr(
+          `${goal.name} · saldo ${formatBRL(goal.balance_cents)}`,
+          `${goal.name} · balance ${formatBRL(goal.balance_cents)}`,
+        )}
       </p>
       <Field
-        label="Valor"
+        label={tr('Valor', 'Amount')}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="0,00"
+        placeholder={AMOUNT_PLACEHOLDER}
         error={errors.amount}
       />
       <Field
-        label="Data"
+        label={tr('Data', 'Date')}
         name="occurred_on"
         type="date"
         defaultValue={todaySP()}
         error={errors.occurred_on}
       />
       <Button type="submit" busy={move.isPending}>
-        {kind === 'deposit' ? 'Guardar' : 'Resgatar'}
+        {kind === 'deposit' ? tr('Guardar', 'Save') : tr('Resgatar', 'Withdraw')}
       </Button>
     </form>
   );

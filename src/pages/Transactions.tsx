@@ -16,12 +16,13 @@ import {
   type TransactionFilters,
 } from '../features/transactions/useTransactionList';
 import { lastDayOf } from '../lib/dates';
+import { tr } from '../lib/i18n';
 
 const SORTS: { value: Sort; label: string }[] = [
-  { value: 'date_desc', label: 'Mais recentes' },
-  { value: 'date_asc', label: 'Mais antigos' },
-  { value: 'amount_desc', label: 'Maior valor' },
-  { value: 'amount_asc', label: 'Menor valor' },
+  { value: 'date_desc', label: tr('Mais recentes', 'Newest') },
+  { value: 'date_asc', label: tr('Mais antigos', 'Oldest') },
+  { value: 'amount_desc', label: tr('Maior valor', 'Highest amount') },
+  { value: 'amount_asc', label: tr('Menor valor', 'Lowest amount') },
 ];
 
 function useDebounced(value: string, ms: number) {
@@ -49,9 +50,12 @@ export function Transactions() {
     period !== 'range'
       ? undefined
       : !range.from || !range.to
-        ? 'Preencha as duas datas.'
+        ? tr('Preencha as duas datas.', 'Fill in both dates.')
         : range.from > range.to
-          ? 'A data inicial precisa vir antes da final.'
+          ? tr(
+              'A data inicial precisa vir antes da final.',
+              'The start date must come before the end date.',
+            )
           : undefined;
   const useRange = period === 'range' && !rangeError;
   const filters: TransactionFilters = {
@@ -78,57 +82,64 @@ export function Transactions() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Lançamentos</h1>
+        <h1 className="text-2xl font-semibold">{tr('Lançamentos', 'Transactions')}</h1>
         {period === 'month' && <MonthPicker month={month} onChange={setMonth} />}
       </div>
 
-      <section aria-label="Filtros" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section
+        aria-label={tr('Filtros', 'Filters')}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <Field
-          label="Pesquisar"
+          label={tr('Pesquisar', 'Search')}
           name="search"
           type="search"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
-        <Select label="Tipo" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-          <option value="">Todos</option>
-          <option value="expense">Gastos</option>
-          <option value="income">Entradas</option>
+        <Select
+          label={tr('Tipo', 'Type')}
+          value={kind}
+          onChange={(e) => setKind(e.target.value as typeof kind)}
+        >
+          <option value="">{tr('Todos', 'All')}</option>
+          <option value="expense">{tr('Gastos', 'Expenses')}</option>
+          <option value="income">{tr('Entradas', 'Income')}</option>
         </Select>
         <Select
-          label="Categoria"
+          label={tr('Categoria', 'Category')}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
         >
-          <option value="">Todas</option>
+          <option value="">{tr('Todas', 'All')}</option>
           {categories.data?.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.archived_at ? `${c.name} (arquivada)` : c.name}
+              {c.archived_at ? tr(`${c.name} (arquivada)`, `${c.name} (archived)`) : c.name}
             </option>
           ))}
         </Select>
         <Select
-          label="Período"
+          label={tr('Período', 'Period')}
           value={period}
           onChange={(e) => {
             setPeriod(e.target.value as typeof period);
             setRange({ from: month, to: lastDayOf(month) });
           }}
         >
-          <option value="month">Mês</option>
-          <option value="range">Intervalo</option>
+          <option value="month">{tr('Mês', 'Month')}</option>
+          <option value="range">{tr('Intervalo', 'Range')}</option>
         </Select>
         {period === 'range' && (
           <>
             <Field
-              label="De"
+              label={tr('De', 'From')}
               name="from"
               type="date"
               value={range.from}
               onChange={(e) => setRange({ ...range, from: e.target.value })}
             />
             <Field
-              label="Até"
+              label={tr('Até', 'To')}
               name="to"
               type="date"
               value={range.to}
@@ -137,7 +148,11 @@ export function Transactions() {
             />
           </>
         )}
-        <Select label="Ordenar" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <Select
+          label={tr('Ordenar', 'Sort')}
+          value={sort}
+          onChange={(e) => setSort(e.target.value as Sort)}
+        >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
@@ -152,22 +167,24 @@ export function Transactions() {
             <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5">
               {filtered ? (
                 <>
-                  <p>Nada encontrado com esses filtros.</p>
+                  <p>
+                    {tr('Nada encontrado com esses filtros.', 'Nothing found with these filters.')}
+                  </p>
                   <Button variant="secondary" onClick={clearFilters}>
-                    Limpar filtros
+                    {tr('Limpar filtros', 'Clear filters')}
                   </Button>
                 </>
               ) : (
                 <>
-                  <p>Nenhum lançamento neste mês.</p>
-                  <Button onClick={() => launch.open()}>Lançar</Button>
+                  <p>{tr('Nenhum lançamento neste mês.', 'No transactions this month.')}</p>
+                  <Button onClick={() => launch.open()}>{tr('Lançar', 'Add')}</Button>
                 </>
               )}
             </div>
           ) : (
             <>
               <ul
-                aria-label="Lançamentos"
+                aria-label={tr('Lançamentos', 'Transactions')}
                 className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
               >
                 {rows.map((t) => (
@@ -186,7 +203,7 @@ export function Transactions() {
                   busy={list.isFetchingNextPage}
                   onClick={() => void list.fetchNextPage()}
                 >
-                  Carregar mais
+                  {tr('Carregar mais', 'Load more')}
                 </Button>
               )}
             </>

@@ -10,6 +10,7 @@ import { appUrl, loadSupabase } from '../../features/auth/client';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signUpSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
+import { lang, tr } from '../../lib/i18n';
 
 export function SignUp() {
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -28,7 +29,12 @@ export function SignUp() {
     setFormError(undefined);
     if (!parsed.data) return;
     if (captcha.token === null) {
-      setFormError('Aguarde a verificação de segurança terminar.');
+      setFormError(
+        tr(
+          'Aguarde a verificação de segurança terminar.',
+          'Wait for the security check to finish.',
+        ),
+      );
       return;
     }
     const { email, password, displayName } = parsed.data;
@@ -39,7 +45,7 @@ export function SignUp() {
         email,
         password,
         options: {
-          data: { display_name: displayName },
+          data: { display_name: displayName, lang },
           emailRedirectTo: appUrl('/auth/callback'),
           captchaToken: captcha.token ?? undefined,
         },
@@ -57,38 +63,47 @@ export function SignUp() {
 
   if (sentTo) {
     return (
-      <AuthCard title="Confirme seu e-mail">
+      <AuthCard title={tr('Confirme seu e-mail', 'Confirm your email')}>
         <Alert tone="success">
-          Enviamos um link para {sentTo}. Abra o e-mail e clique no link para ativar a conta.
+          {tr(
+            `Enviamos um link para ${sentTo}. Abra o e-mail e clique no link para ativar a conta.`,
+            `We sent a link to ${sentTo}. Open the email and click the link to activate your account.`,
+          )}
         </Alert>
         <Link to="/entrar" className="text-sm text-primary">
-          Voltar para Entrar
+          {tr('Voltar para Entrar', 'Back to Sign in')}
         </Link>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="Criar conta">
+    <AuthCard title={tr('Criar conta', 'Sign up')}>
       {formError && <Alert tone="error">{formError}</Alert>}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field
-          label="Nome"
+          label={tr('Nome', 'Name')}
           name="displayName"
           autoComplete="given-name"
           maxLength={60}
           error={errors.displayName}
         />
-        <Field label="E-mail" name="email" type="email" autoComplete="email" error={errors.email} />
         <Field
-          label="Senha"
+          label={tr('E-mail', 'Email')}
+          name="email"
+          type="email"
+          autoComplete="email"
+          error={errors.email}
+        />
+        <Field
+          label={tr('Senha', 'Password')}
           name="password"
           type="password"
           autoComplete="new-password"
           error={errors.password}
         />
         <Field
-          label="Confirmar senha"
+          label={tr('Confirmar senha', 'Confirm password')}
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
@@ -103,13 +118,13 @@ export function SignUp() {
               className="mt-1"
             />
             <span>
-              Li e aceito os{' '}
+              {tr('Li e aceito os ', 'I have read and accept the ')}
               <Link to="/termos" className="text-primary">
-                Termos de Uso
-              </Link>{' '}
-              e a{' '}
+                {tr('Termos de Uso', 'Terms of Use')}
+              </Link>
+              {tr(' e a ', ' and the ')}
               <Link to="/privacidade" className="text-primary">
-                Política de Privacidade
+                {tr('Política de Privacidade', 'Privacy Policy')}
               </Link>
               .
             </span>
@@ -118,7 +133,7 @@ export function SignUp() {
         </div>
         {captcha.widget}
         <Button type="submit" busy={busy}>
-          Criar conta
+          {tr('Criar conta', 'Sign up')}
         </Button>
       </form>
       {googleClientId && (
@@ -134,22 +149,25 @@ export function SignUp() {
             }}
           />
           <p className="text-xs text-muted">
-            Ao continuar com o Google, você aceita os{' '}
+            {tr(
+              'Ao continuar com o Google, você aceita os ',
+              'By continuing with Google, you accept the ',
+            )}
             <Link to="/termos" className="text-primary">
-              Termos de Uso
-            </Link>{' '}
-            e a{' '}
+              {tr('Termos de Uso', 'Terms of Use')}
+            </Link>
+            {tr(' e a ', ' and the ')}
             <Link to="/privacidade" className="text-primary">
-              Política de Privacidade
+              {tr('Política de Privacidade', 'Privacy Policy')}
             </Link>
             .
           </p>
         </>
       )}
       <p className="text-sm text-muted">
-        Já tem conta?{' '}
+        {tr('Já tem conta? ', 'Already have an account? ')}
         <Link to="/entrar" className="font-medium text-primary">
-          Entrar
+          {tr('Entrar', 'Sign in')}
         </Link>
       </p>
     </AuthCard>

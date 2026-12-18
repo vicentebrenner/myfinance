@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
 import { useMarkPaid, type RecurringStatusRow } from './api';
 import { amountSchema, sameAmount } from './schema';
+import { tr } from '../../lib/i18n';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,7 +39,7 @@ export function MarkPaidForm({
     if (!cents.success || !dateOk) {
       setErrors({
         amount: cents.success ? undefined : cents.error.issues[0]!.message,
-        paid_on: dateOk ? undefined : 'Data inválida.',
+        paid_on: dateOk ? undefined : tr('Data inválida.', 'Invalid date.'),
       });
       return;
     }
@@ -65,7 +66,7 @@ export function MarkPaidForm({
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="font-medium">{row.name}</p>
       <Field
-        label="Data do pagamento"
+        label={tr('Data do pagamento', 'Payment date')}
         name="paid_on"
         type="date"
         value={paidOn}
@@ -73,7 +74,7 @@ export function MarkPaidForm({
         error={errors.paid_on}
       />
       <Field
-        label="Valor pago"
+        label={tr('Valor pago', 'Amount paid')}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
@@ -81,9 +82,13 @@ export function MarkPaidForm({
         onChange={(e) => setAmount(e.target.value)}
         error={errors.amount}
       />
-      {changed && <p className="text-sm text-muted">Vira o valor deste mês.</p>}
+      {changed && (
+        <p className="text-sm text-muted">
+          {tr('Vira o valor deste mês.', "Becomes this month's amount.")}
+        </p>
+      )}
       <Button type="submit" busy={markPaid.isPending}>
-        Confirmar
+        {tr('Confirmar', 'Confirm')}
       </Button>
     </form>
   );

@@ -4,6 +4,7 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { authErrorMessage } from '../auth/authErrors';
 import { verifyCode } from './mfa';
+import { tr } from '../../lib/i18n';
 
 export function CodeForm({ factorId, submitLabel }: { factorId: string; submitLabel: string }) {
   const [code, setCode] = useState('');
@@ -15,7 +16,11 @@ export function CodeForm({ factorId, submitLabel }: { factorId: string; submitLa
     event.preventDefault();
     const digits = code.replace(/\s/g, '');
     setError(undefined);
-    setFieldError(/^\d{6}$/.test(digits) ? undefined : 'Digite os 6 números do código.');
+    setFieldError(
+      /^\d{6}$/.test(digits)
+        ? undefined
+        : tr('Digite os 6 números do código.', 'Type the 6 digits of the code.'),
+    );
     if (!/^\d{6}$/.test(digits)) return;
     setBusy(true);
     try {
@@ -32,7 +37,7 @@ export function CodeForm({ factorId, submitLabel }: { factorId: string; submitLa
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       {error && <Alert tone="error">{error}</Alert>}
       <Field
-        label="Código de 6 números"
+        label={tr('Código de 6 números', '6-digit code')}
         name="code"
         inputMode="numeric"
         autoComplete="one-time-code"

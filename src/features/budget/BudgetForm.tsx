@@ -3,9 +3,10 @@ import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput } from '../../lib/money';
+import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
 import { amountSchema } from '../recurring/schema';
 import { useSetBudget, type BudgetRow } from './api';
+import { tr } from '../../lib/i18n';
 
 /** Teto da categoria no mês (aceita 0). "Remover" só aparece quando já tem teto. */
 export function BudgetForm({
@@ -57,11 +58,11 @@ export function BudgetForm({
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="font-medium">{row.name}</p>
       <Field
-        label="Teto"
+        label={tr('Teto', 'Limit')}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="0,00"
+        placeholder={AMOUNT_PLACEHOLDER}
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={error}
@@ -69,11 +70,11 @@ export function BudgetForm({
       <div className="flex gap-2 [&>*]:flex-1">
         {onRemove && (
           <Button variant="secondary" onClick={onRemove} disabled={setBudget.isPending}>
-            Remover
+            {tr('Remover', 'Remove')}
           </Button>
         )}
         <Button type="submit" busy={setBudget.isPending}>
-          Salvar
+          {tr('Salvar', 'Save')}
         </Button>
       </div>
     </form>

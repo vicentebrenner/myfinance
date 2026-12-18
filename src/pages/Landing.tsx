@@ -2,20 +2,32 @@ import { Link, Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Logo } from '../components/Logo';
 import homeDark from '../../docs/screenshots/inicio-escuro-celular.webp';
+import homeDarkEn from '../../docs/screenshots/inicio-escuro-celular-en.webp';
 import homeLight from '../../docs/screenshots/inicio-claro-celular.webp';
+import homeLightEn from '../../docs/screenshots/inicio-claro-celular-en.webp';
+import { lang, tr } from '../lib/i18n';
 
 const FEATURES = [
   {
-    title: 'Veja quanto sobra no mês',
-    text: 'Renda, gastos fixos e gastos do dia a dia num lugar só, com a sobra prevista sempre à vista.',
+    title: tr('Veja quanto sobra no mês', 'See how much is left each month'),
+    text: tr(
+      'Renda, gastos fixos e gastos do dia a dia num lugar só, com a sobra prevista sempre à vista.',
+      'Income, fixed expenses and day-to-day spending in one place, with the projected surplus always in sight.',
+    ),
   },
   {
-    title: 'Fixos e parcelados sob controle',
-    text: 'Aluguel, internet, assinaturas e compras parceladas, com o que já foi pago e o que vence.',
+    title: tr('Fixos e parcelados sob controle', 'Fixed expenses and installments under control'),
+    text: tr(
+      'Aluguel, internet, assinaturas e compras parceladas, com o que já foi pago e o que vence.',
+      'Rent, internet, subscriptions and installment purchases, with what is paid and what is due.',
+    ),
   },
   {
-    title: 'Orçamento por categoria',
-    text: 'Defina um teto para mercado, lazer ou transporte e acompanhe antes de estourar.',
+    title: tr('Orçamento por categoria', 'Budget by category'),
+    text: tr(
+      'Defina um teto para mercado, lazer ou transporte e acompanhe antes de estourar.',
+      'Set a limit for groceries, leisure or transport and keep track before you go over it.',
+    ),
   },
 ];
 
@@ -28,26 +40,29 @@ export function Landing() {
         <Logo />
       </h1>
       <p className="mt-4 text-lg">
-        Controle simples das finanças pessoais: o que entra, o que sai e quanto sobra.
+        {tr(
+          'Controle simples das finanças pessoais: o que entra, o que sai e quanto sobra.',
+          'Simple personal finance tracking: what comes in, what goes out and how much is left.',
+        )}
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
           to="/criar-conta"
           className="rounded-md bg-primary-btn px-4 py-2 font-medium text-on-primary"
         >
-          Criar conta
+          {tr('Criar conta', 'Sign up')}
         </Link>
         <Link
           to="/entrar"
           className="rounded-md border border-border bg-surface px-4 py-2 font-medium"
         >
-          Entrar
+          {tr('Entrar', 'Sign in')}
         </Link>
         <Link
           to="/demonstracao"
           className="rounded-md border border-border bg-surface px-4 py-2 font-medium"
         >
-          Testar sem conta
+          {tr('Testar sem conta', 'Try without an account')}
         </Link>
       </div>
       <div className="mt-12 grid gap-4 md:grid-cols-3">
@@ -59,10 +74,16 @@ export function Landing() {
         ))}
       </div>
       <picture>
-        <source srcSet={homeDark} media="(prefers-color-scheme: dark)" />
+        <source
+          srcSet={lang === 'en' ? homeDarkEn : homeDark}
+          media="(prefers-color-scheme: dark)"
+        />
         <img
-          src={homeLight}
-          alt="Início do MyFinance no celular com dados fictícios: sobra prevista, orçamento do mês e vencimentos"
+          src={lang === 'en' ? homeLightEn : homeLight}
+          alt={tr(
+            'Início do MyFinance no celular com dados fictícios: sobra prevista, orçamento do mês e vencimentos',
+            'MyFinance home screen on a phone with sample data: projected surplus, monthly budget and due dates',
+          )}
           width={375}
           height={812}
           loading="lazy"
@@ -70,8 +91,10 @@ export function Landing() {
         />
       </picture>
       <p className="mt-10 text-sm text-muted">
-        Sem anúncios e sem rastreadores. Seus dados ficam na sua conta e você pode excluir tudo
-        quando quiser.
+        {tr(
+          'Sem anúncios e sem rastreadores. Seus dados ficam na sua conta e você pode excluir tudo quando quiser.',
+          'No ads and no trackers. Your data stays in your account and you can delete everything whenever you want.',
+        )}
       </p>
     </main>
   );

@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { loadSupabase } from '../auth/client';
+import { tr } from '../../lib/i18n';
 
 /** O app autenticador já confirmado na conta, se houver. */
 export function verifiedFactor(session: Session) {
@@ -47,7 +48,7 @@ export async function startEnrollment(): Promise<Enrollment> {
   const { data, error } = await mfa.enroll({
     factorType: 'totp',
     issuer: 'MyFinance',
-    friendlyName: 'App autenticador',
+    friendlyName: tr('App autenticador', 'Authenticator app'),
   });
   if (error) throw error;
   return {

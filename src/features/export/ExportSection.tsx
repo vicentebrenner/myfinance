@@ -5,6 +5,7 @@ import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
 import { monthOf, todaySP } from '../../lib/dates';
 import { download, exportAllJson, exportAllZip, exportTransactionsCsv } from './exportData';
+import { tr } from '../../lib/i18n';
 
 type Job = 'csv' | 'zip' | 'json';
 
@@ -22,7 +23,13 @@ export function ExportSection() {
     try {
       if (job === 'csv') {
         const blob = await exportTransactionsCsv(range.from, range.to);
-        download(blob, `myfinance-lancamentos-${range.from}-a-${range.to}.csv`);
+        download(
+          blob,
+          tr(
+            `myfinance-lancamentos-${range.from}-a-${range.to}.csv`,
+            `myfinance-transactions-${range.from}-to-${range.to}.csv`,
+          ),
+        );
       } else if (job === 'json') {
         download(await exportAllJson(), `myfinance-backup-${todaySP()}.json`);
       } else {
@@ -38,7 +45,12 @@ export function ExportSection() {
   function exportCsv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!range.from || !range.to || range.from > range.to) {
-      setRangeError('A data inicial precisa vir antes da final.');
+      setRangeError(
+        tr(
+          'A data inicial precisa vir antes da final.',
+          'The start date must come before the end date.',
+        ),
+      );
       return;
     }
     setRangeError(undefined);
@@ -48,21 +60,23 @@ export function ExportSection() {
   return (
     <>
       <p className="text-sm text-muted">
-        Arquivos CSV que abrem no Excel e no Google Planilhas. O ZIP traz um arquivo para cada tipo
-        de dado. O backup em JSON traz tudo num arquivo só, para guardar ou levar a outro sistema.
+        {tr(
+          'Arquivos CSV que abrem no Excel e no Google Planilhas. O ZIP traz um arquivo para cada tipo de dado. O backup em JSON traz tudo num arquivo só, para guardar ou levar a outro sistema.',
+          'CSV files that open in Excel and Google Sheets. The ZIP has one file for each type of data. The JSON backup has everything in a single file, to keep or to take to another system.',
+        )}
       </p>
       {failed && (
         <Alert tone="error">
           {failed.text}{' '}
           <button type="button" className="underline" onClick={() => void run(failed.job)}>
-            Tentar de novo
+            {tr('Tentar de novo', 'Try again')}
           </button>
         </Alert>
       )}
       <form noValidate onSubmit={exportCsv} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <Field
-            label="De"
+            label={tr('De', 'From')}
             name="from"
             type="date"
             value={range.from}
@@ -70,7 +84,7 @@ export function ExportSection() {
             error={rangeError}
           />
           <Field
-            label="Até"
+            label={tr('Até', 'To')}
             name="to"
             type="date"
             value={range.to}
@@ -79,7 +93,7 @@ export function ExportSection() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" busy={busy === 'csv'} disabled={busy !== undefined}>
-            Exportar lançamentos (CSV)
+            {tr('Exportar lançamentos (CSV)', 'Export transactions (CSV)')}
           </Button>
           <Button
             variant="secondary"
@@ -87,7 +101,7 @@ export function ExportSection() {
             disabled={busy !== undefined}
             onClick={() => void run('zip')}
           >
-            Exportar tudo (ZIP)
+            {tr('Exportar tudo (ZIP)', 'Export everything (ZIP)')}
           </Button>
           <Button
             variant="secondary"
@@ -95,7 +109,7 @@ export function ExportSection() {
             disabled={busy !== undefined}
             onClick={() => void run('json')}
           >
-            Backup completo (JSON)
+            {tr('Backup completo (JSON)', 'Full backup (JSON)')}
           </Button>
         </div>
       </form>

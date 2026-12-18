@@ -21,10 +21,10 @@ import { goalPaceText } from '../features/goals/goalText';
 import { MovementForm } from '../features/goals/MovementForm';
 import { errorMessage } from '../lib/errors';
 import { formatBRL } from '../lib/money';
+import { formatDate } from '../lib/dates';
+import { tr } from '../lib/i18n';
 
 type Open = 'deposit' | 'withdrawal' | 'edit' | 'close';
-
-const formatDate = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 function Movements({ goal }: { goal: Goal }) {
   const movements = useGoalMovements(goal.id);
@@ -37,8 +37,8 @@ function Movements({ goal }: { goal: Goal }) {
     remove.mutate(m.id, {
       onError: (e) => toast.show(errorMessage(e)),
       onSuccess: () =>
-        toast.show('Movimentação apagada.', {
-          label: 'Desfazer',
+        toast.show(tr('Movimentação apagada.', 'Movement deleted.'), {
+          label: tr('Desfazer', 'Undo'),
           onAction: () => restore.mutate(m, { onError: (e) => toast.show(errorMessage(e)) }),
         }),
     });
@@ -47,15 +47,16 @@ function Movements({ goal }: { goal: Goal }) {
   return (
     <section aria-labelledby="movements-title" className="flex flex-col gap-2">
       <h2 id="movements-title" className="text-lg font-semibold">
-        Movimentações
+        {tr('Movimentações', 'Movements')}
       </h2>
       <QueryStatus query={movements}>
         {movements.data?.length === 0 ? (
-          <p className="text-muted">Nada guardado ainda.</p>
+          <p className="text-muted">{tr('Nada guardado ainda.', 'Nothing saved yet.')}</p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {movements.data?.map((m) => {
-              const label = m.kind === 'deposit' ? 'Guardado' : 'Resgatado';
+              const label =
+                m.kind === 'deposit' ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn');
               return (
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
                   <span>
@@ -69,11 +70,14 @@ function Movements({ goal }: { goal: Goal }) {
                     {!goal.archived_at && (
                       <button
                         type="button"
-                        aria-label={`Apagar: ${label} ${formatBRL(m.amount_cents)} em ${formatDate(m.occurred_on)}`}
+                        aria-label={tr(
+                          `Apagar: ${label} ${formatBRL(m.amount_cents)} em ${formatDate(m.occurred_on)}`,
+                          `Delete: ${label} ${formatBRL(m.amount_cents)} on ${formatDate(m.occurred_on)}`,
+                        )}
                         onClick={() => removeWithUndo(m)}
                         className="min-h-11 px-2 text-sm text-primary underline"
                       >
-                        Apagar
+                        {tr('Apagar', 'Delete')}
                       </button>
                     )}
                   </span>
@@ -106,7 +110,7 @@ export function GoalDetail() {
 
   function closeGoal(g: Goal) {
     close.mutate(g.id, {
-      onSuccess: () => done('Caixinha encerrada.'),
+      onSuccess: () => done(tr('Caixinha encerrada.', 'Goal closed.')),
       onError: (e) => toast.show(errorMessage(e)),
     });
   }
@@ -117,8 +121,8 @@ export function GoalDetail() {
       onError: (e) => toast.show(errorMessage(e)),
       onSuccess: () => {
         void navigate('/caixinhas');
-        toast.show('Caixinha apagada.', {
-          label: 'Desfazer',
+        toast.show(tr('Caixinha apagada.', 'Goal deleted.'), {
+          label: tr('Desfazer', 'Undo'),
           onAction: () =>
             restore.mutate(
               {
@@ -140,25 +144,32 @@ export function GoalDetail() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-5 py-8">
       <Link to="/caixinhas" className="self-start text-primary underline">
-        ‹ Caixinhas
+        {tr('‹ Caixinhas', '‹ Goals')}
       </Link>
       <QueryStatus query={goals}>
         {!goal ? (
           <p className="rounded-lg border border-border bg-surface p-5">
-            Caixinha não encontrada. Ela pode ter sido apagada.
+            {tr(
+              'Caixinha não encontrada. Ela pode ter sido apagada.',
+              'Goal not found. It may have been deleted.',
+            )}
           </p>
         ) : (
           <>
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold">{goal.name}</h1>
-              {goal.archived_at && <p className="text-sm font-medium text-muted">Encerrada</p>}
+              {goal.archived_at && (
+                <p className="text-sm font-medium text-muted">{tr('Encerrada', 'Closed')}</p>
+              )}
             </div>
             <section
-              aria-label="Saldo"
+              aria-label={tr('Saldo', 'Balance')}
               className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
             >
               <p className="text-4xl font-semibold">{formatBRL(goal.balance_cents)}</p>
-              <p>de {formatBRL(goal.target_cents)}</p>
+              <p>
+                {tr(`de ${formatBRL(goal.target_cents)}`, `of ${formatBRL(goal.target_cents)}`)}
+              </p>
               {!goal.archived_at && (
                 <>
                   <GoalBar goal={goal} />
@@ -168,12 +179,12 @@ export function GoalDetail() {
             </section>
             {!goal.archived_at && (
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setOpen('deposit')}>Guardar</Button>
+                <Button onClick={() => setOpen('deposit')}>{tr('Guardar', 'Save money')}</Button>
                 <Button variant="secondary" onClick={() => setOpen('withdrawal')}>
-                  Resgatar
+                  {tr('Resgatar', 'Withdraw')}
                 </Button>
                 <Button variant="secondary" onClick={() => setOpen('edit')}>
-                  Editar
+                  {tr('Editar', 'Edit')}
                 </Button>
                 {goal.movement_count === 0 ? (
                   <Button
@@ -181,7 +192,7 @@ export function GoalDetail() {
                     busy={remove.isPending}
                     onClick={() => removeWithUndo(goal)}
                   >
-                    Apagar
+                    {tr('Apagar', 'Delete')}
                   </Button>
                 ) : (
                   <Button
@@ -189,7 +200,7 @@ export function GoalDetail() {
                     busy={close.isPending}
                     onClick={() => (goal.balance_cents > 0 ? setOpen('close') : closeGoal(goal))}
                   >
-                    Encerrar
+                    {tr('Encerrar', 'Close goal')}
                   </Button>
                 )}
               </div>
@@ -198,37 +209,55 @@ export function GoalDetail() {
 
             {(open === 'deposit' || open === 'withdrawal') && (
               <Dialog
-                title={open === 'deposit' ? 'Guardar' : 'Resgatar'}
+                title={
+                  open === 'deposit' ? tr('Guardar', 'Save money') : tr('Resgatar', 'Withdraw')
+                }
                 onClose={() => setOpen(undefined)}
               >
                 <MovementForm
                   goal={goal}
                   kind={open}
-                  onDone={() => done(open === 'deposit' ? 'Valor guardado.' : 'Valor resgatado.')}
+                  onDone={() =>
+                    done(
+                      open === 'deposit'
+                        ? tr('Valor guardado.', 'Amount saved.')
+                        : tr('Valor resgatado.', 'Amount withdrawn.'),
+                    )
+                  }
                 />
               </Dialog>
             )}
             {open === 'edit' && (
-              <Dialog title="Editar caixinha" onClose={() => setOpen(undefined)}>
-                <GoalForm goal={goal} onDone={() => done('Caixinha salva.')} />
+              <Dialog title={tr('Editar caixinha', 'Edit goal')} onClose={() => setOpen(undefined)}>
+                <GoalForm goal={goal} onDone={() => done(tr('Caixinha salva.', 'Goal saved.'))} />
               </Dialog>
             )}
             {open === 'close' && (
               <Dialog
-                title={`Resgatar ${formatBRL(goal.balance_cents)} e encerrar?`}
+                title={tr(
+                  `Resgatar ${formatBRL(goal.balance_cents)} e encerrar?`,
+                  `Withdraw ${formatBRL(goal.balance_cents)} and close?`,
+                )}
                 onClose={() => setOpen(undefined)}
               >
                 <div className="flex flex-col gap-4">
                   <p>
-                    O saldo volta para a sobra deste mês e <strong>{goal.name}</strong> fica nas
-                    encerradas, com o histórico.
+                    {tr(
+                      'O saldo volta para a sobra deste mês e ',
+                      "The balance goes back to this month's surplus and ",
+                    )}
+                    <strong>{goal.name}</strong>
+                    {tr(
+                      ' fica nas encerradas, com o histórico.',
+                      ' stays under closed goals, with its history.',
+                    )}
                   </p>
                   <div className="flex gap-2 [&>*]:flex-1">
                     <Button variant="secondary" onClick={() => setOpen(undefined)}>
-                      Cancelar
+                      {tr('Cancelar', 'Cancel')}
                     </Button>
                     <Button variant="danger" busy={close.isPending} onClick={() => closeGoal(goal)}>
-                      Resgatar e encerrar
+                      {tr('Resgatar e encerrar', 'Withdraw and close')}
                     </Button>
                   </div>
                 </div>

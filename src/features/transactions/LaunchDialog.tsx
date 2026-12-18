@@ -4,6 +4,7 @@ import { errorMessage } from '../../lib/errors';
 import { useDeleteTransaction, useRestoreTransaction, type Transaction } from './api';
 import { TransactionForm } from './TransactionForm';
 import { LaunchContext } from './useLaunch';
+import { tr } from '../../lib/i18n';
 
 interface Opened {
   key: number;
@@ -34,13 +35,15 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   async function deleteWithUndo(row: Transaction) {
     await remove.mutateAsync(row.id);
     close();
-    toast.show('Lançamento apagado.', {
-      label: 'Desfazer',
+    toast.show(tr('Lançamento apagado.', 'Transaction deleted.'), {
+      label: tr('Desfazer', 'Undo'),
       onAction: () => restore.mutate(row, { onError: (e) => toast.show(errorMessage(e)) }),
     });
   }
 
-  const title = opened?.initial ? 'Editar lançamento' : 'Novo lançamento';
+  const title = opened?.initial
+    ? tr('Editar lançamento', 'Edit transaction')
+    : tr('Novo lançamento', 'New transaction');
 
   return (
     <LaunchContext.Provider value={{ open }}>
@@ -59,7 +62,7 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
               </h2>
               <button
                 type="button"
-                aria-label="Fechar"
+                aria-label={tr('Fechar', 'Close')}
                 onClick={close}
                 className="flex size-11 items-center justify-center rounded-md text-xl hover:bg-track"
               >
@@ -72,7 +75,7 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
               onDelete={opened.initial && (() => deleteWithUndo(opened.initial!))}
               onDone={() => {
                 close();
-                toast.show('Lançamento salvo.');
+                toast.show(tr('Lançamento salvo.', 'Transaction saved.'));
               }}
             />
           </>

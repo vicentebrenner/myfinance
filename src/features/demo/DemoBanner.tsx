@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from '../../app/session';
 import { authErrorMessage } from '../auth/authErrors';
 import { signOutAndLeave } from '../auth/client';
+import { tr } from '../../lib/i18n';
 
 const DAY_MS = 24 * 3600_000;
 
@@ -30,20 +31,28 @@ export function DemoBanner() {
   return (
     <div
       role="region"
-      aria-label="Demonstração"
+      aria-label={tr('Demonstração', 'Demo')}
       className="flex flex-wrap items-center justify-between gap-2 border-b border-alert bg-surface px-5 py-2 text-sm"
     >
       <p>
         {expired
-          ? 'Esta demonstração passou de 24 horas e os dados foram apagados.'
-          : 'Você está numa demonstração. Os dados são fictícios e serão apagados em 24 horas.'}
+          ? tr(
+              'Esta demonstração passou de 24 horas e os dados foram apagados.',
+              'This demo is more than 24 hours old and its data was deleted.',
+            )
+          : tr(
+              'Você está numa demonstração. Os dados são fictícios e serão apagados em 24 horas.',
+              'You are in a demo. The data is made up and will be deleted in 24 hours.',
+            )}
       </p>
       <button
         type="button"
         onClick={() => leave(expired ? '/demonstracao' : '/criar-conta')}
         className="min-h-11 rounded-md bg-primary-btn px-4 font-medium text-on-primary"
       >
-        {expired ? 'Começar de novo' : 'Criar minha conta'}
+        {expired
+          ? tr('Começar de novo', 'Start over')
+          : tr('Criar minha conta', 'Create my account')}
       </button>
       {error && (
         <p role="alert" className="w-full text-danger">

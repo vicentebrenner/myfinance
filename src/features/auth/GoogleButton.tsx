@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { authErrorMessage } from './authErrors';
 import { loadSupabase } from './client';
+import { LOCALE, tr } from '../../lib/i18n';
 
 declare global {
   interface Window {
@@ -90,7 +91,12 @@ export function GoogleButton({
           callback: ({ credential }) => {
             const { captchaToken: token, onSignedIn: done, onError: fail } = latest.current;
             if (token === null) {
-              fail('Aguarde a verificação de segurança terminar.');
+              fail(
+                tr(
+                  'Aguarde a verificação de segurança terminar.',
+                  'Wait for the security check to finish.',
+                ),
+              );
               return;
             }
             loadSupabase()
@@ -113,7 +119,7 @@ export function GoogleButton({
           shape: 'pill',
           text,
           logo_alignment: 'left',
-          locale: 'pt-BR',
+          locale: LOCALE,
           width: ref.current.clientWidth || 320,
         });
       })
@@ -134,7 +140,10 @@ export function GoogleButton({
       />
       {failed && (
         <p role="alert" className="text-sm text-danger">
-          O botão do Google não carregou. Confira a internet e recarregue a página.
+          {tr(
+            'O botão do Google não carregou. Confira a internet e recarregue a página.',
+            "The Google button didn't load. Check your internet connection and reload the page.",
+          )}
         </p>
       )}
     </>

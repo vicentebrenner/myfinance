@@ -285,14 +285,21 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
-
+      // Os mesmos modelos colados no painel de produção (docs/email-templates).
+      "template": {
+        "confirmation": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"en\" }}Confirm your email on MyFinance{{ else }}Confirme seu e-mail no MyFinance{{ end }}",
+          "content_path": "./docs/email-templates/confirm-signup.html",
+        },
+        "recovery": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"en\" }}Create a new MyFinance password{{ else }}Crie uma nova senha no MyFinance{{ end }}",
+          "content_path": "./docs/email-templates/reset-password.html",
+        },
+        "email_change": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"en\" }}Confirm your new email on MyFinance{{ else }}Confirme seu novo e-mail no MyFinance{{ end }}",
+          "content_path": "./docs/email-templates/change-email.html",
+        },
+      },
       // Uncomment to customize notification email template
       // "notification": {
       //   "password_changed": {

@@ -1,6 +1,13 @@
 <div style="font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1f2937">
-  <h2 style="margin: 0 0 16px">Confirme seu novo e-mail</h2>
-  <p>Confirme que {{ .NewEmail }} é o novo e-mail da sua conta no MyFinance.</p>
+  <h2 style="margin: 0 0 16px">
+    {{ if eq (printf "%v" .Data.lang) "en" }}Confirm your new email{{ else }}Confirme seu novo
+    e-mail{{ end }}
+  </h2>
+  <p>
+    {{ if eq (printf "%v" .Data.lang) "en" }}Confirm that {{ .NewEmail }} is the new email for your
+    MyFinance account.{{ else }}Confirme que {{ .NewEmail }} é o novo e-mail da sua conta no
+    MyFinance.{{ end }}
+  </p>
   <p>
     <a
       href="{{ .ConfirmationURL }}"
@@ -13,12 +20,13 @@
         text-decoration: none;
         font-weight: bold;
       "
-      >Confirmar novo e-mail</a
+      >{{ if eq (printf "%v" .Data.lang) "en" }}Confirm new email{{ else }}Confirmar novo e-mail{{ end }}</a
     >
   </p>
   <p style="font-size: 14px; color: #6b7280">
-    O link vale por 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail e troque
-    sua senha.
+    {{ if eq (printf "%v" .Data.lang) "en" }}The link is valid for 1 hour and can only be used once.
+    If this wasn't you, ignore this email and change your password.{{ else }}O link vale por 1 hora
+    e só pode ser usado uma vez. Se não foi você, ignore este e-mail e troque sua senha.{{ end }}
   </p>
   <p style="font-size: 14px; color: #6b7280">MyFinance · vicentebrenner.com/myfinance</p>
 </div>

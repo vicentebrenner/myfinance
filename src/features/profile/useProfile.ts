@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import type { ThemePref } from '../../app/theme';
+import type { Lang } from '../../lib/i18n';
 import { loadSupabase } from '../auth/client';
 
 export interface Profile {
   display_name: string | null;
   theme: ThemePref;
+  language: Lang | null;
   onboarding_done: boolean;
 }
 
@@ -18,10 +20,10 @@ export function useProfile() {
       const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from('profiles')
-        .select('display_name, theme, onboarding_done')
+        .select('display_name, theme, language, onboarding_done')
         .single();
       if (error) throw error;
-      return { ...data, theme: data.theme as ThemePref };
+      return { ...data, theme: data.theme as ThemePref, language: data.language as Lang | null };
     },
   });
 }
@@ -30,7 +32,7 @@ export function useUpdateProfile() {
   const userId = useSession().session?.user.id;
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: Partial<Profile>) => {
+    mutationFn: async (changes: Partial<Omit<Profile, 'language'>>) => {
       const supabase = await loadSupabase();
       const { error } = await supabase.from('profiles').update(changes).eq('user_id', userId!);
       if (error) throw error;

@@ -8,10 +8,11 @@ import { centsToInput } from '../../lib/money';
 import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
 import { CategoryChoice } from './CategoryChoice';
 import { amountSchema, sameAmount } from './schema';
+import { tr } from '../../lib/i18n';
 
 const SCOPES: { value: AmountScope; label: string }[] = [
-  { value: 'this_month', label: 'Só este mês' },
-  { value: 'from_now', label: 'Daqui pra frente' },
+  { value: 'this_month', label: tr('Só este mês', 'This month only') },
+  { value: 'from_now', label: tr('Daqui pra frente', 'From now on') },
 ];
 
 type Errors = Partial<Record<'name' | 'amount' | 'due_day' | 'category_id' | 'scope', string>>;
@@ -53,11 +54,14 @@ export function EditRecurringForm({
     const category = row.kind === 'expense' ? String(form.get('category_id') ?? '') : null;
     const cents = amountSchema(scope === 'this_month').safeParse(amount);
     const next: Errors = {};
-    if (name.length < 1 || name.length > 60) next.name = 'Use de 1 a 60 caracteres.';
+    if (name.length < 1 || name.length > 60)
+      next.name = tr('Use de 1 a 60 caracteres.', 'Use 1 to 60 characters.');
     if (dueText && !(/^\d{1,2}$/.test(dueText) && +dueText >= 1 && +dueText <= 31))
-      next.due_day = 'Use um dia de 1 a 31.';
-    if (row.kind === 'expense' && !category) next.category_id = 'Escolha uma categoria.';
-    if (amountChanged && !scope) next.scope = 'Escolha quando vale o novo valor.';
+      next.due_day = tr('Use um dia de 1 a 31.', 'Use a day from 1 to 31.');
+    if (row.kind === 'expense' && !category)
+      next.category_id = tr('Escolha uma categoria.', 'Choose a category.');
+    if (amountChanged && !scope)
+      next.scope = tr('Escolha quando vale o novo valor.', 'Choose when the new amount applies.');
     if (amountChanged && !cents.success) next.amount = cents.error!.issues[0]!.message;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -86,7 +90,7 @@ export function EditRecurringForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
       <Field
-        label="Nome"
+        label={tr('Nome', 'Name')}
         name="name"
         maxLength={60}
         autoComplete="off"
@@ -94,7 +98,7 @@ export function EditRecurringForm({
         error={errors.name}
       />
       <Field
-        label="Valor"
+        label={tr('Valor', 'Amount')}
         name="amount"
         inputMode="decimal"
         autoComplete="off"
@@ -107,7 +111,9 @@ export function EditRecurringForm({
           className="flex flex-col gap-2"
           aria-describedby={errors.scope ? `${id}-scope-error` : undefined}
         >
-          <legend className="mb-1 text-sm font-medium">Mudar o valor</legend>
+          <legend className="mb-1 text-sm font-medium">
+            {tr('Mudar o valor', 'Change the amount')}
+          </legend>
           <div className="flex flex-wrap gap-2">
             {scopes.map((s) => (
               <label key={s.value} className={chip}>
@@ -134,12 +140,15 @@ export function EditRecurringForm({
         <>
           <CategoryChoice idPrefix={id} current={row.category_id} error={errors.category_id} />
           <p className="-mt-2 text-sm text-muted">
-            Mudar a categoria muda todos os meses, inclusive os passados.
+            {tr(
+              'Mudar a categoria muda todos os meses, inclusive os passados.',
+              'Changing the category changes every month, including past ones.',
+            )}
           </p>
         </>
       )}
       <Field
-        label="Dia de vencimento (opcional)"
+        label={tr('Dia de vencimento (opcional)', 'Due day (optional)')}
         name="due_day"
         inputMode="numeric"
         autoComplete="off"
@@ -148,13 +157,13 @@ export function EditRecurringForm({
       />
       <div className="flex flex-wrap gap-2 [&>*]:flex-1">
         <Button variant="secondary" onClick={onEnd} disabled={busy}>
-          Encerrar
+          {tr('Encerrar', 'End')}
         </Button>
         <Button variant="danger" onClick={onDelete} disabled={busy}>
-          Apagar
+          {tr('Apagar', 'Delete')}
         </Button>
         <Button type="submit" busy={busy}>
-          Salvar
+          {tr('Salvar', 'Save')}
         </Button>
       </div>
     </form>

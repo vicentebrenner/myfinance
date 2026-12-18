@@ -1,9 +1,16 @@
 import { z } from 'zod';
 import { monthInputToMonth } from '../../lib/dates';
 import { parseBRL } from '../../lib/money';
+import { tr } from '../../lib/i18n';
 
-const AMOUNT = 'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.';
-const AMOUNT_OR_ZERO = 'Digite um valor entre R$ 0,00 e R$ 10.000.000,00.';
+const AMOUNT = tr(
+  'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.',
+  'Enter an amount between R$0.01 and R$10,000,000.00.',
+);
+const AMOUNT_OR_ZERO = tr(
+  'Digite um valor entre R$ 0,00 e R$ 10.000.000,00.',
+  'Enter an amount between R$0.00 and R$10,000,000.00.',
+);
 const ZERO = /^0+(,0{1,2})?$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -29,7 +36,10 @@ export function sameAmount(text: string, cents: number) {
 const dueDay = z
   .string()
   .trim()
-  .refine((v) => v === '' || (/^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31), 'Use um dia de 1 a 31.')
+  .refine(
+    (v) => v === '' || (/^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31),
+    tr('Use um dia de 1 a 31.', 'Use a day from 1 to 31.'),
+  )
   .transform((v) => (v === '' ? undefined : Number(v)));
 
 /** Formulário de cadastro → argumentos de `create_recurring_item` (sem `p_id`). */
@@ -40,40 +50,51 @@ export const recurringCreateSchema = z
     name: z
       .string()
       .trim()
-      .min(1, 'Use de 1 a 60 caracteres.')
-      .max(60, 'Use de 1 a 60 caracteres.'),
+      .min(1, tr('Use de 1 a 60 caracteres.', 'Use 1 to 60 characters.'))
+      .max(60, tr('Use de 1 a 60 caracteres.', 'Use 1 to 60 characters.')),
     category_id: z.string().nullish(),
     amount: amountSchema(false),
     due_day: dueDay,
-    start_month: z.string().regex(MONTH, 'Escolha o mês de início.'),
+    start_month: z.string().regex(MONTH, tr('Escolha o mês de início.', 'Choose the start month.')),
     end_month: z.string().default(''),
     installments: z.string().trim().default(''),
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'expense' && !v.category_id)
-      ctx.addIssue({ code: 'custom', message: 'Escolha uma categoria.', path: ['category_id'] });
+      ctx.addIssue({
+        code: 'custom',
+        message: tr('Escolha uma categoria.', 'Choose a category.'),
+        path: ['category_id'],
+      });
     if (v.schedule === 'installment') {
       if (v.kind === 'income')
         ctx.addIssue({
           code: 'custom',
-          message: 'Receita não pode ser parcelada.',
+          message: tr(
+            'Receita não pode ser parcelada.',
+            "Income can't be split into installments.",
+          ),
           path: ['schedule'],
         });
       const n = Number(v.installments);
       if (!/^\d+$/.test(v.installments) || n < 2 || n > 120)
         ctx.addIssue({
           code: 'custom',
-          message: 'Use de 2 a 120 parcelas.',
+          message: tr('Use de 2 a 120 parcelas.', 'Use 2 to 120 installments.'),
           path: ['installments'],
         });
     }
     if (v.schedule === 'fixed_term') {
       if (!MONTH.test(v.end_month))
-        ctx.addIssue({ code: 'custom', message: 'Escolha o mês de fim.', path: ['end_month'] });
+        ctx.addIssue({
+          code: 'custom',
+          message: tr('Escolha o mês de fim.', 'Choose the end month.'),
+          path: ['end_month'],
+        });
       else if (v.end_month < v.start_month)
         ctx.addIssue({
           code: 'custom',
-          message: 'O fim não pode ser antes do início.',
+          message: tr('O fim não pode ser antes do início.', "The end can't be before the start."),
           path: ['end_month'],
         });
     }

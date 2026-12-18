@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { tr } from '../lib/i18n';
 
 /**
  * Janela modal: sobe de baixo no celular e fica no centro no computador.
@@ -33,7 +34,7 @@ export function Dialog({
         </h2>
         <button
           type="button"
-          aria-label="Fechar"
+          aria-label={tr('Fechar', 'Close')}
           onClick={onClose}
           className="flex size-11 items-center justify-center rounded-md text-xl hover:bg-track"
         >

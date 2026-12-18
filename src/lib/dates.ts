@@ -1,3 +1,5 @@
+import { lang, LOCALE } from './i18n';
+
 const spDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Sao_Paulo',
   year: 'numeric',
@@ -24,7 +26,7 @@ export function addMonths(month: string, n: number): string {
   return `${year}-${String(m).padStart(2, '0')}-01`;
 }
 
-const monthName = new Intl.DateTimeFormat('pt-BR', {
+const monthName = new Intl.DateTimeFormat(LOCALE, {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
@@ -43,9 +45,27 @@ export function lastDayOf(month: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-/** 'YYYY-MM-DD' → 'DD/MM'. */
+/** O mês no meio de uma frase: 'janeiro de 2027' (em inglês, sempre com maiúscula). */
+export function monthInText(month: string): string {
+  return lang === 'en' ? formatMonth(month) : formatMonth(month).toLowerCase();
+}
+
+const enDayMonth = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** 'YYYY-MM-DD' → 'DD/MM' (em inglês, 'Feb 9', que não confunde dia com mês). */
 export function formatDayMonth(date: string): string {
+  if (lang === 'en') return enDayMonth.format(new Date(`${date}T00:00:00Z`));
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+/** 'YYYY-MM-DD' → 'DD/MM/YYYY' (em inglês, 'Feb 9, 2027'). */
+export function formatDate(date: string): string {
+  const year = date.slice(0, 4);
+  return `${formatDayMonth(date)}${lang === 'en' ? ', ' : '/'}${year}`;
 }
 
 /** Valor de `<input type="month">` ('YYYY-MM') → 'YYYY-MM-01'. */

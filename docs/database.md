@@ -20,7 +20,7 @@ erDiagram
   recurring_items ||--o{ recurring_overrides : "só este mês"
   recurring_items ||--o{ recurring_payments : pago
 
-  profiles { uuid user_id PK text display_name text theme bool onboarding_done }
+  profiles { uuid user_id PK text display_name text theme text language bool onboarding_done }
   categories { uuid id PK text name int sort_order timestamptz archived_at }
   transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description }
   recurring_items { uuid id PK text kind text schedule text name uuid category_id smallint due_day date start_month date end_month smallint installments_total }

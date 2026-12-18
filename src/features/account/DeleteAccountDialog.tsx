@@ -4,8 +4,9 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { authErrorMessage } from '../auth/authErrors';
 import { loadSupabase, signOutAndLeave } from '../auth/client';
+import { tr } from '../../lib/i18n';
 
-const WORD = 'EXCLUIR';
+const WORD = tr('EXCLUIR', 'DELETE');
 
 /** `<dialog>` nativo: prende o foco e fecha com Esc. */
 export function DeleteAccountDialog() {
@@ -31,7 +32,7 @@ export function DeleteAccountDialog() {
   return (
     <>
       <Button variant="danger" onClick={() => ref.current?.showModal()}>
-        Excluir conta
+        {tr('Excluir conta', 'Delete account')}
       </Button>
       <dialog
         ref={ref}
@@ -40,15 +41,18 @@ export function DeleteAccountDialog() {
         className="m-auto max-w-sm rounded-lg border border-border bg-surface p-5 text-text backdrop:bg-black/50"
       >
         <h2 id="delete-title" className="text-lg font-semibold">
-          Excluir conta
+          {tr('Excluir conta', 'Delete account')}
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Isso apaga sua conta e todos os seus dados para sempre. Não dá para desfazer.
+          {tr(
+            'Isso apaga sua conta e todos os seus dados para sempre. Não dá para desfazer.',
+            "This deletes your account and all your data forever. It can't be undone.",
+          )}
         </p>
         <div className="mt-4 flex flex-col gap-4">
           {error && <Alert tone="error">{error}</Alert>}
           <Field
-            label={`Digite ${WORD} para confirmar`}
+            label={tr(`Digite ${WORD} para confirmar`, `Type ${WORD} to confirm`)}
             name="confirm"
             autoComplete="off"
             value={typed}
@@ -56,10 +60,10 @@ export function DeleteAccountDialog() {
           />
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => ref.current?.close()}>
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </Button>
             <Button variant="danger" busy={busy} disabled={typed !== WORD} onClick={confirm}>
-              Excluir definitivamente
+              {tr('Excluir definitivamente', 'Delete permanently')}
             </Button>
           </div>
         </div>

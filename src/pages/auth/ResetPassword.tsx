@@ -13,6 +13,7 @@ import { newPasswordSchema } from '../../features/auth/schemas';
 import { useCodeExchange } from '../../features/auth/useCodeExchange';
 import { needsMfaCode } from '../../features/mfa/mfa';
 import { MfaChallenge } from '../../features/mfa/MfaChallenge';
+import { tr } from '../../lib/i18n';
 
 export function ResetPassword() {
   const exchange = useCodeExchange();
@@ -47,13 +48,18 @@ export function ResetPassword() {
   if (exchange === 'ok' && session && needsMfaCode(session)) return <MfaChallenge />;
 
   return (
-    <AuthCard title="Nova senha">
-      {exchange === 'working' && <p className="text-muted">Verificando o link…</p>}
+    <AuthCard title={tr('Nova senha', 'New password')}>
+      {exchange === 'working' && (
+        <p className="text-muted">{tr('Verificando o link…', 'Checking the link…')}</p>
+      )}
       {exchange === 'invalid' && (
         <ExpiredLink
           retryTo="/recuperar-senha"
-          retryLabel="Pedir outro link"
-          hint="Peça um novo link: cada link de troca de senha vale uma vez só."
+          retryLabel={tr('Pedir outro link', 'Request another link')}
+          hint={tr(
+            'Peça um novo link: cada link de troca de senha vale uma vez só.',
+            'Request a new link: each password reset link works only once.',
+          )}
         />
       )}
       {exchange === 'ok' && (
@@ -61,21 +67,21 @@ export function ResetPassword() {
           {formError && <Alert tone="error">{formError}</Alert>}
           <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
             <Field
-              label="Nova senha"
+              label={tr('Nova senha', 'New password')}
               name="password"
               type="password"
               autoComplete="new-password"
               error={errors.password}
             />
             <Field
-              label="Confirmar nova senha"
+              label={tr('Confirmar nova senha', 'Confirm new password')}
               name="confirmPassword"
               type="password"
               autoComplete="new-password"
               error={errors.confirmPassword}
             />
             <Button type="submit" busy={busy}>
-              Salvar nova senha
+              {tr('Salvar nova senha', 'Save new password')}
             </Button>
           </form>
         </>

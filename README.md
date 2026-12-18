@@ -20,7 +20,7 @@ No ar em [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). 
 - **Lançamentos:** lançar em poucos toques, pesquisar, filtrar e ordenar; apagar com "Desfazer".
 - **Fixos e receitas:** sem fim, com fim e parcelados ("3 de 10"), mudança de valor "só este mês" ou "daqui pra frente", pago, pendente e atrasado.
 - **Orçamento:** teto por categoria, copiar do mês anterior, estado em texto (Ok, Atenção, Passou).
-- **Conta:** e-mail e senha ou Google, primeiro acesso em 3 passos, tema claro e escuro, verificação em duas etapas, exportar CSV, ZIP e JSON, excluir conta.
+- **Conta:** e-mail e senha ou Google, primeiro acesso em 3 passos, tema claro e escuro, português e inglês, verificação em duas etapas, exportar CSV, ZIP e JSON, excluir conta.
 
 ## Arquitetura
 

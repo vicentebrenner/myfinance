@@ -4,10 +4,11 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { monthToMonthInput } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput } from '../../lib/money';
+import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useSaveGoal, type Goal } from './api';
 import { goalSchema } from './schema';
+import { tr } from '../../lib/i18n';
 
 /** Nova caixinha ou edição: nome, alvo e prazo opcional. */
 export function GoalForm({ goal, onDone }: { goal?: Goal | undefined; onDone: () => void }) {
@@ -39,7 +40,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal | undefined; onDone: ()
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
       <Field
-        label="Nome"
+        label={tr('Nome', 'Name')}
         name="name"
         maxLength={40}
         autoComplete="off"
@@ -47,23 +48,23 @@ export function GoalForm({ goal, onDone }: { goal?: Goal | undefined; onDone: ()
         error={errors.name}
       />
       <Field
-        label="Valor-alvo"
+        label={tr('Valor-alvo', 'Target amount')}
         name="target"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="0,00"
+        placeholder={AMOUNT_PLACEHOLDER}
         defaultValue={goal ? centsToInput(goal.target_cents) : ''}
         error={errors.target}
       />
       <Field
-        label="Prazo (opcional)"
+        label={tr('Prazo (opcional)', 'Deadline (optional)')}
         name="deadline"
         type="month"
         defaultValue={goal?.deadline_month ? monthToMonthInput(goal.deadline_month) : ''}
         error={errors.deadline}
       />
       <Button type="submit" busy={save.isPending}>
-        Salvar
+        {tr('Salvar', 'Save')}
       </Button>
     </form>
   );

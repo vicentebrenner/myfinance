@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { addMonths, formatMonth, monthOf, todaySP } from '../../lib/dates';
+import { addMonths, formatMonth, monthInText, monthOf, todaySP } from '../../lib/dates';
 import { useMonthSummary } from '../budget/api';
 import { useClosings } from '../closing/api';
+import { tr } from '../../lib/i18n';
 
 const dismissKey = (month: string) => `myfinance:closing-dismissed:${month.slice(0, 7)}`;
 
@@ -22,13 +23,18 @@ export function CloseSuggestion() {
   const closed = closings?.some((c) => c.month === previous && c.status === 'closed');
   if (dismissed || !hasData || !closings || closed) return null;
 
-  const name = formatMonth(previous).toLowerCase();
+  const name = monthInText(previous);
   return (
     <section
-      aria-label="Fechamento do mês"
+      aria-label={tr('Fechamento do mês', 'Month closing')}
       className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary bg-surface p-4"
     >
-      <p>{`${formatMonth(previous)} acabou. Quer fechar o mês?`}</p>
+      <p>
+        {tr(
+          `${formatMonth(previous)} acabou. Quer fechar o mês?`,
+          `${formatMonth(previous)} is over. Close the month?`,
+        )}
+      </p>
       <div className="flex gap-4">
         <button
           type="button"
@@ -38,10 +44,10 @@ export function CloseSuggestion() {
             setDismissed(true);
           }}
         >
-          Agora não
+          {tr('Agora não', 'Not now')}
         </button>
         <Link to={`/fechamento?mes=${previous.slice(0, 7)}`} className="text-primary underline">
-          Fechar {name}
+          {tr(`Fechar ${name}`, `Close ${name}`)}
         </Link>
       </div>
     </section>

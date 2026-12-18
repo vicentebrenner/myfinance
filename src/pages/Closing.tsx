@@ -18,7 +18,8 @@ import { budgetResultText, categoryResultText } from '../features/closing/closin
 import { amountSchema } from '../features/recurring/schema';
 import { addMonths, formatMonth, monthOf, todaySP } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
-import { centsToInput, formatBRL } from '../lib/money';
+import { AMOUNT_PLACEHOLDER, centsToInput, formatBRL } from '../lib/money';
+import { LOCALE, tr } from '../lib/i18n';
 
 type Row = BudgetRow & { launched: number; informed: number | null; adjusted: boolean };
 
@@ -59,12 +60,17 @@ export function Closing() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-5 px-5 py-8">
       <Link to="/historico" className="self-start text-primary underline">
-        ‹ Histórico
+        {tr('‹ Histórico', '‹ History')}
       </Link>
-      <h1 className="text-2xl font-semibold">Fechamento de {formatMonth(month).toLowerCase()}</h1>
+      <h1 className="text-2xl font-semibold">
+        {tr(`Fechamento de ${formatMonth(month).toLowerCase()}`, `${formatMonth(month)} closing`)}
+      </h1>
       {!available ? (
         <p className="rounded-lg border border-border bg-surface p-5">
-          Este mês ainda não acabou. O fechamento abre no dia 1 do mês seguinte.
+          {tr(
+            'Este mês ainda não acabou. O fechamento abre no dia 1 do mês seguinte.',
+            "This month isn't over yet. Closing opens on the 1st of the next month.",
+          )}
         </p>
       ) : (
         <QueryStatus query={budget.isError ? budget : spending.isError ? spending : closings}>
@@ -92,21 +98,28 @@ function ClosedView({ month, rows, closedAt }: { month: string; rows: Row[]; clo
   const toast = useToast();
   const budgeted = rows.filter((r) => r.budget_cents !== null);
   const over = budgeted.filter((r) => r.spent_cents > r.budget_cents!).length;
-  const date = new Date(closedAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const date = new Date(closedAt).toLocaleDateString(LOCALE, { timeZone: 'America/Sao_Paulo' });
   return (
     <>
       <section
-        aria-label="Resultado"
+        aria-label={tr('Resultado', 'Result')}
         className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-5"
       >
         <p className="text-lg font-semibold">{budgetResultText(budgeted.length, over)}</p>
-        <p className="text-sm text-muted">Mês fechado em {date}.</p>
+        <p className="text-sm text-muted">
+          {tr(`Mês fechado em ${date}.`, `Month closed on ${date}.`)}
+        </p>
       </section>
       {rows.length === 0 ? (
-        <p className="text-muted">Nenhum gasto variável nem orçamento neste mês.</p>
+        <p className="text-muted">
+          {tr(
+            'Nenhum gasto variável nem orçamento neste mês.',
+            'No day-to-day spending or budget this month.',
+          )}
+        </p>
       ) : (
         <ul
-          aria-label="Categorias"
+          aria-label={tr('Categorias', 'Categories')}
           className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
         >
           {rows.map((r) => (
@@ -116,10 +129,16 @@ function ClosedView({ month, rows, closedAt }: { month: string; rows: Row[]; clo
                 <span>{categoryResultText(r.budget_cents, r.spent_cents)}</span>
               </div>
               <p className="text-sm">
-                Lançado {formatBRL(r.launched)} · Ajuste {formatBRL(r.spent_cents - r.launched)} ·
-                Considerado {formatBRL(r.spent_cents)}
+                {tr(
+                  `Lançado ${formatBRL(r.launched)} · Ajuste ${formatBRL(r.spent_cents - r.launched)} · Considerado ${formatBRL(r.spent_cents)}`,
+                  `Recorded ${formatBRL(r.launched)} · Adjustment ${formatBRL(r.spent_cents - r.launched)} · Counted ${formatBRL(r.spent_cents)}`,
+                )}
               </p>
-              {r.adjusted && <p className="text-sm text-muted">Total ajustado no fechamento.</p>}
+              {r.adjusted && (
+                <p className="text-sm text-muted">
+                  {tr('Total ajustado no fechamento.', 'Total adjusted at closing.')}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -129,12 +148,18 @@ function ClosedView({ month, rows, closedAt }: { month: string; rows: Row[]; clo
         busy={reopen.isPending}
         onClick={() =>
           reopen.mutate(month, {
-            onSuccess: () => toast.show('Mês reaberto. Os ajustes foram desligados.'),
+            onSuccess: () =>
+              toast.show(
+                tr(
+                  'Mês reaberto. Os ajustes foram desligados.',
+                  'Month reopened. The adjustments were turned off.',
+                ),
+              ),
             onError: (e) => toast.show(errorMessage(e)),
           })
         }
       >
-        Reabrir mês
+        {tr('Reabrir mês', 'Reopen month')}
       </Button>
     </>
   );
@@ -180,7 +205,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
     sending.current = true;
     try {
       await close.mutateAsync({ month, adjustments });
-      toast.show('Mês fechado.');
+      toast.show(tr('Mês fechado.', 'Month closed.'));
     } catch (e) {
       setFailure(errorMessage(e));
     } finally {
@@ -193,11 +218,22 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="text-muted">
         {reopened
-          ? 'Mês reaberto: os ajustes estão desligados e a sobra segue os lançamentos. Os totais que você informou antes já estão preenchidos.'
-          : 'Para cada categoria, confirme o lançado ou informe o total real (do extrato, por exemplo). Os lançamentos não mudam.'}
+          ? tr(
+              'Mês reaberto: os ajustes estão desligados e a sobra segue os lançamentos. Os totais que você informou antes já estão preenchidos.',
+              'Month reopened: the adjustments are off and the surplus follows your transactions. The totals you entered before are already filled in.',
+            )
+          : tr(
+              'Para cada categoria, confirme o lançado ou informe o total real (do extrato, por exemplo). Os lançamentos não mudam.',
+              "For each category, confirm the recorded total or enter the real one (from your bank statement, for example). Your transactions don't change.",
+            )}
       </p>
       {rows.length === 0 && (
-        <p className="text-muted">Nenhum gasto variável nem orçamento neste mês.</p>
+        <p className="text-muted">
+          {tr(
+            'Nenhum gasto variável nem orçamento neste mês.',
+            'No day-to-day spending or budget this month.',
+          )}
+        </p>
       )}
       {rows.map((r) => {
         const inform = r.category_id in informed;
@@ -208,8 +244,10 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
           >
             <legend className="px-1 font-medium">{r.name}</legend>
             <p className="text-sm">
-              Lançado {formatBRL(r.launched)}
-              {r.budget_cents !== null && ` · Orçamento ${formatBRL(r.budget_cents)}`}
+              {tr(
+                `Lançado ${formatBRL(r.launched)}${r.budget_cents !== null ? ` · Orçamento ${formatBRL(r.budget_cents)}` : ''}`,
+                `Recorded ${formatBRL(r.launched)}${r.budget_cents !== null ? ` · Budget ${formatBRL(r.budget_cents)}` : ''}`,
+              )}
             </p>
             <label className="flex items-center gap-2">
               <input
@@ -218,7 +256,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
                 checked={!inform}
                 onChange={() => choose(r, false)}
               />
-              Confirmar o lançado
+              {tr('Confirmar o lançado', 'Confirm the recorded total')}
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -227,15 +265,15 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
                 checked={inform}
                 onChange={() => choose(r, true)}
               />
-              Informar o total real
+              {tr('Informar o total real', 'Enter the real total')}
             </label>
             {inform && (
               <Field
-                label={`Total real de ${r.name}`}
+                label={tr(`Total real de ${r.name}`, `Real total for ${r.name}`)}
                 name={`total-${r.category_id}`}
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="0,00"
+                placeholder={AMOUNT_PLACEHOLDER}
                 value={informed[r.category_id]}
                 onChange={(e) =>
                   setInformed((current) => ({ ...current, [r.category_id]: e.target.value }))
@@ -247,7 +285,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
         );
       })}
       <Button type="submit" busy={close.isPending}>
-        Fechar mês
+        {tr('Fechar mês', 'Close month')}
       </Button>
     </form>
   );

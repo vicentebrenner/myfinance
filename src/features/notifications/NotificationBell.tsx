@@ -1,12 +1,17 @@
 import { NavLink } from 'react-router';
 import { useNotifications } from './api';
+import { tr } from '../../lib/i18n';
 
 export function NotificationBell() {
   const count = useNotifications().data?.length ?? 0;
   return (
     <NavLink
       to="/notificacoes"
-      aria-label={count > 0 ? `Notificações, ${count}` : 'Notificações'}
+      aria-label={
+        count > 0
+          ? tr(`Notificações, ${count}`, `Notifications, ${count}`)
+          : tr('Notificações', 'Notifications')
+      }
       className={({ isActive }) =>
         `relative flex size-11 items-center justify-center rounded-md ${isActive ? 'bg-track text-text' : 'text-muted'}`
       }

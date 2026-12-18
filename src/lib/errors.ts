@@ -1,35 +1,79 @@
 import { authErrorMessage } from '../features/auth/authErrors';
+import { tr } from './i18n';
 
 // Sem rede, o PostgREST não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
 const FETCH_FAILED = /^(TypeError|FetchError|AbortError): /;
 
-const GONE = 'Este item foi apagado em outro lugar. Feche e atualize a lista.';
+const GONE = tr(
+  'Este item foi apagado em outro lugar. Feche e atualize a lista.',
+  'This item was deleted somewhere else. Close and refresh the list.',
+);
 
 const BY_CODE: Record<string, string> = {
-  '23505': 'Já existe uma categoria com esse nome.',
+  '23505': tr(
+    'Já existe uma categoria com esse nome.',
+    'There is already a category with this name.',
+  ),
   P0002: GONE,
 };
 
 const DEMO_LIMIT: Record<string, string> = {
-  transactions: 'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
-  recurring: 'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
-  categories: 'Na demonstração dá para ter até 30 categorias. Crie sua conta para continuar.',
-  budgets: 'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
-  payments: 'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',
-  amounts:
+  transactions: tr(
+    'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
+    'The demo allows up to 300 transactions. Create your account to continue.',
+  ),
+  recurring: tr(
+    'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+    'The demo allows up to 30 fixed expenses and income items. Create your account to continue.',
+  ),
+  categories: tr(
+    'Na demonstração dá para ter até 30 categorias. Crie sua conta para continuar.',
+    'The demo allows up to 30 categories. Create your account to continue.',
+  ),
+  budgets: tr(
+    'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
+    'The demo allows up to 200 budget limits. Create your account to continue.',
+  ),
+  payments: tr(
+    'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',
+    'The demo allows up to 500 marked payments. Create your account to continue.',
+  ),
+  amounts: tr(
     'Na demonstração dá para fazer até 500 mudanças de valor. Crie sua conta para continuar.',
-  goals: 'Na demonstração dá para ter até 10 caixinhas. Crie sua conta para continuar.',
-  movements:
+    'The demo allows up to 500 amount changes. Create your account to continue.',
+  ),
+  goals: tr(
+    'Na demonstração dá para ter até 10 caixinhas. Crie sua conta para continuar.',
+    'The demo allows up to 10 goals. Create your account to continue.',
+  ),
+  movements: tr(
     'Na demonstração dá para fazer até 100 movimentações nas caixinhas. Crie sua conta para continuar.',
+    'The demo allows up to 100 goal movements. Create your account to continue.',
+  ),
 };
 
 const BY_MESSAGE: Record<string, string> = {
-  category_archived: 'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
-  goal_insufficient: 'A caixinha não tem esse saldo. Resgate até o valor guardado.',
-  goal_negative: 'Apagar este depósito deixaria a caixinha com saldo negativo.',
-  goal_archived: 'Esta caixinha está encerrada.',
-  mfa_required: 'Entre de novo e digite o código do app autenticador.',
-  closing_not_available: 'Só dá para fechar um mês depois que ele acabou.',
+  category_archived: tr(
+    'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
+    'This category is archived. Restore it in More › Categories to use it.',
+  ),
+  goal_insufficient: tr(
+    'A caixinha não tem esse saldo. Resgate até o valor guardado.',
+    "The goal doesn't have that balance. Withdraw up to the amount saved.",
+  ),
+  goal_negative: tr(
+    'Apagar este depósito deixaria a caixinha com saldo negativo.',
+    'Deleting this deposit would leave the goal with a negative balance.',
+  ),
+  goal_archived: tr('Esta caixinha está encerrada.', 'This goal is closed.'),
+  mfa_required: tr(
+    'Entre de novo e digite o código do app autenticador.',
+    'Sign in again and type the code from your authenticator app.',
+  ),
+  closing_not_available: tr(
+    'Só dá para fechar um mês depois que ele acabou.',
+    'A month can only be closed after it ends.',
+  ),
 };
 
 /** O update não achou a linha: ela foi apagada em outra aba ou outro aparelho. */
@@ -39,7 +83,7 @@ export class NotFoundError extends Error {
   }
 }
 
-/** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem em pt-BR. */
+/** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem no idioma atual. */
 export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
     const { code, message, details } = error as {
@@ -53,7 +97,7 @@ export function errorMessage(error: unknown): string {
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))
-      return 'Sem conexão. Tente de novo.';
+      return tr('Sem conexão. Tente de novo.', 'No connection. Try again.');
     if (typeof code === 'string' && code in BY_CODE) return BY_CODE[code]!;
   }
   return authErrorMessage(error);

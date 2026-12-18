@@ -9,6 +9,7 @@ import { appUrl, loadSupabase } from '../../features/auth/client';
 import { parseForm, type FieldErrors } from '../../features/auth/form';
 import { emailSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
+import { tr } from '../../lib/i18n';
 
 export function ForgotPassword() {
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -24,7 +25,12 @@ export function ForgotPassword() {
     setFormError(undefined);
     if (!parsed.data) return;
     if (captcha.token === null) {
-      setFormError('Aguarde a verificação de segurança terminar.');
+      setFormError(
+        tr(
+          'Aguarde a verificação de segurança terminar.',
+          'Wait for the security check to finish.',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -45,17 +51,20 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthCard title="Recuperar senha">
+    <AuthCard title={tr('Recuperar senha', 'Recover password')}>
       {sent ? (
         <Alert tone="success">
-          Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha.
+          {tr(
+            'Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha.',
+            'If there is an account with this email, we sent a link to create a new password.',
+          )}
         </Alert>
       ) : (
         <>
           {formError && <Alert tone="error">{formError}</Alert>}
           <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
             <Field
-              label="E-mail"
+              label={tr('E-mail', 'Email')}
               name="email"
               type="email"
               autoComplete="email"
@@ -63,13 +72,13 @@ export function ForgotPassword() {
             />
             {captcha.widget}
             <Button type="submit" busy={busy}>
-              Enviar link
+              {tr('Enviar link', 'Send link')}
             </Button>
           </form>
         </>
       )}
       <Link to="/entrar" className="text-sm text-primary">
-        Voltar para Entrar
+        {tr('Voltar para Entrar', 'Back to Sign in')}
       </Link>
     </AuthCard>
   );

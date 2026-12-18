@@ -6,6 +6,7 @@ import { authErrorMessage } from '../features/auth/authErrors';
 import { loadSupabase } from '../features/auth/client';
 import { useCaptcha } from '../features/auth/useCaptcha';
 import { errorMessage } from '../lib/errors';
+import { lang, tr } from '../lib/i18n';
 
 /** "Testar sem conta": login anônimo (com Turnstile em produção) e dados fictícios. */
 export function Demo() {
@@ -32,7 +33,7 @@ export function Demo() {
       const supabase = await loadSupabase();
       if (!anonymous) {
         const { error } = await supabase.auth.signInAnonymously({
-          options: { captchaToken: captcha.token ?? undefined },
+          options: { captchaToken: captcha.token ?? undefined, data: { lang } },
         });
         if (error) {
           captcha.reset();
@@ -61,19 +62,21 @@ export function Demo() {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-12">
-      <h1 className="text-2xl font-semibold">Preparando a demonstração</h1>
+      <h1 className="text-2xl font-semibold">
+        {tr('Preparando a demonstração', 'Preparing the demo')}
+      </h1>
       {error ? (
         <Alert tone="error">
           {error}{' '}
           <button type="button" className="underline" onClick={retry}>
-            Tentar de novo
+            {tr('Tentar de novo', 'Try again')}
           </button>
         </Alert>
       ) : (
         <p role="status" className="text-muted">
           {!anonymous && captcha.token === null
-            ? 'Confirme que você é humano para começar.'
-            : 'Criando dados fictícios...'}
+            ? tr('Confirme que você é humano para começar.', 'Confirm you are human to start.')
+            : tr('Criando dados fictícios...', 'Creating sample data...')}
         </p>
       )}
       {!anonymous && captcha.widget}

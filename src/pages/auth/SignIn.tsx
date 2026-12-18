@@ -10,6 +10,7 @@ import { appUrl, loadSupabase, rememberAfterLogin } from '../../features/auth/cl
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { signInSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
+import { tr } from '../../lib/i18n';
 
 export function SignIn() {
   const navigate = useNavigate();
@@ -32,7 +33,12 @@ export function SignIn() {
     setUnconfirmedEmail(undefined);
     if (!parsed.data) return;
     if (captcha.token === null) {
-      setFormError('Aguarde a verificação de segurança terminar.');
+      setFormError(
+        tr(
+          'Aguarde a verificação de segurança terminar.',
+          'Wait for the security check to finish.',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -59,7 +65,12 @@ export function SignIn() {
   async function resend() {
     if (!unconfirmedEmail) return;
     if (captcha.token === null) {
-      setFormError('Aguarde a verificação de segurança terminar.');
+      setFormError(
+        tr(
+          'Aguarde a verificação de segurança terminar.',
+          'Wait for the security check to finish.',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -75,7 +86,12 @@ export function SignIn() {
       });
       if (error) throw error;
       setFormError(undefined);
-      setNotice(`Enviamos um novo link para ${unconfirmedEmail}.`);
+      setNotice(
+        tr(
+          `Enviamos um novo link para ${unconfirmedEmail}.`,
+          `We sent a new link to ${unconfirmedEmail}.`,
+        ),
+      );
     } catch (error) {
       setFormError(authErrorMessage(error));
     } finally {
@@ -101,18 +117,24 @@ export function SignIn() {
   }
 
   return (
-    <AuthCard title="Entrar">
+    <AuthCard title={tr('Entrar', 'Sign in')}>
       {formError && <Alert tone="error">{formError}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
       {unconfirmedEmail && (
         <Button variant="secondary" busy={busy} onClick={resend}>
-          Reenviar e-mail
+          {tr('Reenviar e-mail', 'Resend email')}
         </Button>
       )}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-        <Field label="E-mail" name="email" type="email" autoComplete="email" error={errors.email} />
         <Field
-          label="Senha"
+          label={tr('E-mail', 'Email')}
+          name="email"
+          type="email"
+          autoComplete="email"
+          error={errors.email}
+        />
+        <Field
+          label={tr('Senha', 'Password')}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -120,11 +142,11 @@ export function SignIn() {
         />
         {captcha.widget}
         <Button type="submit" busy={busy}>
-          Entrar
+          {tr('Entrar', 'Sign in')}
         </Button>
       </form>
       <Link to="/recuperar-senha" className="text-sm text-primary">
-        Esqueci minha senha
+        {tr('Esqueci minha senha', 'I forgot my password')}
       </Link>
       {googleClientId ? (
         <GoogleButton
@@ -138,13 +160,13 @@ export function SignIn() {
         />
       ) : (
         <Button variant="secondary" busy={busy} onClick={google}>
-          Entrar com Google
+          {tr('Entrar com Google', 'Sign in with Google')}
         </Button>
       )}
       <p className="text-sm text-muted">
-        Não tem conta?{' '}
+        {tr('Não tem conta? ', "Don't have an account? ")}
         <Link to="/criar-conta" className="font-medium text-primary">
-          Criar conta
+          {tr('Criar conta', 'Sign up')}
         </Link>
       </p>
     </AuthCard>
