@@ -11,7 +11,7 @@ const profileUpdate = vi.fn();
 const from = vi.fn(() => ({
   select: () => ({
     single: async () => ({
-      data: { display_name: 'Ana', theme: 'system', onboarding_done: true },
+      data: { display_name: 'Ana', theme: 'light', onboarding_done: true },
       error: null,
     }),
   }),

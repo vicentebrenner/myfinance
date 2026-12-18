@@ -3,7 +3,6 @@ import { applyTheme, readThemePref, type ThemePref } from './theme';
 import { tr } from '../lib/i18n';
 
 const OPTIONS: { value: ThemePref; label: string }[] = [
-  { value: 'system', label: tr('Sistema', 'System') },
   { value: 'light', label: tr('Claro', 'Light') },
   { value: 'dark', label: tr('Escuro', 'Dark') },
 ];

@@ -17,7 +17,7 @@ test('the theme follows the account to another browser', async ({ page, browser 
   await page.getByRole('button', { name: 'Escuro' }).click();
   await expect(page.getByText('Tema salvo.')).toBeVisible();
 
-  const other = await browser.newContext({ colorScheme: 'light' });
+  const other = await browser.newContext();
   const page2 = await other.newPage();
   await signIn(page2, email);
   await expect(page2.getByRole('heading', { name: /^Olá/ })).toBeVisible();

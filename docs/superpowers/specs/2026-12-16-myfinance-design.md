@@ -379,7 +379,7 @@ Passo a passo curto e pulável, em 3 telas: renda mensal, principais fixos (com 
 
 ### 7.15 Configurações
 
-Perfil (nome; o e-mail é só para ver), tema (sistema, claro ou escuro), categorias, sair de todos os dispositivos, exportar, excluir conta, Privacidade e Termos. Dois fatores entra na Fase 2.
+Perfil (nome; o e-mail é só para ver), tema (claro, o padrão, ou escuro), idioma, categorias, sair de todos os dispositivos, exportar, excluir conta, Privacidade e Termos. Dois fatores entra na Fase 2.
 
 ## 8. Integridade financeira [Decidido]
 

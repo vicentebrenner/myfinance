@@ -10,11 +10,12 @@ test('deep link renders in-app NotFound', async ({ page }) => {
   await expect(page.getByText('Página não encontrada')).toBeVisible();
 });
 
-test('dark system theme applies before app renders', async ({ browser }) => {
+test('the theme is light even when the system is dark', async ({ browser }) => {
   const ctx = await browser.newContext({ colorScheme: 'dark' });
   const page = await ctx.newPage();
   await page.goto('http://localhost:4173/myfinance/');
-  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.getByRole('button', { name: 'Claro' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
   await ctx.close();
 });
 

@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -46,6 +46,10 @@ select ok(not has_table_privilege('authenticated', 'public.profiles', 'TRUNCATE'
   'authenticated cannot truncate');
 
 reset role;
+select is((select column_default from information_schema.columns
+  where table_schema = 'public' and table_name = 'profiles' and column_name = 'theme'), '''light''::text', 'light by default');
+select throws_ok($$ update public.profiles set theme = 'system' $$, '23514', null, 'only light and dark');
+
 set local role anon;
 select throws_ok('select * from public.profiles', '42501', null, 'anon has no access');
 

@@ -26,8 +26,12 @@ async function axe(page: Page) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`every app page passes axe in the ${scheme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
     await startDemo(page);
+    if (scheme === 'dark') {
+      await page.goto('./mais');
+      await page.getByRole('button', { name: 'Escuro' }).click();
+      await expect(page.getByText('Tema salvo.')).toBeVisible();
+    }
     for (const path of PAGES) {
       await page.goto(`./${path}`);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

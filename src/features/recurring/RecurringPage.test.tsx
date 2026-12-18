@@ -34,7 +34,7 @@ function chain(table: string) {
   const builder: Record<string, unknown> = {};
   for (const name of ['select', 'order', 'eq', 'limit']) builder[name] = () => builder;
   builder.single = async () => ({
-    data: { display_name: 'Ana', theme: 'system', onboarding_done: true },
+    data: { display_name: 'Ana', theme: 'light', onboarding_done: true },
     error: null,
   });
   builder.delete = () => ({ eq: remove });

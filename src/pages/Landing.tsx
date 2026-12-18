@@ -31,6 +31,12 @@ const FEATURES = [
   },
 ];
 
+/** Um print por tema; o navegador só baixa o que aparece. */
+const SHOTS = [
+  { src: lang === 'en' ? homeLightEn : homeLight, className: 'dark:hidden' },
+  { src: lang === 'en' ? homeDarkEn : homeDark, className: 'hidden dark:block' },
+];
+
 export function Landing() {
   const { session, loading } = useSession();
   if (!loading && session) return <Navigate to="/inicio" replace />;
@@ -73,13 +79,10 @@ export function Landing() {
           </section>
         ))}
       </div>
-      <picture>
-        <source
-          srcSet={lang === 'en' ? homeDarkEn : homeDark}
-          media="(prefers-color-scheme: dark)"
-        />
+      {SHOTS.map((shot) => (
         <img
-          src={lang === 'en' ? homeLightEn : homeLight}
+          key={shot.src}
+          src={shot.src}
           alt={tr(
             'Início do MyFinance no celular com dados fictícios: sobra prevista, orçamento do mês e vencimentos',
             'MyFinance home screen on a phone with sample data: projected surplus, monthly budget and due dates',
@@ -87,9 +90,9 @@ export function Landing() {
           width={375}
           height={812}
           loading="lazy"
-          className="mx-auto mt-12 w-64 rounded-lg border border-border"
+          className={`mx-auto mt-12 w-64 rounded-lg border border-border ${shot.className}`}
         />
-      </picture>
+      ))}
       <p className="mt-10 text-sm text-muted">
         {tr(
           'Sem anúncios e sem rastreadores. Seus dados ficam na sua conta e você pode excluir tudo quando quiser.',

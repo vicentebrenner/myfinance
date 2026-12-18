@@ -23,13 +23,17 @@ for (const [locale, device, viewport] of RUNS) {
     const context = await browser.newContext({
       viewport: { width, height },
       ...options,
-      colorScheme: scheme,
       locale,
     });
     const page = await context.newPage();
     await page.goto(BASE);
     await page.getByRole('link', { name: /Testar sem conta|Try without/ }).click();
     await page.waitForURL(/\/inicio$/, { timeout: 20_000 });
+    if (scheme === 'dark') {
+      await page.goto(new URL('mais', BASE).href);
+      await page.getByRole('button', { name: /Escuro|Dark/ }).click();
+      await page.getByText(/Tema salvo|Theme saved/).waitFor();
+    }
     for (const [name, path] of Object.entries(PAGES)) {
       await page.goto(new URL(path, BASE).href);
       await page.waitForLoadState('networkidle');

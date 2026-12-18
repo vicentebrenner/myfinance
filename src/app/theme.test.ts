@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyTheme, resolveTheme, type ThemePref } from './theme';
+import { applyTheme, readThemePref } from './theme';
 
 describe('theme', () => {
   beforeEach(() => {
@@ -7,14 +7,13 @@ describe('theme', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it.each([
-    ['system', true, 'dark'],
-    ['system', false, 'light'],
-    ['light', true, 'light'],
-    ['dark', false, 'dark'],
-  ])('resolveTheme(%s, %s) = %s', (pref, sys, out) =>
-    expect(resolveTheme(pref as ThemePref, sys as boolean)).toBe(out),
-  );
+  it('is light unless the person chose dark', () => {
+    expect(readThemePref()).toBe('light');
+    localStorage.setItem('myfinance.theme', 'system');
+    expect(readThemePref()).toBe('light');
+    localStorage.setItem('myfinance.theme', 'dark');
+    expect(readThemePref()).toBe('dark');
+  });
 
   it('applyTheme persists and toggles the html class', () => {
     applyTheme('dark');

@@ -14,7 +14,7 @@ vi.mock('../features/auth/client', () => ({
       const result =
         table === 'profiles'
           ? {
-              data: { display_name: 'Ana', theme: 'system', onboarding_done: onboardingDone },
+              data: { display_name: 'Ana', theme: 'light', onboarding_done: onboardingDone },
               error: null,
             }
           : categoriesError
