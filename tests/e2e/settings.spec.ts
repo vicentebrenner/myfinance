@@ -114,8 +114,9 @@ test('the email only changes after both links', async ({ page }) => {
 test('the currency changes the symbol and stays', async ({ page }) => {
   await signUpConfirmed(page);
   await page.goto('./configuracoes');
+  const reloaded = page.waitForEvent('load');
   await page.getByLabel('Moeda').selectOption('EUR');
-  await page.waitForLoadState('load');
+  await reloaded;
   await page.goto('./inicio');
   await expect(page.getByText(/€/).first()).toBeVisible();
 });
