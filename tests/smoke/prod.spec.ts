@@ -22,6 +22,14 @@ test('security and cache headers are present', async ({ request, page }) => {
   expect(js.headers()['cache-control']).toContain('immutable');
 });
 
+test('link preview image and sitemap are live', async ({ request, page }) => {
+  await page.goto(PROD_URL);
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect((await request.get(image!)).headers()['content-type']).toBe('image/jpeg');
+  const sitemap = await request.get(`${PROD_URL}sitemap.xml`);
+  expect(sitemap.headers()['content-type']).toContain('xml');
+});
+
 test('/myfinance without slash redirects to the app', async ({ page }) => {
   await page.goto(PROD_URL.replace(/\/$/, ''));
   await expect(page).toHaveURL(PROD_URL);

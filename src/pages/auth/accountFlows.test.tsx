@@ -44,6 +44,26 @@ describe('account flows', () => {
     );
   });
 
+  it('gives search engines a canonical address and hides the error page', async () => {
+    const { unmount } = renderAt('/termos?x=1');
+    await waitFor(() =>
+      expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        'https://vicentebrenner.com/myfinance/termos',
+      ),
+    );
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+    unmount();
+    renderAt('/nao-existe');
+    await waitFor(() =>
+      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex',
+      ),
+    );
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+
   it('opens the forgot password dialog for the old address', async () => {
     renderAt('/recuperar-senha');
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -70,6 +90,32 @@ describe('account flows', () => {
   it('shows the expired message for #error=otp_expired on the callback', async () => {
     renderAt('/auth/callback#error=access_denied&error_code=otp_expired');
     expect(await screen.findByText('Este link expirou ou já foi usado.')).toBeInTheDocument();
+  });
+
+  it('says the e-mail is confirmed when the link opens in another browser', async () => {
+    auth.exchangeCodeForSession.mockResolvedValue({
+      error: { code: 'pkce_code_verifier_not_found' },
+    });
+    renderAt('/auth/callback?code=abc');
+    expect(await screen.findByRole('heading', { name: 'E-mail confirmado' })).toBeInTheDocument();
+    expect(screen.queryByText('Este link expirou ou já foi usado.')).not.toBeInTheDocument();
+  });
+
+  it('asks for the second link after the first one of an e-mail change', async () => {
+    renderAt('/auth/callback?message=Confirmation+link+accepted');
+    expect(await screen.findByRole('heading', { name: 'Falta um link' })).toBeInTheDocument();
+  });
+
+  it('asks for a new reset link when it opens in another browser', async () => {
+    auth.exchangeCodeForSession.mockResolvedValue({
+      error: { code: 'pkce_code_verifier_not_found' },
+    });
+    renderAt('/redefinir-senha?code=abc');
+    expect(await screen.findByText(/no mesmo navegador/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pedir outro link' })).toHaveAttribute(
+      'href',
+      '/myfinance/entrar?recuperar',
+    );
   });
 
   it('says the Google sign-in was cancelled instead of "link expired"', async () => {
