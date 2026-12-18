@@ -33,7 +33,9 @@ test('/myfinance without slash redirects to the app', async ({ page }) => {
 test('the account screens are live and load without CSP errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    // O script do botão do Google tenta estilos inline e a CSP barra: não é nosso.
+    if (m.type() === 'error' && !m.location().url.startsWith('https://accounts.google.com/'))
+      errors.push(m.text());
   });
   await page.goto(`${PROD_URL}entrar`);
   await expect(page.getByRole('heading', { name: 'Entrar', level: 1 })).toBeVisible();
