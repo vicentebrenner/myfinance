@@ -25,7 +25,8 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
       # Sem npm ci: nenhum script de instalação de dependência roda perto dos segredos de produção.
-      - uses: supabase/setup-cli@v1
+      # Fixada no commit: roda no mesmo job dos segredos de produção.
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 3.6.0
       - name: Link production project
