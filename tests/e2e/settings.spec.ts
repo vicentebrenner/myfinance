@@ -12,6 +12,22 @@ test('changing the name shows on the home', async ({ page }) => {
   await expect(greeting(page, 'Beatriz')).toBeVisible();
 });
 
+test('a section link hides the whole page title behind the top bar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the section links only show on desktop');
+  await signUpConfirmed(page);
+  await page.goto('./configuracoes');
+  const sections = page.getByRole('navigation', { name: 'Seções' });
+  await sections.getByRole('link', { name: 'Perfil e segurança' }).click();
+  const bar = (await page.getByRole('banner').first().boundingBox())!;
+  const title = page.getByRole('heading', { name: 'Configurações', level: 1 });
+  await expect
+    .poll(async () => {
+      const box = (await title.boundingBox())!;
+      return box.y + box.height;
+    })
+    .toBeLessThanOrEqual(bar.y + bar.height);
+});
+
 test('the theme follows the account to another browser', async ({ page, browser }) => {
   const email = await signUpConfirmed(page);
   await page.goto('./configuracoes');

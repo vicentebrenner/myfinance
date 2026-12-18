@@ -49,7 +49,7 @@ const CURRENCY_NAMES: Record<Currency, string> = {
 function Group({ id, children }: { id: string; children: ReactNode }) {
   const { title } = GROUPS.find((g) => g.id === id)!;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20">
       <h2 id={`${id}-title`} className="mb-2 px-1 text-lg font-semibold">
         {title}
       </h2>
@@ -108,7 +108,7 @@ export function Settings() {
       <div className="grid items-start gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav
           aria-label={tr('Seções', 'Sections')}
-          className="sticky top-24 hidden flex-col gap-1 lg:flex"
+          className="sticky top-20 hidden flex-col gap-1 lg:flex"
         >
           {GROUPS.map((g) => (
             <a
