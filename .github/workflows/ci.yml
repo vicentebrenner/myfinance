@@ -50,7 +50,7 @@ jobs:
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npx supabase start -x "$SB_EXCLUDE_DB"
       - run: npx supabase test db
-      - run: npx supabase db lint --fail-on error
+      - run: npx supabase db lint --schema public,private,ops --fail-on error
 
   api:
     runs-on: ubuntu-latest

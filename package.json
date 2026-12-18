@@ -15,7 +15,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint",
+    "db:lint": "supabase db lint --schema public,private,ops",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:api": "vitest run -c vitest.api.config.ts",
     "test:e2e": "playwright test",
