@@ -15,6 +15,13 @@ describe('rewriteToOrigin', () => {
     );
   });
 
+  it('redirects http to https', () => {
+    expect(rewriteToOrigin(new URL('http://vicentebrenner.com/myfinance/entrar'), ORIGIN)).toBe(
+      'redirect-https',
+    );
+    expect(rewriteToOrigin(new URL('http://vicentebrenner.com/outro'), ORIGIN)).toBeNull();
+  });
+
   it('returns null for paths that only start with the same letters', () => {
     expect(rewriteToOrigin(new URL('https://vicentebrenner.com/myfinancex'), ORIGIN)).toBeNull();
   });

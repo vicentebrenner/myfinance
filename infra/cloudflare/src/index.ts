@@ -12,6 +12,10 @@ export default {
     const url = new URL(request.url);
     const target = rewriteToOrigin(url, env.ORIGIN);
 
+    if (target === 'redirect-https') {
+      url.protocol = 'https:';
+      return Response.redirect(url.href, 301);
+    }
     if (target === 'redirect-slash') {
       return Response.redirect(`${url.origin}/myfinance/${url.search}`, 301);
     }

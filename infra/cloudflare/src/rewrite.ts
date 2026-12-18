@@ -1,9 +1,13 @@
 const BASE = '/myfinance';
 
 /** Endereço no Render para um pedido de /myfinance; `null` quando não é do app (ex.: /myfinancex). */
-export function rewriteToOrigin(url: URL, origin: string): URL | 'redirect-slash' | null {
+export function rewriteToOrigin(
+  url: URL,
+  origin: string,
+): URL | 'redirect-https' | 'redirect-slash' | null {
+  if (url.pathname !== BASE && !url.pathname.startsWith(`${BASE}/`)) return null;
+  if (url.protocol === 'http:') return 'redirect-https';
   if (url.pathname === BASE) return 'redirect-slash';
-  if (!url.pathname.startsWith(`${BASE}/`)) return null;
   return new URL(url.pathname + url.search, origin);
 }
 
