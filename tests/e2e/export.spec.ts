@@ -143,3 +143,42 @@ test('says what is missing when the file has no transactions', async ({ page }) 
   const dialog = await importCsv(page, 'Nome;Nota\nAna;10\n');
   await expect(dialog.getByText(/Não achamos lançamentos nesse arquivo/)).toBeVisible();
 });
+
+test('restores a backup without changing or repeating what is there', async ({ page }) => {
+  await signUpConfirmed(page);
+  const dialog = await importCsv(
+    page,
+    'Data;Descrição;Categoria;Valor\n05/12/2026;feira;Mercado;-45,90\n06/12/2026;salário;;5.000,00\n',
+  );
+  await dialog.getByRole('button', { name: 'Importar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
+  const json = await exportAs(page, /Backup/);
+
+  // Apaga tudo (desfaz a importação) e traz de volta.
+  await page.goto('./configuracoes');
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByText('Importação desfeita.')).toBeVisible();
+  await page.goto('./lancamentos');
+  for (const result of ['Backup restaurado', 'Sua conta já tinha tudo']) {
+    await page.getByRole('button', { name: 'Importar' }).click();
+    const restore = page.getByRole('dialog', { name: 'Importar planilha' });
+    await restore.getByLabel('Arquivo da planilha').setInputFiles({
+      name: json.name,
+      mimeType: 'application/json',
+      buffer: await readFile(json.path),
+    });
+    await expect(restore.getByText(/^Backup de/)).toBeVisible();
+    await restore.getByRole('button', { name: 'Restaurar' }).click();
+    await expect(restore.getByText(result)).toBeVisible();
+    await restore.getByRole('button', { name: 'Pronto' }).click();
+    await expect(page.getByText('feira')).toHaveCount(1);
+  }
+  await expect(page.getByText('R$ 45,90').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Importar' }).click();
+  const other = page.getByRole('dialog', { name: 'Importar planilha' });
+  await other
+    .getByLabel('Arquivo da planilha')
+    .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(other.getByText('Esse arquivo não é um backup do MyFinance.')).toBeVisible();
+});

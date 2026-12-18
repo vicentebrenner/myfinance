@@ -31,8 +31,8 @@ const FORMATS: Format[] = [
     icon: 'archive',
     title: 'Backup (JSON)',
     text: tr(
-      'Tudo num arquivo só, para guardar ou levar a outro sistema.',
-      'Everything in a single file, to keep or to take to another system.',
+      'Tudo num arquivo só, para guardar e restaurar depois em Importar.',
+      'Everything in a single file, to keep and restore later in Import.',
     ),
     run: exportAllJson,
   },

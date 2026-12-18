@@ -3,6 +3,8 @@ import { useSession } from '../../app/session';
 import { decodeText, parseCsv } from '../../lib/csv';
 import { loadSupabase } from '../auth/client';
 import { fetchAll } from '../export/exportData';
+import type { Json } from '../../types/database';
+import type { Restored } from './backup';
 import type { FixedRow, Sheet } from './detect';
 import { plain, type ImportRow } from './mapping';
 
@@ -168,6 +170,18 @@ export function useImportFixed() {
 
 export function useUndoFixed() {
   return useImportMutation(undoFixed);
+}
+
+/** Traz do backup o que falta na conta. O banco faz tudo de uma vez: se algo falhar, nada entra. */
+export function useRestoreBackup() {
+  return useImportMutation(async (data: Json) => {
+    const supabase = await loadSupabase();
+    const { data: restored, error } = await supabase.rpc('restore_backup', { p_data: data });
+    // Classes 22 e 23 do Postgres: dado inválido ou que quebra uma regra da tabela.
+    if (error && /^2[23]/.test(error.code)) throw new Error('invalid_backup');
+    if (error) throw error;
+    return restored as unknown as Restored;
+  });
 }
 
 export function useUndoImport() {

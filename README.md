@@ -21,7 +21,7 @@ No ar em [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). 
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
 - **Orçamento e caixinhas:** limite por categoria e metas para guardar dinheiro.
 - **Fechamento e previsão:** fechar o mês, ver o histórico e os próximos meses.
-- **Conta:** login com e-mail ou Google, verificação em duas etapas, tema claro e escuro, português e inglês, quatro moedas, importação de planilha (CSV ou Excel) e exportação dos dados.
+- **Conta:** login com e-mail ou Google, verificação em duas etapas, tema claro e escuro, português e inglês, quatro moedas, importação de planilha (CSV ou Excel), exportação dos dados e restauração de backup.
 
 ## Arquitetura
 

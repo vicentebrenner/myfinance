@@ -21,7 +21,7 @@ Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). T
 - **Fixed costs and income:** recurring bills and installments, with one tap to mark as paid.
 - **Budget and savings goals:** a cap per category and goals to save towards.
 - **Closing and forecast:** close the month, see the history and the months ahead.
-- **Account:** e-mail or Google sign-in, two-step verification, light and dark themes, Portuguese and English, four currencies, spreadsheet import (CSV or Excel) and data export.
+- **Account:** e-mail or Google sign-in, two-step verification, light and dark themes, Portuguese and English, four currencies, spreadsheet import (CSV or Excel), data export and backup restore.
 
 ## Architecture
 

@@ -12,6 +12,7 @@ import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Cell } from '../../lib/xlsx';
 import { fetchExisting, readFile, useImport, useUndoImport } from './api';
+import { parseBackup, type Backup } from './backup';
 import { detect, type Fixed, type Transactions } from './detect';
 import { FixedDone, FixedReview } from './FixedImport';
 import { ALREADY, countOf, joined, type OnFailure } from './helpers';
@@ -25,9 +26,11 @@ import {
   type Positive,
 } from './mapping';
 import { Finished, Preview } from './parts';
+import { RestoreDone, RestoreReview } from './RestoreBackup';
 import { useFallback } from './useFallback';
 
 const MAX_BYTES = 5_000_000;
+const MAX_BACKUP_BYTES = 30_000_000;
 const MAX_ROWS = 10_000;
 
 const LABELS: Record<ImportField, string> = {
@@ -49,6 +52,7 @@ const cellText = (cell: Cell | undefined) =>
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<Loaded>();
   const [fixed, setFixed] = useState<Fixed>();
+  const [backup, setBackup] = useState<Backup>();
   const [adjusting, setAdjusting] = useState(false);
   const [failure, setFailure] = useState<string>();
   const [done, setDone] = useState<ReactNode>();
@@ -58,19 +62,26 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     if (adjusting) return setAdjusting(false);
     setFile(undefined);
     setFixed(undefined);
+    setBackup(undefined);
   }
 
   return (
     <Dialog
       wide
       title={tr('Importar planilha', 'Import a spreadsheet')}
-      onBack={(file || fixed) && !done ? back : undefined}
+      onBack={(file || fixed || backup) && !done ? back : undefined}
       onClose={onClose}
     >
       <div className="flex flex-col gap-4">
         {failure && <Alert tone="error">{failure}</Alert>}
         {done ??
-          (fixed ? (
+          (backup ? (
+            <RestoreReview
+              backup={backup}
+              onFailure={setFailure}
+              onDone={(restored) => setDone(<RestoreDone restored={restored} onClose={onClose} />)}
+            />
+          ) : fixed ? (
             <FixedReview
               fixed={fixed}
               onFailure={setFailure}
@@ -83,6 +94,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           ) : !file ? (
             <Upload
               onFailure={setFailure}
+              onBackup={setBackup}
               onLoaded={(found) => (found.type === 'fixed' ? setFixed(found) : setFile(found))}
             />
           ) : adjusting ? (
@@ -113,9 +125,11 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
 function Upload({
   onFailure,
+  onBackup,
   onLoaded,
 }: {
   onFailure: OnFailure;
+  onBackup: (backup: Backup) => void;
   onLoaded: (found: Transactions | Fixed) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -123,10 +137,21 @@ function Upload({
   async function open(file: File | undefined) {
     if (!file) return;
     onFailure(undefined);
-    if (file.size > MAX_BYTES)
-      return onFailure(tr('O arquivo passa de 5 MB.', 'The file is larger than 5 MB.'));
+    const json = /\.json$/i.test(file.name);
+    const max = json ? MAX_BACKUP_BYTES : MAX_BYTES;
+    if (file.size > max)
+      return onFailure(
+        tr(`O arquivo passa de ${max / 1e6} MB.`, `The file is larger than ${max / 1e6} MB.`),
+      );
     setBusy(true);
     try {
+      if (json) {
+        const backup = parseBackup(await file.text());
+        if (backup) return onBackup(backup);
+        return onFailure(
+          tr('Esse arquivo não é um backup do MyFinance.', 'This file is not a MyFinance backup.'),
+        );
+      }
       const sheets = await readFile(file);
       if (sheets.some((s) => s.rows.length > MAX_ROWS))
         return onFailure(
@@ -169,13 +194,13 @@ function Upload({
       </span>
       <span className="max-w-md text-sm text-muted">
         {tr(
-          'Extrato, fatura ou planilha sua, em CSV ou Excel (.xlsx). O app entende as colunas sozinho, e você confere antes de salvar.',
-          'A bank statement, card bill or your own spreadsheet, in CSV or Excel (.xlsx). The app figures out the columns, and you check before saving.',
+          'Extrato, fatura ou planilha sua, em CSV ou Excel (.xlsx). O app entende as colunas sozinho, e você confere antes de salvar. O backup do MyFinance também entra por aqui.',
+          'A bank statement, card bill or your own spreadsheet, in CSV or Excel (.xlsx). The app figures out the columns, and you check before saving. Your MyFinance backup goes in here too.',
         )}
       </span>
       <input
         type="file"
-        accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        accept=".csv,.txt,.xlsx,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only"
         aria-label={tr('Arquivo da planilha', 'Spreadsheet file')}
         onChange={(e) => {

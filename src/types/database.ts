@@ -264,7 +264,7 @@ isOneToOne: false
           Views: {
             "goal_balances": {
                   Row: {
-                    "archived_at": string | null,"balance_cents": number | null,"created_at": string,"deadline_month": string | null,"id": string,"monthly_cents": number | null,"movement_count": number | null,"name": string,"target_cents": number
+                    "archived_at": string | null,"balance_cents": number,"created_at": string,"deadline_month": string | null,"id": string,"monthly_cents": number | null,"movement_count": number,"name": string,"target_cents": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -382,6 +382,9 @@ isOneToOne: false
                            },
 "reorder_categories":
 { Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"restore_backup":
+{ Args: { "p_data": Json }; Returns: Json
                            },
 "seed_default_categories":
 { Args: { "p_language"?: string,"p_user": string }; Returns: undefined

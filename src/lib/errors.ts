@@ -74,6 +74,10 @@ const BY_MESSAGE: Record<string, string> = {
     'Sua conta chegou ao limite de registros. Apague alguns para continuar.',
     'Your account reached the record limit. Delete some to continue.',
   ),
+  invalid_backup: tr(
+    'Este arquivo de backup está com problema. Nada foi alterado na sua conta.',
+    'This backup file has a problem. Nothing changed in your account.',
+  ),
   wrong_password: tr('Senha incorreta.', 'Wrong password.'),
   closing_not_available: tr(
     'Só dá para fechar um mês depois que ele acabou.',
