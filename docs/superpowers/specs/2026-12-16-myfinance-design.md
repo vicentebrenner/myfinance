@@ -374,7 +374,7 @@ Passo a passo curto e pulável, em 3 telas: renda mensal, principais fixos (com 
 - **Backup em JSON [Fase 2]:** exportação completa em JSON (portabilidade).
 - **Importar ou restaurar JSON [Futuro]:** fica para depois, porque importar exige validar tudo e tratar conflitos sem quebrar a integridade.
 - **Excluir conta [Fase 1]:** definitivo (seção 6).
-- **Política de Privacidade e Termos de Uso [Fase 1]**, em linguagem simples: quais dados são guardados, onde (Supabase, região São Paulo), por quanto tempo, que não são vendidos nem compartilhados, como exportar e excluir, e o contato.
+- **Política de Privacidade e Termos de Uso [Fase 1]**, em linguagem simples: quais dados são guardados, onde (no Brasil; os fornecedores só por tipo, sem nome), por quanto tempo, que não são vendidos nem compartilhados, como exportar e excluir, e o contato.
 - Sem rastreadores de terceiros. Fontes servidas pelo próprio site, sem chamar o Google Fonts.
 
 ### 7.15 Configurações

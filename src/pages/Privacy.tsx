@@ -11,19 +11,19 @@ export function Privacy() {
       <h2>Quais dados guardamos</h2>
       <ul>
         <li>Nome, e-mail e senha (a senha é guardada só de forma criptografada).</li>
-        <li>O que você cadastra: entradas, gastos, fixos, orçamentos e categorias.</li>
+        <li>O que você cadastra: entradas, gastos, fixos, orçamentos, caixinhas e categorias.</li>
         <li>Suas preferências, como o tema claro ou escuro.</li>
       </ul>
       <h2>Onde ficam</h2>
       <p>
-        Os dados ficam no Supabase, num servidor em São Paulo. O site é entregue pelo Render e pela
-        Cloudflare, que também faz a verificação contra robôs nos formulários de conta. Os e-mails
-        de confirmação e de recuperação de senha são enviados pelo Resend. Se você entrar com o
-        Google, ele só nos informa seu nome e seu e-mail.
+        Os dados ficam num banco de dados no Brasil. Para o app funcionar, usamos empresas
+        contratadas de hospedagem, envio de e-mails e proteção contra robôs. Elas só tratam os dados
+        para prestar esse serviço, e parte disso pode acontecer fora do Brasil. Se você entrar com o
+        Google, recebemos dele só seu nome e seu e-mail, usados para criar e acessar a sua conta.
       </p>
       <h2>O que não fazemos</h2>
       <ul>
-        <li>Não vendemos nem compartilhamos seus dados com ninguém.</li>
+        <li>Não vendemos seus dados nem os passamos a terceiros para outros fins.</li>
         <li>Não mostramos anúncios e não usamos rastreadores de terceiros.</li>
         <li>
           Ninguém além de você vê os seus lançamentos: cada conta só acessa os próprios dados.
@@ -47,8 +47,8 @@ export function Privacy() {
       </p>
       <h2>Armazenamento no navegador</h2>
       <p>
-        Guardamos no seu navegador só o necessário para manter você conectado e lembrar o tema. Não
-        há cookies de publicidade.
+        Guardamos no seu navegador só o necessário para manter você conectado e lembrar suas
+        preferências. Não há cookies de publicidade.
       </p>
     </LegalPage>
   );
