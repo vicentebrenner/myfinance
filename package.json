@@ -23,6 +23,7 @@
     "check:secrets": "node scripts/check-dist-secrets.mjs",
     "lighthouse": "vite build --mode mock && lhci autorun",
     "lighthouse:app": "node scripts/lighthouse-app.mjs",
+    "test:browsers": "playwright test -c playwright.browsers.config.ts",
     "test:prod": "playwright test -c playwright.prod.config.ts",
     "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml",
     "screenshots": "node scripts/screenshots.mjs"

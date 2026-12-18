@@ -22,6 +22,7 @@
   "include": [
     "vite.config.ts",
     "vitest.api.config.ts",
+    "playwright.browsers.config.ts",
     "playwright.config.ts",
     "playwright.prod.config.ts"
   ]
