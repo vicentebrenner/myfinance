@@ -70,6 +70,10 @@ const BY_MESSAGE: Record<string, string> = {
     'Entre de novo e digite o código do app autenticador.',
     'Sign in again and type the code from your authenticator app.',
   ),
+  account_limit: tr(
+    'Sua conta chegou ao limite de registros. Apague alguns para continuar.',
+    'Your account reached the record limit. Delete some to continue.',
+  ),
   wrong_password: tr('Senha incorreta.', 'Wrong password.'),
   closing_not_available: tr(
     'Só dá para fechar um mês depois que ele acabou.',

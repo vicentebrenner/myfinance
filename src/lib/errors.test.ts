@@ -26,6 +26,12 @@ describe('errorMessage', () => {
     );
   });
 
+  it('an account has a size limit', () => {
+    expect(errorMessage({ code: 'P0001', message: 'account_limit', details: 'transactions' })).toBe(
+      'Sua conta chegou ao limite de registros. Apague alguns para continuar.',
+    );
+  });
+
   it('a goal never goes negative', () => {
     expect(errorMessage({ code: 'P0001', message: 'goal_insufficient' })).toBe(
       'A caixinha não tem esse saldo. Resgate até o valor guardado.',
