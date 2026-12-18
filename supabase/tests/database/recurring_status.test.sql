@@ -53,12 +53,12 @@ select is((select count(*) from public.recurring_overrides
 select public.mark_paid('00000000-0000-0000-0000-00000000a704', '2027-04-01', '2027-04-09', 7500);
 select is((select amount_cents from public.recurring_status('2027-04-01')
   where id = '00000000-0000-0000-0000-00000000a704'), 7500::bigint, 'a different value becomes the month value');
-select throws_ok($$ select public.mark_paid('00000000-0000-0000-0000-00000000a703', '2027-02-01', '2027-02-05') $$,
-  '22023', null, 'income is not paid');
+select lives_ok($$ select public.mark_paid('00000000-0000-0000-0000-00000000a703', '2027-02-01', '2027-02-05') $$,
+  'income can be marked as received');
 select throws_ok($$ select public.mark_paid('00000000-0000-0000-0000-00000000a704', '2026-12-01', '2026-12-09') $$,
   '22023', null, 'month before the start');
-select is((select status from public.recurring_status('2027-02-01')
-  where id = '00000000-0000-0000-0000-00000000a703'), null, 'income has no payment status');
+select is((select status from public.recurring_status('2027-03-01')
+  where id = '00000000-0000-0000-0000-00000000a703'), null, 'income not received has no status');
 
 select lives_ok($$ delete from public.recurring_payments
   where item_id = '00000000-0000-0000-0000-00000000a704' and month = '2027-02-01' $$, 'unmark');

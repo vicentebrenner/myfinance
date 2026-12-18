@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"id": string,"name": string,"sort_order": number,"updated_at": string,"user_id": string
+                    "archived_at": string | null,"color": string,"created_at": string,"icon": string,"id": string,"name": string,"sort_order": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"sort_order": number,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"color": string,"created_at"?: string,"icon": string,"id"?: string,"name": string,"sort_order": number,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"language": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
+                    "created_at": string,"currency": string,"display_name": string | null,"language": string | null,"news_seen": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"language"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"language"?: string | null,"news_seen"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"language"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"language"?: string | null,"news_seen"?: string | null,"onboarding_done"?: boolean,"theme"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -241,14 +241,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
+                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -297,7 +297,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "delete_my_account":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+{ Args: { "p_password"?: string }; Returns: undefined
                            },
 "end_recurring_item":
 { Args: { "p_item": string,"p_last_month": string }; Returns: undefined
@@ -313,6 +313,9 @@ isOneToOne: false
 "goal_withdraw":
 { Args: { "p_amount_cents": number,"p_goal": string,"p_id": string,"p_on": string }; Returns: undefined
                            },
+"has_password":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -323,6 +326,7 @@ isOneToOne: false
 "created_at": string,
 "description": string | null,
 "id": string,
+"import_id": string | null,
 "kind": string,
 "occurred_on": string,
 "updated_at": string,
@@ -361,7 +365,7 @@ isOneToOne: false
             }[]
                            },
 "recurring_commitments":
-{ Args: { "p_month": string }; Returns: {
+{ Args: { "p_month": string,"p_to"?: string }; Returns: {
               "end_month": string,"id": string,"name": string,"total_cents": number
             }[]
                            },
@@ -396,6 +400,9 @@ isOneToOne: false
                            },
 "today_sp":
 { Args: { "p_now"?: string }; Returns: string
+                           },
+"update_goal_movement":
+{ Args: { "p_amount_cents": number,"p_id": string }; Returns: undefined
                            },
 "update_recurring_item":
 { Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_item": string,"p_month"?: string,"p_name": string,"p_scope"?: string }; Returns: undefined
