@@ -1,29 +1,34 @@
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Icon } from '../../components/Icon';
+import { QueryStatus } from '../../components/QueryStatus';
 import { Select } from '../../components/Select';
 import { formatDate } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Cell } from '../../lib/xlsx';
-import { useCategories } from '../categories/api';
-import { fetchExisting, missingCategories, readFile, useImport, useUndoImport } from './api';
+import { fetchExisting, readFile, useImport, useUndoImport } from './api';
+import { detect, type Fixed, type Transactions } from './detect';
+import { FixedDone, FixedReview } from './FixedImport';
+import { ALREADY, countOf, joined, type OnFailure } from './helpers';
 import {
   buildRows,
   FIELDS,
   findDuplicates,
-  guessMapping,
   type ImportField,
   type ImportRow,
   type Mapping,
+  type Positive,
 } from './mapping';
+import { Finished, Preview } from './parts';
+import { useFallback } from './useFallback';
 
 const MAX_BYTES = 5_000_000;
 const MAX_ROWS = 10_000;
-const PREVIEW = 50;
 
 const LABELS: Record<ImportField, string> = {
   date: tr('Data', 'Date'),
@@ -33,78 +38,85 @@ const LABELS: Record<ImportField, string> = {
   kind: tr('Tipo (gasto ou entrada)', 'Type (expense or income)'),
 };
 
-interface Loaded {
-  name: string;
-  rows: Cell[][];
-  headerRow: number;
-  mapping: Mapping;
+interface Loaded extends Transactions {
+  /** A resposta da pessoa, quando o sinal dos valores deixa dúvida. */
+  positive?: Positive;
 }
 
-interface Checked {
-  rows: ImportRow[];
-  bad: { line: number; reason: string }[];
-  duplicates: Set<number>;
-}
-
-const cellText = (cell: Cell) =>
+const cellText = (cell: Cell | undefined) =>
   cell instanceof Date ? formatDate(cell.toISOString().slice(0, 10)) : String(cell ?? '');
 
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<Loaded>();
-  const [checked, setChecked] = useState<Checked>();
+  const [fixed, setFixed] = useState<Fixed>();
+  const [adjusting, setAdjusting] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const [done, setDone] = useState<{ importId: string; count: number }>();
-  const step = done ? 4 : checked ? 3 : file ? 2 : 1;
+  const [done, setDone] = useState<ReactNode>();
+
+  function back() {
+    setFailure(undefined);
+    if (adjusting) return setAdjusting(false);
+    setFile(undefined);
+    setFixed(undefined);
+  }
 
   return (
     <Dialog
       wide
       title={tr('Importar planilha', 'Import a spreadsheet')}
-      onBack={
-        step === 2 || step === 3
-          ? () => {
-              setFailure(undefined);
-              if (step === 3) setChecked(undefined);
-              else setFile(undefined);
-            }
-          : undefined
-      }
+      onBack={(file || fixed) && !done ? back : undefined}
       onClose={onClose}
     >
       <div className="flex flex-col gap-4">
-        {step < 4 && (
-          <p className="text-sm font-medium text-muted">
-            {tr(`Passo ${step} de 3`, `Step ${step} of 3`)}
-          </p>
-        )}
         {failure && <Alert tone="error">{failure}</Alert>}
-        {done ? (
-          <Done {...done} onFailure={setFailure} onClose={onClose} />
-        ) : checked ? (
-          <Review checked={checked} onFailure={setFailure} onDone={setDone} />
-        ) : file ? (
-          <Columns
-            file={file}
-            onChange={(mapping) => setFile({ ...file, mapping })}
-            onFailure={setFailure}
-            onChecked={setChecked}
-          />
-        ) : (
-          <Upload onFailure={setFailure} onLoaded={setFile} />
-        )}
+        {done ??
+          (fixed ? (
+            <FixedReview
+              fixed={fixed}
+              onFailure={setFailure}
+              onDone={(ids, month) =>
+                setDone(
+                  <FixedDone ids={ids} month={month} onFailure={setFailure} onClose={onClose} />,
+                )
+              }
+            />
+          ) : !file ? (
+            <Upload
+              onFailure={setFailure}
+              onLoaded={(found) => (found.type === 'fixed' ? setFixed(found) : setFile(found))}
+            />
+          ) : adjusting ? (
+            <Columns
+              file={file}
+              onFailure={setFailure}
+              onChange={(mapping) => {
+                setFailure(undefined);
+                setAdjusting(false);
+                setFile({ ...file, mapping });
+              }}
+            />
+          ) : (
+            <Check
+              file={file}
+              onChange={setFile}
+              onAdjust={() => setAdjusting(true)}
+              onFailure={setFailure}
+              onDone={(result) =>
+                setDone(<Done {...result} onFailure={setFailure} onClose={onClose} />)
+              }
+            />
+          ))}
       </div>
     </Dialog>
   );
 }
-
-type OnFailure = (message: string | undefined) => void;
 
 function Upload({
   onFailure,
   onLoaded,
 }: {
   onFailure: OnFailure;
-  onLoaded: (file: Loaded) => void;
+  onLoaded: (found: Transactions | Fixed) => void;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -115,13 +127,20 @@ function Upload({
       return onFailure(tr('O arquivo passa de 5 MB.', 'The file is larger than 5 MB.'));
     setBusy(true);
     try {
-      const rows = await readFile(file);
-      if (rows.length < 2) onFailure(tr('A planilha está vazia.', 'The spreadsheet is empty.'));
-      else if (rows.length > MAX_ROWS)
-        onFailure(
+      const sheets = await readFile(file);
+      if (sheets.some((s) => s.rows.length > MAX_ROWS))
+        return onFailure(
           tr('Use no máximo 10 mil linhas por arquivo.', 'Use at most 10,000 rows per file.'),
         );
-      else onLoaded({ name: file.name, rows, ...guessMapping(rows) });
+      const found = detect(sheets);
+      if (found) onLoaded(found);
+      else
+        onFailure(
+          tr(
+            'Não achamos lançamentos nesse arquivo. Cada linha precisa ter data e valor. Uma lista de contas do mês também serve, com nome e valor mensal.',
+            "We couldn't find transactions in this file. Each row needs a date and an amount. A list of monthly bills also works, with name and monthly amount.",
+          ),
+        );
     } catch {
       onFailure(
         tr(
@@ -150,8 +169,8 @@ function Upload({
       </span>
       <span className="max-w-md text-sm text-muted">
         {tr(
-          'CSV ou Excel (.xlsx), com uma linha para cada gasto ou entrada. Você confere tudo antes de salvar.',
-          'CSV or Excel (.xlsx), with one row for each expense or income. You check everything before saving.',
+          'Extrato, fatura ou planilha sua, em CSV ou Excel (.xlsx). O app entende as colunas sozinho, e você confere antes de salvar.',
+          'A bank statement, card bill or your own spreadsheet, in CSV or Excel (.xlsx). The app figures out the columns, and you check before saving.',
         )}
       </span>
       <input
@@ -159,72 +178,158 @@ function Upload({
         accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only"
         aria-label={tr('Arquivo da planilha', 'Spreadsheet file')}
-        onChange={(e) => void open(e.target.files?.[0])}
+        onChange={(e) => {
+          void open(e.target.files?.[0]);
+          // Deixa escolher o mesmo arquivo de novo depois de corrigir.
+          e.target.value = '';
+        }}
       />
     </label>
   );
 }
 
+/** Pergunta só o que o arquivo deixa em dúvida; sem dúvida, vai direto para a conferência. */
+function Check({
+  file,
+  onChange,
+  onAdjust,
+  onFailure,
+  onDone,
+}: {
+  file: Loaded;
+  onChange: (file: Loaded) => void;
+  onAdjust: () => void;
+  onFailure: OnFailure;
+  onDone: (result: { importId: string; count: number }) => void;
+}) {
+  const { options, mapping, tables, positive } = file;
+  const field = options.date.length > 1 ? 'date' : options.amount.length > 1 ? 'amount' : null;
+  if (field) {
+    const { rows, headerRow } = tables[0]!;
+    return (
+      <Question
+        title={
+          field === 'date'
+            ? tr('Qual destas é a data do lançamento?', 'Which of these is the transaction date?')
+            : tr('Qual destes é o valor do lançamento?', 'Which of these is the amount?')
+        }
+        options={options[field].map((column) => ({
+          label:
+            cellText(rows[headerRow]?.[column]) ||
+            tr(`Coluna ${column + 1}`, `Column ${column + 1}`),
+          hint: rows
+            .slice(headerRow + 1, headerRow + 4)
+            .map((r) => cellText(r[column]))
+            .filter(Boolean)
+            .join(' · '),
+          onSelect: () =>
+            onChange({
+              ...file,
+              mapping: { ...mapping, [field]: column },
+              options: { ...options, [field]: [column] },
+            }),
+        }))}
+      />
+    );
+  }
+
+  const built = buildRows(tables, mapping, positive);
+  if (built.unsureSign && !positive) {
+    const sample = built.good.find((r) => r.kind === 'income')!;
+    const name = sample.description ?? formatDate(sample.occurred_on);
+    return (
+      <Question
+        title={tr(
+          `"${name}", de ${formatMoney(sample.amount_cents)}, foi um gasto ou uma entrada?`,
+          `Was "${name}", ${formatMoney(sample.amount_cents)}, an expense or income?`,
+        )}
+        options={[
+          {
+            label: tr('Gasto', 'Expense'),
+            hint: tr('Como numa fatura de cartão', 'Like in a card bill'),
+            onSelect: () => onChange({ ...file, positive: 'expense' }),
+          },
+          {
+            label: tr('Entrada', 'Income'),
+            hint: tr('Como num extrato da conta', 'Like in an account statement'),
+            onSelect: () => onChange({ ...file, positive: 'income' }),
+          },
+        ]}
+      />
+    );
+  }
+  return <Review {...built} onAdjust={onAdjust} onFailure={onFailure} onDone={onDone} />;
+}
+
+function Question({
+  title,
+  options,
+}: {
+  title: string;
+  options: { label: string; hint: string; onSelect: () => void }[];
+}) {
+  return (
+    <>
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <div className="flex flex-col gap-2">
+        {options.map((o, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={o.onSelect}
+            className="flex min-h-14 flex-col justify-center rounded-2xl bg-fill/60 px-4 py-3 text-left hover:bg-fill"
+          >
+            <span className="font-semibold">{o.label}</span>
+            <span className="text-sm text-muted">{o.hint}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Para corrigir na mão o que o app entendeu errado. */
 function Columns({
   file,
   onChange,
   onFailure,
-  onChecked,
 }: {
   file: Loaded;
   onChange: (mapping: Mapping) => void;
   onFailure: OnFailure;
-  onChecked: (checked: Checked) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const header = file.rows[file.headerRow]!;
+  const [mapping, setMapping] = useState(file.mapping);
+  const { rows, headerRow } = file.tables[0]!;
+  const width = Math.max(...rows.slice(0, 50).map((r) => r.length));
 
-  async function check() {
-    onFailure(undefined);
-    if (file.mapping.date < 0 || file.mapping.amount < 0)
-      return onFailure(
-        tr(
-          'Diga qual coluna tem a data e qual tem o valor.',
-          'Tell us which column has the date and which has the amount.',
-        ),
-      );
-    const { good, bad } = buildRows(file.rows, file.headerRow, file.mapping);
-    if (good.length === 0)
+  function save() {
+    const next = { ...mapping };
+    // Trocar o valor na mão desfaz a leitura em duas colunas (entrada e saída).
+    if (next.amount !== file.mapping.amount) delete next.credit;
+    if (buildRows(file.tables, next).good.length === 0)
       return onFailure(
         tr(
           'Nenhuma linha tem data e valor válidos. Confira as colunas.',
           'No row has a valid date and amount. Check the columns.',
         ),
       );
-    setBusy(true);
-    try {
-      const duplicates = findDuplicates(good, await fetchExisting(good));
-      onChecked({ rows: good, bad, duplicates });
-    } catch (e) {
-      onFailure(errorMessage(e));
-      setBusy(false);
-    }
+    onChange(next);
   }
 
   return (
     <>
-      <p>
-        {tr('Que coluna de ', 'Which column of ')}
-        <strong>{file.name}</strong>
-        {tr(' tem cada informação?', ' has each piece of information?')}
-      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((field) => (
           <Select
             key={field}
             label={LABELS[field]}
-            value={file.mapping[field]}
-            onChange={(e) => onChange({ ...file.mapping, [field]: Number(e.target.value) })}
+            value={mapping[field]}
+            onChange={(e) => setMapping({ ...mapping, [field]: Number(e.target.value) })}
           >
             <option value={-1}>{tr('Não tem', 'None')}</option>
-            {header.map((cell, i) => (
+            {Array.from({ length: width }, (_, i) => (
               <option key={i} value={i}>
-                {cellText(cell) || tr(`Coluna ${i + 1}`, `Column ${i + 1}`)}
+                {cellText(rows[headerRow]?.[i]) || tr(`Coluna ${i + 1}`, `Column ${i + 1}`)}
               </option>
             ))}
           </Select>
@@ -238,8 +343,8 @@ function Columns({
       >
         <table className="w-full text-left text-sm whitespace-nowrap">
           <tbody>
-            {file.rows.slice(file.headerRow, file.headerRow + 4).map((row, r) => (
-              <tr key={r} className={r === 0 ? 'font-semibold' : 'text-muted'}>
+            {rows.slice(Math.max(0, headerRow), headerRow + 4).map((row, r) => (
+              <tr key={r} className={r === 0 && headerRow >= 0 ? 'font-semibold' : 'text-muted'}>
                 {row.map((cell, i) => (
                   <td key={i} className="px-2 py-1">
                     {cellText(cell)}
@@ -250,40 +355,54 @@ function Columns({
           </tbody>
         </table>
       </div>
-      <Button busy={busy} onClick={() => void check()}>
-        {tr('Continuar', 'Continue')}
-      </Button>
+      <Button onClick={save}>{tr('Salvar', 'Save')}</Button>
     </>
   );
 }
 
 function Review({
-  checked: { rows, bad, duplicates },
+  good: rows,
+  bad,
+  onAdjust,
   onFailure,
   onDone,
 }: {
-  checked: Checked;
+  good: ImportRow[];
+  bad: { line: string; reason: string }[];
+  onAdjust: () => void;
   onFailure: OnFailure;
   onDone: (result: { importId: string; count: number }) => void;
 }) {
   const [withDuplicates, setWithDuplicates] = useState(false);
-  const [chosen, setChosen] = useState('');
   const run = useImport();
-  const categories = useCategories().data ?? [];
-  const active = categories.filter((c) => !c.archived_at);
-  const fallbackId = chosen || active.at(-1)?.id || '';
+  const [id] = useState(() => crypto.randomUUID());
+  const existing = useQuery({
+    queryKey: ['import-check', id],
+    queryFn: () => fetchExisting(rows),
+    gcTime: 0,
+  });
+  const duplicates = findDuplicates(rows, existing.data ?? []);
   const selected = rows.filter((_, i) => withDuplicates || !duplicates.has(i));
-  const needsFallback = selected.some((r) => r.kind === 'expense' && !r.categoryName);
-  const created = missingCategories(selected, categories);
+  const fallback = useFallback(selected);
+  const expenses = countOf(selected, 'expense');
+  const incomes = countOf(selected, 'income');
 
   return (
-    <>
-      <p className="text-lg font-semibold">
-        {tr(
-          `Lançamentos prontos para entrar: ${selected.length}`,
-          `Transactions ready to import: ${selected.length}`,
-        )}
-      </p>
+    <QueryStatus query={existing}>
+      <div>
+        <p className="text-lg font-semibold">
+          {tr(
+            `Lançamentos prontos para entrar: ${selected.length}`,
+            `Transactions ready to import: ${selected.length}`,
+          )}
+        </p>
+        <p className="text-sm text-muted">
+          {tr(
+            `Gastos: ${expenses} · Entradas: ${incomes}`,
+            `Expenses: ${expenses} · Income: ${incomes}`,
+          )}
+        </p>
+      </div>
       {duplicates.size > 0 && (
         <label className="flex items-center gap-3 rounded-2xl bg-alert-soft p-3 text-sm">
           <input
@@ -312,76 +431,34 @@ function Review({
           </ul>
         </details>
       )}
-      {created.length > 0 && (
-        <p className="text-sm text-muted">
-          {tr('Categorias novas: ', 'New categories: ')}
-          {created.join(', ')}.
-        </p>
-      )}
-      {needsFallback && (
-        <Select
-          label={tr('Gastos sem categoria vão para', 'Expenses without a category go to')}
-          value={fallbackId}
-          onChange={(e) => setChosen(e.target.value)}
-        >
-          {active.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      )}
-      <ul
-        aria-label={tr('Prévia', 'Preview')}
-        tabIndex={0}
-        className="max-h-72 divide-y divide-border/70 overflow-y-auto rounded-2xl bg-fill/60 px-4"
-      >
-        {rows.slice(0, PREVIEW).map((r, i) => {
-          const skipped = duplicates.has(i) && !withDuplicates;
-          return (
-            <li key={r.line} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0">
-                <span className={`block truncate font-medium ${skipped ? 'line-through' : ''}`}>
-                  {r.description ?? r.categoryName ?? tr('Sem descrição', 'No description')}
-                </span>
-                <span className="block text-muted">
-                  {formatDate(r.occurred_on)}
-                  {r.categoryName && ` · ${r.categoryName}`}
-                  {duplicates.has(i) && tr(' · já existe', ' · already there')}
-                </span>
-              </span>
-              <span
-                className={`font-semibold tabular-nums ${r.kind === 'income' ? 'text-primary' : ''}`}
-              >
-                {r.kind === 'income' ? '+' : '−'}
-                {formatMoney(r.amount_cents)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {rows.length > PREVIEW && (
-        <p className="text-sm text-muted">
-          {tr(
-            `Mostrando as primeiras ${PREVIEW} linhas de ${rows.length}.`,
-            `Showing the first ${PREVIEW} rows of ${rows.length}.`,
-          )}
-        </p>
-      )}
+      {fallback.fields}
+      <Preview
+        items={rows.map((r, i) => ({
+          key: r.line,
+          title: r.description ?? r.categoryName ?? tr('Sem descrição', 'No description'),
+          detail: joined(formatDate(r.occurred_on), r.categoryName, duplicates.has(i) && ALREADY),
+          kind: r.kind,
+          cents: r.amount_cents,
+          skipped: duplicates.has(i) && !withDuplicates,
+        }))}
+      />
       <Button
         busy={run.isPending}
-        disabled={selected.length === 0 || (needsFallback && !fallbackId)}
+        disabled={selected.length === 0 || fallback.blocked}
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected, fallbackId },
+            { rows: selected, fallbackId: fallback.fallbackId },
             { onSuccess: onDone, onError: (e) => onFailure(errorMessage(e)) },
           );
         }}
       >
         {tr('Importar', 'Import')}
       </Button>
-    </>
+      <Button variant="plain" onClick={onAdjust}>
+        {tr('Algo errado? Ajustar colunas', 'Something wrong? Adjust the columns')}
+      </Button>
+    </QueryStatus>
   );
 }
 
@@ -398,34 +475,18 @@ function Done({
 }) {
   const undo = useUndoImport();
   return (
-    <div className="flex flex-col items-center gap-3 py-4 text-center">
-      <span className="flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary">
-        <Icon name="check" className="size-8" />
-      </span>
-      <p role="status" className="text-lg font-semibold">
-        {tr(`Importação concluída: ${count}`, `Import finished: ${count}`)}
-      </p>
-      <p className="text-sm text-muted">
-        {tr(
-          'Dá para desfazer depois também, em Configurações.',
-          'You can also undo it later, in Settings.',
-        )}
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          variant="secondary"
-          busy={undo.isPending}
-          onClick={() =>
-            undo.mutate(importId, {
-              onSuccess: onClose,
-              onError: (e) => onFailure(errorMessage(e)),
-            })
-          }
-        >
-          {tr('Desfazer importação', 'Undo import')}
-        </Button>
-        <Button onClick={onClose}>{tr('Pronto', 'Done')}</Button>
-      </div>
-    </div>
+    <Finished
+      count={count}
+      text={tr(
+        'Dá para desfazer depois também, em Configurações.',
+        'You can also undo it later, in Settings.',
+      )}
+      busy={undo.isPending}
+      onUndo={() =>
+        undo.mutate(importId, { onSuccess: onClose, onError: (e) => onFailure(errorMessage(e)) })
+      }
+    >
+      <Button onClick={onClose}>{tr('Pronto', 'Done')}</Button>
+    </Finished>
   );
 }

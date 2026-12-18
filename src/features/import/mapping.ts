@@ -4,12 +4,22 @@ import type { Cell } from '../../lib/xlsx';
 
 export const FIELDS = ['date', 'amount', 'description', 'category', 'kind'] as const;
 export type ImportField = (typeof FIELDS)[number];
-/** Número da coluna de cada campo; -1 quando o arquivo não tem. */
-export type Mapping = Record<ImportField, number>;
+/** Número da coluna de cada campo; -1 quando o arquivo não tem. `credit`: extrato com entrada e saída em colunas separadas. */
+export type Mapping = Record<ImportField, number> & { credit?: number };
+
+export interface Table {
+  sheet: string | null;
+  rows: Cell[][];
+  /** -1 quando a tabela começa sem cabeçalho. */
+  headerRow: number;
+}
+
+/** Nas faturas de cartão, o positivo é gasto; no extrato da conta, é entrada. */
+export type Positive = 'income' | 'expense';
 
 export interface ImportRow {
-  /** Linha no arquivo, para a pessoa achar. */
-  line: number;
+  /** Linha no arquivo, para a pessoa achar (com a aba, se houver mais de uma). */
+  line: string;
   occurred_on: string;
   kind: 'expense' | 'income';
   amount_cents: number;
@@ -24,34 +34,13 @@ export const plain = (text: string) =>
     .trim()
     .toLowerCase();
 
-const HEADERS: Record<ImportField, RegExp> = {
+export const HEADERS: Record<ImportField, RegExp> = {
   date: /^(data|date|dia|day)/,
   amount: /^(valor|amount|value|preco|total|quantia|price)/,
   description: /^(descri|hist|nome|name|titulo|title|lancamento|estabelec|detalh|memo)/,
   category: /^(categ|grupo|group)/,
   kind: /^(tipo|type|natureza)/,
 };
-
-function guess(row: Cell[]): Mapping {
-  const names = row.map((c) => plain(String(c ?? '')));
-  const at = (f: ImportField) => names.findIndex((n) => HEADERS[f].test(n));
-  return {
-    date: at('date'),
-    amount: at('amount'),
-    description: at('description'),
-    category: at('category'),
-    kind: at('kind'),
-  };
-}
-
-/** Acha a linha do cabeçalho (extrato costuma ter linhas antes) e palpita as colunas. */
-export function guessMapping(rows: Cell[][]): { headerRow: number; mapping: Mapping } {
-  for (let i = 0; i < Math.min(rows.length, 15); i++) {
-    const mapping = guess(rows[i]!);
-    if (mapping.date >= 0 && mapping.amount >= 0) return { headerRow: i, mapping };
-  }
-  return { headerRow: 0, mapping: guess(rows[0] ?? []) };
-}
 
 /** "R$ 1.234,56", "1,234.56", "-50" ou "(50,00)" em centavos com sinal; `null` se não for valor. */
 export function parseAmount(cell: Cell): number | null {
@@ -97,23 +86,35 @@ export function parseDate(cell: Cell, dayFirst: boolean): string | null {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
 }
 
-const INCOME = /^(entrada|receita|renda|income|credit|deposit|ganho|recebi)/;
+export const INCOME = /^(entrada|receita|renda|income|credit|deposit|ganho|recebi|salari)/;
 
-/** Linhas do arquivo em lançamentos. Sem a coluna Tipo, vale o sinal: se há negativos, positivo é entrada. */
-export function buildRows(rows: Cell[][], headerRow: number, map: Mapping) {
-  const data = rows
-    .map((cells, i) => ({ cells, line: i + 1 }))
-    .slice(headerRow + 1)
-    .filter(({ cells }) => cells.some((c) => c !== null && c !== ''));
+/** Linhas das tabelas em lançamentos. Sem a coluna Tipo, vale o sinal: se há negativos, o positivo é `positive`. */
+export function buildRows(tables: Table[], map: Mapping, positive: Positive = 'income') {
+  const data = tables.flatMap(({ sheet, rows, headerRow }) =>
+    rows
+      .map((cells, i) => ({
+        cells,
+        line: tables.length > 1 ? `${sheet}, ${i + 1}` : String(i + 1),
+      }))
+      .slice(headerRow + 1)
+      .filter(({ cells }) => cells.some((c) => c !== null && c !== '')),
+  );
   const dayFirst = isDayFirst(data.map(({ cells }) => cells[map.date] ?? null));
-  const signed = data.some(({ cells }) => (parseAmount(cells[map.amount] ?? null) ?? 0) < 0);
+  const centsOf = (cells: Cell[]) => {
+    const cents = parseAmount(cells[map.amount] ?? null);
+    if (map.credit === undefined) return cents;
+    const credit = parseAmount(cells[map.credit] ?? null);
+    return credit ? Math.abs(credit) : cents && -Math.abs(cents);
+  };
+  const signed = map.credit !== undefined || data.some(({ cells }) => (centsOf(cells) ?? 0) < 0);
   const text = (cells: Cell[], at: number) => String(cells[at] ?? '').trim();
 
   const good: ImportRow[] = [];
-  const bad: { line: number; reason: string }[] = [];
+  const bad: { line: string; reason: string }[] = [];
+  let balance = 0;
   for (const { cells, line } of data) {
     const occurred_on = parseDate(cells[map.date] ?? null, dayFirst);
-    const cents = parseAmount(cells[map.amount] ?? null);
+    const cents = centsOf(cells);
     if (!occurred_on) {
       bad.push({ line, reason: tr('data inválida', 'invalid date') });
       continue;
@@ -123,7 +124,8 @@ export function buildRows(rows: Cell[][], headerRow: number, map: Mapping) {
       continue;
     }
     const type = plain(text(cells, map.kind));
-    const income = type ? INCOME.test(type) : signed && cents > 0;
+    const income = type ? INCOME.test(type) : signed && cents > 0 === (positive === 'income');
+    balance += Math.sign(cents);
     good.push({
       line,
       occurred_on,
@@ -133,7 +135,9 @@ export function buildRows(rows: Cell[][], headerRow: number, map: Mapping) {
       categoryName: text(cells, map.category).slice(0, 40) || null,
     });
   }
-  return { good, bad };
+  // Com mais positivos que negativos, pode ser fatura (positivo = gasto) ou extrato.
+  const unsureSign = signed && map.kind < 0 && map.credit === undefined && balance > 0;
+  return { good, bad, unsureSign };
 }
 
 type Comparable = Pick<ImportRow, 'occurred_on' | 'amount_cents' | 'description'> & {

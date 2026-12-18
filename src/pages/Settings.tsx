@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useSession } from '../app/session';
 import { ThemeToggle } from '../app/ThemeToggle';
 import { Alert } from '../components/Alert';
@@ -82,21 +82,14 @@ export function Settings() {
   const hasPassword = useHasPassword();
   const toast = useToast();
   const { hash } = useLocation();
-  const [params, setParams] = useSearchParams();
-  // Lançamentos abre aqui com `?importar` ou `?exportar`.
-  const [open, setOpen] = useState<Open | undefined>(() =>
-    params.has('importar') ? 'import' : params.has('exportar') ? 'export' : undefined,
-  );
+  const [open, setOpen] = useState<Open>();
   const ready = !profile.isPending;
 
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash]);
 
-  function close() {
-    setOpen(undefined);
-    if (params.size > 0) setParams({}, { replace: true });
-  }
+  const close = () => setOpen(undefined);
 
   function signOut(scope: 'local' | 'global') {
     signOutAndLeave(scope).catch((e: unknown) => toast.show(authErrorMessage(e)));

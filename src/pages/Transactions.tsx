@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
 import { listClass } from '../components/listClass';
 import { Card } from '../components/Card';
 import { CardTitle } from '../components/CardTitle';
 import { EmptyState } from '../components/EmptyState';
-import { Menu } from '../components/Menu';
 import { MonthPicker } from '../components/MonthPicker';
 import { Page } from '../components/Page';
 import { QueryStatus } from '../components/QueryStatus';
@@ -15,6 +14,8 @@ import { useCategoryMap } from '../features/categories/api';
 import { CategoryDonut } from '../features/categories/CategoryDonut';
 import { afterClosing } from '../features/closing/afterClosing';
 import { useClosings } from '../features/closing/api';
+import { ExportDialog } from '../features/export/ExportDialog';
+import { ImportDialog } from '../features/import/ImportDialog';
 import { FilterBar, type ListFilters } from '../features/transactions/FilterBar';
 import { TransactionRow } from '../features/transactions/TransactionRow';
 import { useLaunch } from '../features/transactions/useLaunch';
@@ -66,7 +67,7 @@ export function Transactions() {
   const filters: ListFilters = { ...state, categoryId: params.get('categoria') ?? '' };
   const search = useDebounced(state.search.trim(), 300);
   const launch = useLaunch();
-  const navigate = useNavigate();
+  const [dialog, setDialog] = useState<'import' | 'export'>();
   const categories = useCategoryMap();
   const closings = useClosings().data ?? [];
   const monthRange = { from: month, to: lastDayOf(month) };
@@ -125,21 +126,22 @@ export function Transactions() {
           <Button icon="plus" className="max-md:hidden" onClick={() => launch.open()}>
             {tr('Novo lançamento', 'New transaction')}
           </Button>
-          <Menu
-            label={tr('Mais opções', 'More options')}
-            items={[
-              {
-                label: tr('Importar planilha', 'Import a spreadsheet'),
-                icon: 'upload',
-                onSelect: () => void navigate('/configuracoes?importar#dados'),
-              },
-              {
-                label: tr('Exportar dados', 'Export data'),
-                icon: 'download',
-                onSelect: () => void navigate('/configuracoes?exportar#dados'),
-              },
-            ]}
-          />
+          <Button
+            variant="secondary"
+            icon="upload"
+            className="max-sm:flex-1"
+            onClick={() => setDialog('import')}
+          >
+            {tr('Importar', 'Import')}
+          </Button>
+          <Button
+            variant="secondary"
+            icon="download"
+            className="max-sm:flex-1"
+            onClick={() => setDialog('export')}
+          >
+            {tr('Exportar', 'Export')}
+          </Button>
         </>
       }
     >
@@ -155,6 +157,9 @@ export function Transactions() {
           >
             <Button icon="plus" onClick={() => launch.open()}>
               {tr('Fazer um lançamento', 'Add a transaction')}
+            </Button>
+            <Button variant="plain" onClick={() => setDialog('import')}>
+              {tr('Ou traga uma planilha', 'Or bring a spreadsheet')}
             </Button>
           </EmptyState>
         </Card>
@@ -245,6 +250,8 @@ export function Transactions() {
           </div>
         </>
       )}
+      {dialog === 'import' && <ImportDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'export' && <ExportDialog onClose={() => setDialog(undefined)} />}
     </Page>
   );
 }

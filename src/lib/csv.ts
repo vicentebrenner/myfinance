@@ -1,8 +1,9 @@
-/** Lê um CSV: descobre o separador (; , ou tab) pela primeira linha e respeita as aspas. */
+/** Lê um CSV: descobre o separador (; , ou tab) pelas primeiras linhas e respeita as aspas. */
 export function parseCsv(text: string): string[][] {
   const clean = text.replace(/^\uFEFF/, '');
-  const first = clean.split(/\r?\n/, 1)[0]!;
-  const count = (sep: string) => first.split(sep).length;
+  // O extrato pode ter linhas soltas antes da tabela.
+  const start = clean.split(/\r?\n/, 15).join('\n');
+  const count = (sep: string) => start.split(sep).length;
   const separator = [';', ',', '\t'].reduce((a, b) => (count(b) > count(a) ? b : a));
   const rows: string[][] = [];
   let row: string[] = [];

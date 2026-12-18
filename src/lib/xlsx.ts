@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { lang } from './i18n';
 
-// O mínimo do formato .xlsx (um zip com XMLs) para exportar planilhas formatadas e ler a primeira aba.
+// O mínimo do formato .xlsx (um zip com XMLs) para exportar planilhas formatadas e ler.
 
 export type Cell = string | number | Date | null;
 
@@ -104,27 +104,36 @@ function columnIndex(ref: string): number {
 const textOf = (el: Element) =>
   [...el.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('');
 
-export function readXlsx(bytes: Uint8Array): Cell[][] {
+/** Todas as abas visíveis, na ordem do arquivo. */
+export function readXlsx(bytes: Uint8Array): { name: string; rows: Cell[][] }[] {
   const files = unzipSync(bytes, { filter: (f) => /\.(xml|rels)$/.test(f.name) });
   const read = (path: string) => {
     const file = files[path];
     return file && new DOMParser().parseFromString(strFromU8(file), 'application/xml');
   };
-  const id = read('xl/workbook.xml')
-    ?.getElementsByTagNameNS('*', 'sheet')[0]
-    ?.getAttributeNS(REL, 'id');
-  const target = [
-    ...(read('xl/_rels/workbook.xml.rels')?.getElementsByTagNameNS('*', 'Relationship') ?? []),
-  ]
-    .find((r) => r.getAttribute('Id') === id)
-    ?.getAttribute('Target');
-  const sheet = target && read(target.startsWith('/') ? target.slice(1) : `xl/${target}`);
-  if (!sheet) throw new Error('not_xlsx');
+  const targets = new Map(
+    [
+      ...(read('xl/_rels/workbook.xml.rels')?.getElementsByTagNameNS('*', 'Relationship') ?? []),
+    ].map((r) => [r.getAttribute('Id'), r.getAttribute('Target')]),
+  );
   const shared = [...(read('xl/sharedStrings.xml')?.getElementsByTagNameNS('*', 'si') ?? [])].map(
     textOf,
   );
   const dates = dateStyles(read('xl/styles.xml'));
 
+  const sheets = [...(read('xl/workbook.xml')?.getElementsByTagNameNS('*', 'sheet') ?? [])].flatMap(
+    (el) => {
+      const target = targets.get(el.getAttributeNS(REL, 'id'));
+      const sheet = target && read(target.startsWith('/') ? target.slice(1) : `xl/${target}`);
+      if (!sheet || el.getAttribute('state')?.toLowerCase().includes('hidden')) return [];
+      return [{ name: el.getAttribute('name') ?? '', rows: readRows(sheet, shared, dates) }];
+    },
+  );
+  if (sheets.length === 0) throw new Error('not_xlsx');
+  return sheets;
+}
+
+function readRows(sheet: Document, shared: string[], dates: Set<number>): Cell[][] {
   return [...sheet.getElementsByTagNameNS('*', 'row')].map((row) => {
     const cells: Cell[] = [];
     [...row.children].forEach((c, i) => {

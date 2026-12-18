@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildRows,
-  findDuplicates,
-  guessMapping,
-  isDayFirst,
-  parseAmount,
-  parseDate,
-} from './mapping';
+import type { Cell } from '../../lib/xlsx';
+import { buildRows, findDuplicates, isDayFirst, parseAmount, parseDate } from './mapping';
 
 describe('reading values', () => {
   it.each([
@@ -36,34 +30,27 @@ describe('reading values', () => {
   });
 });
 
-it('skips the lines a bank statement has before the header', () => {
-  expect(guessMapping([['Extrato de dezembro'], [], ['Data', 'Histórico', 'Valor (R$)']])).toEqual({
-    headerRow: 2,
-    mapping: { date: 0, amount: 2, description: 1, category: -1, kind: -1 },
-  });
-});
-
 describe('buildRows', () => {
+  const table = (rows: Cell[][]) => [{ sheet: null, rows, headerRow: 0 }];
   const map = { date: 0, description: 1, amount: 2, category: -1, kind: -1 };
 
   it('uses the sign when the file has negative amounts, and says which lines failed', () => {
     const { good, bad } = buildRows(
-      [
+      table([
         ['data', 'desc', 'valor'],
         ['01/12/2026', 'Mercado', '-30,00'],
         ['02/12/2026', 'Salário', '1000,00'],
         ['x', 'y', '1'],
         ['03/12/2026', 'z', '0'],
         [null, ''],
-      ],
-      0,
+      ]),
       map,
     );
     expect(good.map((r) => [r.kind, r.amount_cents])).toEqual([
       ['expense', 3000],
       ['income', 100000],
     ]);
-    expect(bad.map((b) => b.line)).toEqual([4, 5]);
+    expect(bad.map((b) => b.line)).toEqual(['4', '5']);
   });
 
   it('treats everything as spending without signs, unless a type column says otherwise', () => {
@@ -72,7 +59,8 @@ describe('buildRows', () => {
       ['01/12/2026', 'a', '10', 'Gasto'],
       ['01/12/2026', 'b', '10', 'Entrada'],
     ];
-    const kinds = (kind: number) => buildRows(rows, 0, { ...map, kind }).good.map((r) => r.kind);
+    const kinds = (kind: number) =>
+      buildRows(table(rows), { ...map, kind }).good.map((r) => r.kind);
     expect(kinds(-1)).toEqual(['expense', 'expense']);
     expect(kinds(3)).toEqual(['expense', 'income']);
   });

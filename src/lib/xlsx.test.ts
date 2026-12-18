@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { readXlsx, writeXlsx } from './xlsx';
 
-it('writes a workbook and reads the first sheet back, with dates and money', () => {
+it('writes a workbook and reads the sheets back, with dates and money', () => {
   const file = writeXlsx([
     {
       name: 'Lançamentos',
@@ -16,8 +16,14 @@ it('writes a workbook and reads the first sheet back, with dates and money', () 
     { name: 'Outra', columns: [{ header: 'x', width: 5 }], rows: [] },
   ]);
   expect(readXlsx(file)).toEqual([
-    ['Data', 'Descrição', 'Vazia', 'Valor'],
-    [new Date('2026-12-18T00:00:00Z'), '=A1 & <"café">', null, 1234.56],
+    {
+      name: 'Lançamentos',
+      rows: [
+        ['Data', 'Descrição', 'Vazia', 'Valor'],
+        [new Date('2026-12-18T00:00:00Z'), '=A1 & <"café">', null, 1234.56],
+      ],
+    },
+    { name: 'Outra', rows: [['x']] },
   ]);
 });
 

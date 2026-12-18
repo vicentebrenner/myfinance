@@ -1,20 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { decodeText, parseCsv } from '../../lib/csv';
-import type { Cell } from '../../lib/xlsx';
 import { loadSupabase } from '../auth/client';
 import { fetchAll } from '../export/exportData';
+import type { FixedRow, Sheet } from './detect';
 import { plain, type ImportRow } from './mapping';
 
 const BATCH = 500;
 
 /** Lê o arquivo no próprio navegador: nada sai do aparelho antes de confirmar. */
-export async function readFile(file: File): Promise<Cell[][]> {
+export async function readFile(file: File): Promise<Sheet[]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Todo .xlsx é um zip e começa com "PK".
   if (bytes[0] === 0x50 && bytes[1] === 0x4b)
     return (await import('../../lib/xlsx')).readXlsx(bytes);
-  return parseCsv(decodeText(bytes));
+  return [{ name: null, rows: parseCsv(decodeText(bytes)) }];
 }
 
 /** O que já existe na conta no período do arquivo, para marcar os repetidos. */
@@ -32,8 +32,21 @@ export async function fetchExisting(rows: ImportRow[]) {
   );
 }
 
+/** Fixos e receitas sem fim que a conta já tem. */
+export async function fetchFixed() {
+  const supabase = await loadSupabase();
+  const { data, error } = await supabase
+    .from('recurring_items')
+    .select('name, kind')
+    .is('end_month', null);
+  if (error) throw error;
+  return data;
+}
+
+type Categorized = Pick<ImportRow, 'kind' | 'categoryName'>;
+
 /** Categorias de gasto do arquivo que a conta ainda não tem. */
-export function missingCategories(rows: ImportRow[], existing: { name: string }[]): string[] {
+export function missingCategories(rows: Categorized[], existing: { name: string }[]): string[] {
   const known = new Set(existing.map((c) => plain(c.name)));
   const missing = new Map<string, string>();
   for (const { kind, categoryName: name } of rows)
@@ -61,23 +74,29 @@ async function fetchNames() {
   return data;
 }
 
+/** Cria as categorias que faltam e devolve o id de cada nome. */
+async function ensureCategories(rows: Categorized[]) {
+  let categories = await fetchNames();
+  const missing = missingCategories(rows, categories);
+  if (missing.length > 0) {
+    const supabase = await loadSupabase();
+    const last = Math.max(0, ...categories.map((c) => c.sort_order));
+    const { error } = await supabase
+      .from('categories')
+      // Cor e ícone são preenchidos no banco, pelo nome.
+      .insert(missing.map((name, i) => ({ name, sort_order: last + i + 1 })) as never);
+    if (error) throw error;
+    categories = await fetchNames();
+  }
+  return new Map(categories.map((c) => [plain(c.name), c.id]));
+}
+
 /** Cria as categorias que faltam e grava tudo com o mesmo `import_id`. Se um lote falhar, nenhum fica. */
 export function useImport() {
   return useImportMutation(
     async ({ rows, fallbackId }: { rows: ImportRow[]; fallbackId: string }) => {
       const supabase = await loadSupabase();
-      let categories = await fetchNames();
-      const missing = missingCategories(rows, categories);
-      if (missing.length > 0) {
-        const last = Math.max(0, ...categories.map((c) => c.sort_order));
-        const { error } = await supabase
-          .from('categories')
-          // Cor e ícone são preenchidos no banco, pelo nome.
-          .insert(missing.map((name, i) => ({ name, sort_order: last + i + 1 })) as never);
-        if (error) throw error;
-        categories = await fetchNames();
-      }
-      const byName = new Map(categories.map((c) => [plain(c.name), c.id]));
+      const byName = await ensureCategories(rows);
 
       const importId = crypto.randomUUID();
       const lines = rows.map(({ kind, amount_cents, occurred_on, description, categoryName }) => ({
@@ -99,6 +118,56 @@ export function useImport() {
       return { importId, count: lines.length };
     },
   );
+}
+
+async function undoFixed(ids: string[]) {
+  const supabase = await loadSupabase();
+  const { error } = await supabase.from('recurring_items').delete().in('id', ids);
+  if (error) throw error;
+}
+
+/** Cadastra os gastos fixos e as receitas da planilha. Se um falhar, nenhum fica. */
+export function useImportFixed() {
+  return useImportMutation(
+    async ({
+      rows,
+      fallbackId,
+      month,
+    }: {
+      rows: FixedRow[];
+      fallbackId: string;
+      month: string;
+    }) => {
+      const supabase = await loadSupabase();
+      const byName = await ensureCategories(rows);
+      const ids: string[] = [];
+      for (const r of rows) {
+        const id = crypto.randomUUID();
+        const { error } = await supabase.rpc('create_recurring_item', {
+          p_id: id,
+          p_kind: r.kind,
+          p_schedule: 'open_ended',
+          p_name: r.name,
+          p_start_month: month,
+          p_amount_cents: r.amount_cents,
+          ...(r.due_day && { p_due_day: r.due_day }),
+          ...(r.kind === 'expense' && {
+            p_category_id: byName.get(plain(r.categoryName ?? '')) ?? fallbackId,
+          }),
+        });
+        if (error) {
+          if (ids.length > 0) await undoFixed(ids);
+          throw error;
+        }
+        ids.push(id);
+      }
+      return ids;
+    },
+  );
+}
+
+export function useUndoFixed() {
+  return useImportMutation(undoFixed);
 }
 
 export function useUndoImport() {

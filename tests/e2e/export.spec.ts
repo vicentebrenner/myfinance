@@ -15,8 +15,7 @@ async function exportAs(page: Page, name: RegExp) {
 test('imports a spreadsheet, undoes it and exports everything', async ({ page }) => {
   await signUpConfirmed(page);
   await page.goto('./lancamentos');
-  await page.getByRole('button', { name: 'Mais opções' }).click();
-  await page.getByRole('menuitem', { name: /Importar/ }).click();
+  await page.getByRole('button', { name: 'Importar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
   await dialog.getByLabel('Arquivo da planilha').setInputFiles({
     name: 'gastos.csv',
@@ -25,13 +24,14 @@ test('imports a spreadsheet, undoes it and exports everything', async ({ page })
       'Data;Descrição;Categoria;Valor\n05/12/2026;=1+1;Mercado;-1.234,56\n06/12/2026;ração;Pets;-80,00\n07/12/2026;salário;;5.000,00\nsem data;x;;1,00\n',
     ),
   });
-  await dialog.getByRole('button', { name: 'Continuar' }).click();
   await expect(dialog.getByText('Lançamentos prontos para entrar: 3')).toBeVisible();
   await expect(dialog.getByText('Linhas que ficam de fora: 1')).toBeVisible();
   await expect(dialog.getByText('Categorias novas: Pets.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Importar', exact: true }).click();
   await expect(dialog.getByText('Importação concluída: 3')).toBeVisible();
   await dialog.getByRole('button', { name: 'Pronto' }).click();
+  await expect(page.getByText('salário')).toBeVisible();
+  await page.goto('./configuracoes');
   await expect(page.getByText(/^3 lançamentos em/)).toBeVisible();
 
   const xlsx = await exportAs(page, /Planilha do Excel/);
@@ -63,7 +63,6 @@ test('imports a spreadsheet, undoes it and exports everything', async ({ page })
       mimeType: 'text/csv',
       buffer: Buffer.from('Data;Descrição;Valor\n06/12/2026;ração;-80,00\n'),
     });
-  await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('Importar também os que já existem na conta (1)')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
 
@@ -86,6 +85,61 @@ test('imports an xlsx exported by the app', async ({ page }) => {
   await page.getByRole('button', { name: 'Importar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
   await dialog.getByLabel('Arquivo da planilha').setInputFiles(xlsx.path);
-  await dialog.getByRole('button', { name: 'Continuar' }).click();
   await expect(dialog.getByText(/já existem na conta \(1\)/)).toBeVisible();
+});
+
+async function importCsv(page: Page, text: string) {
+  await page.goto('./lancamentos');
+  await page.getByRole('button', { name: 'Importar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
+  await dialog
+    .getByLabel('Arquivo da planilha')
+    .setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+  return dialog;
+}
+
+test('asks about a card bill, where spending has no minus sign', async ({ page }) => {
+  await signUpConfirmed(page);
+  const dialog = await importCsv(
+    page,
+    'date,title,amount\n2026-12-01,Mercado,30.00\n2026-12-02,Padaria,8.00\n2026-12-03,Pagamento recebido,-38.00\n',
+  );
+  await expect(
+    dialog.getByText('"Mercado", de R$ 30,00, foi um gasto ou uma entrada?'),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: /^Gasto/ }).click();
+  await expect(dialog.getByText('Gastos: 2 · Entradas: 1')).toBeVisible();
+
+  // Dá para corrigir na mão o que ele entendeu.
+  await dialog.getByRole('button', { name: /Ajustar colunas/ }).click();
+  await dialog.getByLabel('Descrição').selectOption('Não tem');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog.getByText('Sem descrição').first()).toBeVisible();
+});
+
+test('a list of monthly bills becomes fixed expenses and can be undone', async ({ page }) => {
+  await signUpConfirmed(page);
+  const file =
+    'Conta;Categoria;Dia venc.;Valor mensal (R$)\nInternet;Contas;10;99,90\nStreaming;Assinaturas;;20,00\nTotal;;;119,90\n';
+  const dialog = await importCsv(page, file);
+  await expect(dialog.getByText('Gastos fixos: 2 · Receitas: 0')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Importar', exact: true }).click();
+  await expect(dialog.getByText('Importação concluída: 2')).toBeVisible();
+  await dialog.getByRole('link', { name: 'Ver fixos' }).click();
+  await expect(page.getByText('Streaming')).toBeVisible();
+
+  const again = await importCsv(page, file + 'Academia;Saúde;5;80,00\n');
+  await expect(again.getByText('Gastos fixos: 1 · Receitas: 0')).toBeVisible();
+  await again.getByRole('button', { name: 'Importar', exact: true }).click();
+  await again.getByRole('button', { name: 'Desfazer importação' }).click();
+  await expect(again).toBeHidden();
+  await page.goto('./fixos');
+  await expect(page.getByText('Internet', { exact: true })).toBeVisible();
+  await expect(page.getByText('Academia')).toHaveCount(0);
+});
+
+test('says what is missing when the file has no transactions', async ({ page }) => {
+  await signUpConfirmed(page);
+  const dialog = await importCsv(page, 'Nome;Nota\nAna;10\n');
+  await expect(dialog.getByText(/Não achamos lançamentos nesse arquivo/)).toBeVisible();
 });
