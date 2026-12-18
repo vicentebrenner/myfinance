@@ -127,7 +127,10 @@ describe('account flows', () => {
   it('shows a failed name save as an error', async () => {
     profileUpdate.mockResolvedValue({ error: new TypeError('offline') });
     renderAt('/configuracoes', fakeSession);
-    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
+    const name = await screen.findByLabelText('Nome');
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
+    fireEvent.input(name, { target: { value: 'Beatriz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão. Tente de novo.');
   });
 

@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Card } from '../../components/Card';
 import { QueryStatus } from '../../components/QueryStatus';
 import { Stat } from '../../components/Stat';
-import { addMonths, monthOf, todaySP } from '../../lib/dates';
+import { addMonths, monthInText, monthOf, todaySP } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import { useMonthSummary } from '../budget/api';
@@ -23,10 +23,14 @@ export function Summary({ month }: { month: string }) {
   const past = month < current;
   const out = (x: { fixed_cents: number; variable_cents: number }) =>
     x.fixed_cents + x.variable_cents;
+  const previousName = monthInText(previousMonth).split(' ')[0]!;
+  const compare = (now: number, before: number) =>
+    compareText(now, before, previousMonth) ??
+    tr(`igual a ${previousName}`, `same as ${previousName}`);
   const left = s ? (past ? s.realized_cents : s.forecast_cents) : 0;
 
   return (
-    <Card aria-labelledby="summary-title">
+    <Card aria-labelledby="summary-title" className="max-lg:order-first">
       <h2 id="summary-title" className="text-sm font-medium text-muted">
         {past ? tr('Sobra realizada', 'Actual surplus') : tr('Sobra prevista', 'Projected surplus')}
       </h2>
@@ -48,10 +52,10 @@ export function Summary({ month }: { month: string }) {
             )}
             <dl className="mt-4 grid gap-2 sm:grid-cols-3">
               <Stat label={tr('Entra', 'In')} cents={s.income_cents}>
-                {p && compareText(s.income_cents, p.income_cents, previousMonth)}
+                {p && compare(s.income_cents, p.income_cents)}
               </Stat>
               <Stat label={tr('Sai', 'Out')} cents={out(s)}>
-                {p && compareText(out(s), out(p), previousMonth)}
+                {p && compare(out(s), out(p))}
               </Stat>
               <Stat label={tr('Guardado', 'Saved')} cents={s.saved_cents}>
                 {s.withdrawn_cents > 0
@@ -59,7 +63,7 @@ export function Summary({ month }: { month: string }) {
                       `Resgatado ${formatMoney(s.withdrawn_cents)}`,
                       `Withdrawn ${formatMoney(s.withdrawn_cents)}`,
                     )
-                  : p && compareText(s.saved_cents, p.saved_cents, previousMonth)}
+                  : p && compare(s.saved_cents, p.saved_cents)}
               </Stat>
             </dl>
             {closing && closing.closing_adjustments.length > 0 && (

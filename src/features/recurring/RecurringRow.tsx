@@ -1,5 +1,5 @@
 import { Icon } from '../../components/Icon';
-import { formatDayMonth } from '../../lib/dates';
+import { formatDayMonth, todaySP } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Category } from '../categories/api';
@@ -9,6 +9,11 @@ import type { RecurringStatusRow } from './api';
 /** Estado sempre em texto, nunca só pela cor. */
 function statusText(row: RecurringStatusRow) {
   if (row.status === 'late') return tr('Atrasado', 'Late');
+  // O banco não marca renda como atrasada; aqui só se diz que o dia passou.
+  if (row.status !== 'paid' && row.kind === 'income' && row.due_on < todaySP()) {
+    const day = formatDayMonth(row.due_on);
+    return tr(`Era para ${day}`, `Was due ${day}`);
+  }
   if (row.status !== 'paid') return tr('Pendente', 'Pending');
   const day = formatDayMonth(row.paid_on);
   return row.kind === 'income'

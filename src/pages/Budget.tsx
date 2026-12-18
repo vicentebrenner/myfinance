@@ -73,6 +73,14 @@ function Overview({ rows, month }: { rows: BudgetRow[]; month: string }) {
           </span>
         )}
       </p>
+      {month === monthOf(today) && days > 1 && left >= days && (
+        <p className="mt-3 border-t border-border/70 pt-3 text-sm font-medium">
+          {tr(
+            `Dá ${formatMoney(Math.floor(left / days))} por dia até o fim do mês.`,
+            `That's ${formatMoney(Math.floor(left / days))} a day until the end of the month.`,
+          )}
+        </p>
+      )}
     </Card>
   );
 }
@@ -97,6 +105,9 @@ export function Budget() {
   const free = rows
     .filter((r) => r.budget_cents === null)
     .sort((a, b) => b.spent_cents - a.spent_cents);
+  // Com algum limite definido, as categorias sem gasto ficam atrás do "Ver todas".
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll || budgeted.length === 0 ? free : free.filter((r) => r.spent_cents > 0);
   const toCopy = (before.data ?? []).filter(
     (p) => p.budget_cents !== null && free.some((r) => r.category_id === p.category_id),
   );
@@ -231,7 +242,7 @@ export function Budget() {
                   aria-labelledby="free-title"
                   className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
                 >
-                  {free.map((r) => {
+                  {shown.map((r) => {
                     const category = categories.get(r.category_id);
                     return (
                       <li key={r.category_id}>
@@ -258,6 +269,20 @@ export function Budget() {
                       </li>
                     );
                   })}
+                  {shown.length < free.length && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setShowAll(true)}
+                        className="min-h-12 w-full px-4 text-left text-sm font-medium text-primary hover:bg-fill/60"
+                      >
+                        {tr(
+                          `Ver todas as categorias (${free.length})`,
+                          `See all categories (${free.length})`,
+                        )}
+                      </button>
+                    </li>
+                  )}
                 </ul>
               </section>
             )}

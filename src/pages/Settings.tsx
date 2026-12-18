@@ -63,8 +63,8 @@ function Group({ id, children }: { id: string; children: ReactNode }) {
 /** Uma linha: o que é à esquerda, o controle à direita. */
 function Row({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-      <div className="min-w-48 flex-1">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 sm:gap-x-6">
+      <div className="min-w-min flex-1 sm:min-w-48">
         <h3 className="font-medium">{title}</h3>
         {text && <p className="text-sm text-muted">{text}</p>}
       </div>
@@ -191,7 +191,7 @@ export function Settings() {
                 'Only changes the symbol and format. Amounts are not converted.',
               )}
             >
-              <div className="w-56 [&_label]:sr-only">
+              <div className="w-36 sm:w-56 [&_label]:sr-only">
                 <Select
                   label={tr('Moeda', 'Currency')}
                   value={currency}
@@ -340,6 +340,15 @@ function ProfileForm({
   const [failure, setFailure] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [changed, setChanged] = useState(false);
+
+  function check(form: HTMLFormElement) {
+    const data = new FormData(form);
+    setChanged(
+      data.get('displayName') !== (profile.display_name ?? '') ||
+        (!!email && data.get('email') !== email),
+    );
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -370,6 +379,7 @@ function ProfileForm({
           ),
         );
       } else toast.show(tr('Salvo.', 'Saved.'));
+      setChanged(false);
     } catch (e) {
       setFailure(errorMessage(e));
     } finally {
@@ -378,7 +388,12 @@ function ProfileForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={submit}
+      onInput={(e) => check(e.currentTarget)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       {failure && <Alert tone="error">{failure}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -403,9 +418,11 @@ function ProfileForm({
           />
         )}
       </div>
-      <Button type="submit" busy={busy} className="self-start">
-        {tr('Salvar', 'Save')}
-      </Button>
+      {(changed || busy) && (
+        <Button type="submit" busy={busy} className="self-start">
+          {tr('Salvar', 'Save')}
+        </Button>
+      )}
     </form>
   );
 }

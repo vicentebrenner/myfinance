@@ -33,13 +33,14 @@ export function Home() {
       actions={<MonthPicker month={month} onChange={setMonth} />}
     >
       {isCurrent && <CloseSuggestion />}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
+      {/* No celular, uma coluna só: a sobra e o que vence vêm primeiro (max-lg:order-first). */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
           <Summary month={month} />
           <BudgetBars month={month} />
           <InOutChart month={month} />
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
           {isCurrent && <DueSoonList />}
           <SpendingDonut month={month} />
           <GoalsCard />

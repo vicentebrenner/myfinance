@@ -100,7 +100,7 @@ export function Categories() {
       <NewCategory nextOrder={Math.max(0, ...all.map((c) => c.sort_order)) + 1} />
 
       <QueryStatus query={categories}>
-        <div className="max-w-60">
+        <div className="w-56 [&_label]:text-muted [&>div]:flex-row [&>div]:items-center">
           <Select
             label={tr('Ordenar', 'Sort')}
             value={sort}
@@ -147,8 +147,9 @@ export function Categories() {
                 <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
                 <Icon name="pencil" className="size-5 text-muted group-hover:text-primary" />
               </button>
+              {/* Teclado e leitor de tela mudam a ordem por estas setas, que aparecem com o foco. */}
               {mine && (
-                <span className="sr-only sm:not-sr-only sm:flex">
+                <span className="sr-only focus-within:not-sr-only focus-within:flex">
                   <IconButton
                     icon="arrow-up"
                     label={tr(`Subir ${c.name}`, `Move up ${c.name}`)}

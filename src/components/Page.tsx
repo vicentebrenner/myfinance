@@ -19,7 +19,7 @@ export function Page({
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 md:py-9">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 grow basis-48 items-center gap-2">
           {back && (
             <Link
               to={back.to}
@@ -37,7 +37,12 @@ export function Page({
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+        {actions && (
+          // Com o seletor de mês, as ações ocupam uma linha inteira no celular.
+          <div className="flex flex-wrap items-center gap-3 max-sm:has-[[data-month-picker]]:w-full">
+            {actions}
+          </div>
+        )}
       </header>
       {children}
     </main>

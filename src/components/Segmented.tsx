@@ -31,7 +31,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-muted transition aria-pressed:bg-surface aria-pressed:text-text aria-pressed:shadow-card"
+          className="flex min-h-9 items-center gap-2 rounded-full px-3 text-sm sm:px-4 font-medium text-muted transition aria-pressed:bg-surface aria-pressed:text-text aria-pressed:shadow-card"
         >
           {o.content}
           {o.label}

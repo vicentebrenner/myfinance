@@ -5,6 +5,8 @@ export interface Slice {
   value: number;
   /** Classe `stroke-*` da fatia. */
   className: string;
+  /** Atalho de mouse e toque; o caminho acessível fica na lista ao lado. */
+  onClick?: (() => void) | undefined;
 }
 
 const R = 42;
@@ -33,12 +35,13 @@ export function Donut({ slices, children }: { slices: Slice[]; children?: ReactN
               pathLength="100"
               strokeDasharray={`${size - gap} ${100 - size + gap}`}
               strokeDashoffset={-start}
-              className={`transition-all duration-500 ${s.className}`}
+              onClick={s.onClick}
+              className={`transition-all duration-500 ${s.className} ${s.onClick ? 'cursor-pointer hover:opacity-80' : ''}`}
             />
           );
         })}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
         {children}
       </div>
     </div>
@@ -95,6 +98,8 @@ export interface Column {
   label: string;
   /** Uma barra por valor, na ordem das séries. */
   values: number[];
+  /** Nome do botão da coluna, quando dá para escolher. */
+  name?: string;
 }
 
 const H = 100;
@@ -104,11 +109,15 @@ export function Columns({
   data,
   series,
   summary,
+  selected,
+  onSelect,
 }: {
   data: Column[];
   series: { label: string; className: string }[];
   /** O gráfico em palavras, para leitores de tela. */
   summary: string;
+  selected?: string | undefined;
+  onSelect?: (key: string) => void;
 }) {
   const all = data.flatMap((d) => d.values);
   const max = Math.max(0, ...all);
@@ -119,45 +128,65 @@ export function Columns({
   const bar = Math.min(7, (slot * 0.7) / series.length);
   return (
     <figure className="flex flex-col gap-2">
-      <svg
-        viewBox={`0 0 100 ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={summary}
-        className="h-40 w-full"
-      >
-        {data.map((d, i) =>
-          d.values.map((v, j) => {
-            const height = Math.max((Math.abs(v) / span) * H, v === 0 ? 0 : 1);
-            const x = slot * i + slot / 2 - (bar * series.length) / 2 + bar * j;
-            return (
-              <rect
-                key={`${d.key}-${j}`}
-                x={x + 0.4}
-                y={v >= 0 ? zero - height : zero}
-                width={bar - 0.8}
-                height={height}
-                rx="1"
-                className={`transition-all duration-500 ${series[j]!.className}`}
+      <div className="relative flex flex-col gap-2">
+        {/* Os botões ficam atrás do desenho, que deixa o toque passar. */}
+        {onSelect && (
+          <div className="absolute inset-x-0 -inset-y-1 flex">
+            {data.map((d) => (
+              <button
+                key={d.key}
+                type="button"
+                aria-label={d.name ?? d.label}
+                aria-pressed={d.key === selected}
+                onClick={() => onSelect(d.key)}
+                className="flex-1 rounded-xl transition hover:bg-muted/10 aria-pressed:bg-muted/15"
               />
-            );
-          }),
+            ))}
+          </div>
         )}
-        <line
-          x1="0"
-          x2="100"
-          y1={zero}
-          y2={zero}
-          vectorEffect="non-scaling-stroke"
-          className="stroke-border"
-        />
-      </svg>
-      <div aria-hidden="true" className="flex text-center text-xs text-muted">
-        {data.map((d) => (
-          <span key={d.key} className="flex-1">
-            {d.label}
-          </span>
-        ))}
+        <svg
+          viewBox={`0 0 100 ${H}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={summary}
+          className="pointer-events-none relative h-40 w-full"
+        >
+          {data.map((d, i) =>
+            d.values.map((v, j) => {
+              const height = Math.max((Math.abs(v) / span) * H, v === 0 ? 0 : 1);
+              const x = slot * i + slot / 2 - (bar * series.length) / 2 + bar * j;
+              return (
+                <rect
+                  key={`${d.key}-${j}`}
+                  x={x + 0.4}
+                  y={v >= 0 ? zero - height : zero}
+                  width={bar - 0.8}
+                  height={height}
+                  rx="1"
+                  className={`transition-all duration-500 ${series[j]!.className}`}
+                />
+              );
+            }),
+          )}
+          <line
+            x1="0"
+            x2="100"
+            y1={zero}
+            y2={zero}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-border"
+          />
+        </svg>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative flex text-center text-xs text-muted"
+        >
+          {data.map((d) => (
+            <span key={d.key} className="flex-1">
+              {d.label}
+            </span>
+          ))}
+        </div>
       </div>
       {series.length > 1 && (
         <figcaption className="flex flex-wrap justify-center gap-4 text-xs text-muted">

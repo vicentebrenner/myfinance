@@ -33,6 +33,8 @@ export function History() {
   const [size, setSize] = useState<'6' | '12'>('6');
   const all = history.data ?? [];
   const months = all.slice(-Number(size));
+  const [picked, setPicked] = useState<string>();
+  const shown = months.find((m) => m.month === picked) ?? months.at(-1);
   const next = monthInText(addMonths(current, 1));
 
   return (
@@ -72,10 +74,30 @@ export function History() {
               <CardTitle id="chart-title">
                 {tr('Entrou, saiu e sobrou', 'In, out and left over')}
               </CardTitle>
+              {shown && (
+                <p role="status" className="mb-4 flex flex-wrap gap-x-4 text-sm">
+                  <strong>{formatMonth(shown.month)}</strong>
+                  {[
+                    { label: tr('Entrou', 'In'), cents: shown.income_cents },
+                    { label: tr('Saiu', 'Out'), cents: shown.fixed_cents + shown.variable_cents },
+                    { label: tr('Sobrou', 'Left over'), cents: shown.realized_cents },
+                  ].map(({ label, cents }) => (
+                    <span key={label} className="text-muted">
+                      {label}{' '}
+                      <span className="font-semibold text-text tabular-nums">
+                        {formatMoney(cents)}
+                      </span>
+                    </span>
+                  ))}
+                </p>
+              )}
               <Columns
+                selected={shown?.month}
+                onSelect={setPicked}
                 data={months.map((m) => ({
                   key: m.month,
                   label: formatShortMonth(m.month),
+                  name: formatMonth(m.month),
                   values: [m.income_cents, m.fixed_cents + m.variable_cents, m.realized_cents],
                 }))}
                 series={[

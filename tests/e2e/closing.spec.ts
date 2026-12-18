@@ -10,7 +10,7 @@ test('closing: informed total, reopen keeps it, history shows the month', async 
   await page.getByRole('button', { name: 'Informar o total de Mercado' }).click();
   await page.getByLabel('Total de Mercado no extrato').fill('999,99');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: /^Fechar / }).click();
+  await page.getByRole('button', { name: /^(Tudo certo, f|F)echar / }).click();
 
   await expect(page.getByText('Mês fechado.')).toBeVisible();
   const row = page

@@ -23,7 +23,7 @@ export function MonthPicker({
     onChange(m);
   };
   return (
-    <div ref={root} className="relative">
+    <div ref={root} data-month-picker="" className="relative max-sm:flex-1">
       <div className="flex items-center rounded-full bg-surface shadow-card">
         <IconButton
           icon="left"
@@ -34,7 +34,7 @@ export function MonthPicker({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex min-h-11 min-w-44 items-center justify-center gap-1.5 rounded-full px-2 font-semibold hover:bg-fill"
+          className="flex min-h-11 flex-1 items-center whitespace-nowrap sm:min-w-44 justify-center gap-1.5 rounded-full px-2 font-semibold hover:bg-fill"
         >
           <span aria-live="polite">{formatMonth(month)}</span>
           <Icon name="down" className="size-4 text-muted" />

@@ -30,6 +30,26 @@ async function launch(
   await expect(dialog).toBeHidden();
 }
 
+test('an expense that repeats becomes a one-tap suggestion', async ({ page }) => {
+  await signUpConfirmed(page);
+  await launch(page, { amount: '30', category: 'Mercado', description: 'feira' });
+  await launch(page, { amount: '12,50', category: 'Mercado', description: 'feira' });
+
+  await page.getByRole('button', { name: 'Lançar' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByRole('group', { name: 'Repetir um gasto' }).getByRole('button').click();
+  await expect(dialog.getByLabel('Valor')).toHaveValue('12,50');
+  await expect(dialog.getByLabel('Descrição (opcional)')).toHaveValue('feira');
+  await expect(dialog.getByRole('radio', { name: 'Mercado' })).toBeChecked();
+  const save = dialog.getByRole('button', { name: 'Salvar' });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await save.click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('link', { name: 'Lançamentos' }).first().click();
+  await expect(page.getByText('−R$ 55,00')).toBeVisible();
+});
+
 test('the list searches, filters, edits, deletes and undoes', async ({ page }) => {
   await signUpConfirmed(page);
   await launch(page, { amount: '12,50', category: 'Mercado', description: 'feira' });

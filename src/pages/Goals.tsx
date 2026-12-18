@@ -10,9 +10,10 @@ import { ProgressBar } from '../components/ProgressBar';
 import { QueryStatus } from '../components/QueryStatus';
 import { useToast } from '../components/useToast';
 import { CategoryBadge } from '../features/categories/CategoryBadge';
-import { useGoals, type Goal } from '../features/goals/api';
+import { useGoals, useRecentMovements, type Goal } from '../features/goals/api';
 import { GoalForm } from '../features/goals/GoalForm';
 import { goalLook } from '../features/goals/goalLook';
+import { goalEstimateText } from '../features/goals/goalPace';
 import { goalPercent } from '../features/goals/goalPercent';
 import { goalPaceText } from '../features/goals/goalText';
 import { MovementForm } from '../features/goals/MovementForm';
@@ -27,6 +28,7 @@ const IDEAS = [
 
 function GoalCard({ goal, onDeposit }: { goal: Goal; onDeposit: () => void }) {
   const look = goalLook(goal.name);
+  const estimate = goalEstimateText(goal, useRecentMovements().data ?? []);
   return (
     <Card as="li" className="relative flex flex-col gap-4 transition hover:shadow-float">
       <div className="flex items-center gap-3">
@@ -53,7 +55,9 @@ function GoalCard({ goal, onDeposit }: { goal: Goal; onDeposit: () => void }) {
           max={goal.target_cents}
           tone={look.color}
         />
-        <p className="text-sm text-muted">{goalPaceText(goal)}</p>
+        <p className="text-sm text-muted">
+          {[goalPaceText(goal), estimate].filter(Boolean).join(' ')}
+        </p>
       </div>
       <Button
         variant="soft"
@@ -139,16 +143,6 @@ export function Goals() {
               {open.map((g) => (
                 <GoalCard key={g.id} goal={g} onDeposit={() => setDepositing(g)} />
               ))}
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCreating({})}
-                  className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-border font-medium text-primary hover:bg-primary-soft"
-                >
-                  <Icon name="plus" className="size-7" />
-                  {tr('Criar outra', 'Create another')}
-                </button>
-              </li>
             </ul>
           </>
         )}

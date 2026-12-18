@@ -15,7 +15,10 @@ const H = 50;
 export function BalanceChart({ goal, movements }: { goal: Goal; movements: Movement[] }) {
   const months = balanceByMonth(movements, monthOf(todaySP())).slice(-12);
   if (months.length < 2) return null;
-  const max = Math.max(goal.target_cents, ...months.map((m) => m.cents)) * 1.08;
+  const top = Math.max(...months.map((m) => m.cents), 1);
+  // Meta muito acima do saldo achataria a linha: aí ela sai do gráfico e fica só no texto.
+  const near = goal.target_cents <= top * 2;
+  const max = (near ? Math.max(goal.target_cents, top) : top) * 1.08;
   const x = (i: number) => (i / (months.length - 1)) * W;
   const y = (cents: number) => H - (cents / max) * H;
   const line = months.map((m, i) => `${x(i)},${y(m.cents)}`).join(' ');
@@ -36,16 +39,18 @@ export function BalanceChart({ goal, movements }: { goal: Goal; movements: Movem
           )}
           className="h-40 w-full"
         >
-          <line
-            x1="0"
-            x2={W}
-            y1={y(goal.target_cents)}
-            y2={y(goal.target_cents)}
-            strokeDasharray="4 4"
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-            className="stroke-muted"
-          />
+          {near && (
+            <line
+              x1="0"
+              x2={W}
+              y1={y(goal.target_cents)}
+              y2={y(goal.target_cents)}
+              strokeDasharray="4 4"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+              className="stroke-muted"
+            />
+          )}
           <polygon points={`0,${H} ${line} ${W},${H}`} className="fill-primary-soft" />
           <polyline
             points={line}
@@ -60,7 +65,8 @@ export function BalanceChart({ goal, movements }: { goal: Goal; movements: Movem
         <figcaption className="flex justify-between text-xs text-muted">
           <span>{formatShortMonth(first.month)}</span>
           <span>
-            {tr('- - meta de ', '- - target of ')}
+            {near && '- - '}
+            {tr('meta de ', 'target of ')}
             {formatMoney(goal.target_cents)}
           </span>
           <span>{formatShortMonth(last.month)}</span>

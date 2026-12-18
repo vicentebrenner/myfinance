@@ -2,9 +2,13 @@ import { Link } from 'react-router';
 import { Icon, type IconName } from '../components/Icon';
 import { Page } from '../components/Page';
 import { useToast } from '../components/useToast';
-import { useHasHistory } from '../features/closing/api';
+import { useBudgetStatus } from '../features/budget/api';
+import { useHasHistory, useHistory } from '../features/closing/api';
+import { useForecast } from '../features/forecast/api';
+import { useRecurringStatus } from '../features/recurring/api';
 import { addMonths, formatMonth, monthInText, monthOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
+import { formatMoney } from '../lib/money';
 
 interface Area {
   to: string;
@@ -68,7 +72,15 @@ const HISTORY: Area = {
 const cardClass =
   'flex h-full w-full items-center gap-4 rounded-card bg-surface p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-float';
 
-function AreaContent({ area, text = area.text }: { area: Area; text?: string }) {
+function AreaContent({
+  area,
+  text = area.text,
+  number,
+}: {
+  area: Area;
+  text?: string;
+  number?: string | undefined;
+}) {
   return (
     <>
       <span
@@ -78,16 +90,67 @@ function AreaContent({ area, text = area.text }: { area: Area; text?: string }) 
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-semibold">{area.title}</span>
-        <span className="block text-sm text-muted">{text}</span>
+        {number ? (
+          <span className="block font-medium text-primary tabular-nums">{number}</span>
+        ) : (
+          <span className="block text-sm text-muted">{text}</span>
+        )}
       </span>
       <Icon name="right" className="size-5 text-muted" />
     </>
   );
 }
 
+/** O número de agora de cada área; sem dado, fica a descrição. */
+function useNumbers(): Record<string, string | undefined> {
+  const month = monthOf(todaySP());
+  const last = addMonths(month, -1);
+  const limits = (useBudgetStatus(month).data ?? []).filter((r) => r.budget_cents !== null);
+  const items = useRecurringStatus(month).data ?? [];
+  const next = useForecast().data?.[0];
+  const past = useHistory(last).data?.find((m) => m.month === last);
+
+  const shortName = (m: string) => monthInText(m).split(' ')[0]!;
+  const left = limits.reduce((sum, r) => sum + r.budget_cents! - r.spent_cents, 0);
+  const missing = (kind: string) =>
+    items
+      .filter((r) => r.kind === kind && r.status !== 'paid')
+      .reduce((sum, r) => sum + r.amount_cents, 0);
+  const has = (kind: string) => items.some((r) => r.kind === kind);
+  const toPay = formatMoney(missing('expense'));
+  const toReceive = formatMoney(missing('income'));
+  const numbers: Record<string, string> = {};
+
+  if (limits.length > 0)
+    numbers['/orcamento'] =
+      left >= 0
+        ? tr(`Restam ${formatMoney(left)}`, `${formatMoney(left)} left`)
+        : tr(`Passou ${formatMoney(-left)}`, `${formatMoney(-left)} over`);
+  if (has('expense'))
+    numbers['/fixos'] = missing('expense')
+      ? tr(`Falta pagar ${toPay}`, `${toPay} left to pay`)
+      : tr('Tudo pago', 'All paid');
+  if (has('income'))
+    numbers['/receitas'] = missing('income')
+      ? tr(`Falta receber ${toReceive}`, `${toReceive} still to come`)
+      : tr('Tudo recebido', 'All received');
+  if (next)
+    numbers['/proximos-meses'] = tr(
+      `${formatMoney(next.forecast_cents)} de sobra em ${shortName(next.month)}`,
+      `${formatMoney(next.forecast_cents)} left in ${shortName(next.month)}`,
+    );
+  if (past)
+    numbers['/historico'] = tr(
+      `${formatMoney(past.realized_cents)} de sobra em ${shortName(last)}`,
+      `${formatMoney(past.realized_cents)} left in ${shortName(last)}`,
+    );
+  return numbers;
+}
+
 /** Entrada para tudo que organiza o mês: orçamento, fixos, renda, próximos meses e histórico. */
 export function Planning() {
   const hasHistory = useHasHistory();
+  const numbers = useNumbers();
   const toast = useToast();
   const next = addMonths(monthOf(todaySP()), 1);
   const nextName = monthInText(next).split(' ')[0]!;
@@ -103,7 +166,7 @@ export function Planning() {
         {AREAS.map((area) => (
           <li key={area.to}>
             <Link to={area.to} className={cardClass}>
-              <AreaContent area={area} />
+              <AreaContent area={area} number={numbers[area.to]} />
             </Link>
           </li>
         ))}
@@ -129,7 +192,7 @@ export function Planning() {
             </button>
           ) : (
             <Link to={HISTORY.to} className={cardClass}>
-              <AreaContent area={HISTORY} />
+              <AreaContent area={HISTORY} number={numbers[HISTORY.to]} />
             </Link>
           )}
         </li>

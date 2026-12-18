@@ -7,12 +7,13 @@ import { MoneyField } from '../../components/MoneyField';
 import { Segmented } from '../../components/Segmented';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { centsToInput } from '../../lib/money';
+import { centsToInput, formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
 import { CategoryPicker } from '../categories/CategoryPicker';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
+import { useSuggestions, type Suggestion } from './suggestions';
 import { tr } from '../../lib/i18n';
 
 type Kind = Transaction['kind'];
@@ -86,6 +87,20 @@ export function TransactionForm({
     }
   }
 
+  // Escolher uma sugestão remonta os campos (pela key) já preenchidos.
+  const [picked, setPicked] = useState<Suggestion>();
+  const [picks, setPicks] = useState(0);
+  const base = picked ?? initial;
+  const suggestions = (useSuggestions(!initial).data ?? []).filter((s) =>
+    categories.some((c) => c.id === s.category_id),
+  );
+
+  function pick(suggestion: Suggestion) {
+    setPicked(suggestion);
+    setPicks(picks + 1);
+    setErrors({});
+  }
+
   const options = recentFirst(categories, recent.data ?? []);
 
   return (
@@ -95,18 +110,39 @@ export function TransactionForm({
       <Segmented label={tr('Tipo', 'Type')} value={kind} options={KINDS} onChange={setKind} />
       <input type="hidden" name="kind" value={kind} />
 
+      {!initial && kind === 'expense' && suggestions.length > 0 && (
+        <div role="group" aria-label={tr('Repetir um gasto', 'Repeat an expense')}>
+          <p className="mb-1.5 text-sm font-medium">{tr('Repetir', 'Repeat')}</p>
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 md:-mx-6 md:px-6">
+            {suggestions.map((s) => (
+              <button
+                key={`${s.category_id}:${s.description}`}
+                type="button"
+                onClick={() => pick(s)}
+                className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary-soft px-4 text-sm font-medium text-primary transition hover:brightness-97 dark:hover:brightness-115"
+              >
+                <span className="max-w-40 truncate">{s.description}</span>
+                <span className="tabular-nums">{formatMoney(s.amount_cents)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <MoneyField
+        key={`amount-${picks}`}
         data-autofocus
         label={tr('Valor', 'Amount')}
         name="amount"
-        defaultValue={initial ? centsToInput(initial.amount_cents) : ''}
+        defaultValue={base ? centsToInput(base.amount_cents) : ''}
         error={errors.amount}
       />
 
       {kind === 'expense' && (
         <CategoryPicker
+          key={`category-${picks}`}
           options={options}
-          current={initial?.category_id}
+          current={base?.category_id}
           error={errors.category_id}
         />
       )}
@@ -118,14 +154,16 @@ export function TransactionForm({
         error={errors.occurred_on}
       />
       <Field
+        key={`description-${picks}`}
         label={tr('Descrição (opcional)', 'Description (optional)')}
         name="description"
         maxLength={140}
-        defaultValue={initial?.description ?? ''}
+        defaultValue={base?.description ?? ''}
         error={errors.description}
       />
 
-      <div className="flex gap-2 [&>*]:flex-1">
+      {/* Preso embaixo: o Salvar fica à vista mesmo sem rolar. */}
+      <div className="sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex gap-2 bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:-mx-6 md:-mb-6 md:px-6 md:pb-6 [&>*]:flex-1">
         {onDelete && (
           <Button variant="secondary" busy={deleting} disabled={save.isPending} onClick={remove}>
             {tr('Apagar', 'Delete')}

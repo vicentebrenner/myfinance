@@ -20,6 +20,7 @@ import {
   useGoalMovements,
   useGoals,
   useMoveGoal,
+  useRecentMovements,
   useSaveGoal,
   type Goal,
   type Movement,
@@ -28,6 +29,7 @@ import { BalanceChart } from '../features/goals/BalanceChart';
 import { EditMovementForm } from '../features/goals/EditMovementForm';
 import { GoalForm } from '../features/goals/GoalForm';
 import { goalLook } from '../features/goals/goalLook';
+import { goalEstimateText } from '../features/goals/goalPace';
 import { goalPercent } from '../features/goals/goalPercent';
 import { goalPaceText } from '../features/goals/goalText';
 import { MovementForm } from '../features/goals/MovementForm';
@@ -140,6 +142,7 @@ function Movements({ goal }: { goal: Goal }) {
 export function GoalDetail() {
   const { id } = useParams();
   const goals = useGoals();
+  const recent = useRecentMovements().data ?? [];
   const goal = goals.data?.find((g) => g.id === id);
   const [open, setOpen] = useState<Open>();
   const toast = useToast();
@@ -254,7 +257,9 @@ export function GoalDetail() {
           </div>
           {!goal.archived_at && (
             <>
-              <p className="text-sm text-muted">{goalPaceText(goal)}</p>
+              <p className="text-sm text-muted">
+                {[goalPaceText(goal), goalEstimateText(goal, recent)].filter(Boolean).join(' ')}
+              </p>
               <div className="flex w-full gap-2 [&>*]:flex-1">
                 <Button onClick={() => setOpen('deposit')}>{tr('Guardar', 'Save money')}</Button>
                 <Button variant="secondary" onClick={() => setOpen('withdrawal')}>

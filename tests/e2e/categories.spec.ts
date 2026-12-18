@@ -20,11 +20,10 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   await edit.getByRole('button', { name: 'Salvar' }).click();
   await expect(active.getByText('Pet', { exact: true })).toBeVisible();
 
-  // No celular a ordem muda arrastando; os botões de subir e descer ficam para telas maiores.
-  if (page.viewportSize()!.width >= 640) {
-    await page.getByRole('button', { name: 'Subir Pet' }).click();
-    await expect(active.getByRole('listitem').nth(10)).toContainText('Pet');
-  }
+  // A ordem muda arrastando; pelo teclado, as setas aparecem com o foco.
+  await page.getByRole('button', { name: 'Subir Pet' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(active.getByRole('listitem').nth(10)).toContainText('Pet');
 
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);

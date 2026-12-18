@@ -29,7 +29,7 @@ export function DueSoonList() {
   const rows = dueSoon([...(current.data ?? []), ...(crosses ? (next.data ?? []) : [])], today);
 
   return (
-    <Card aria-labelledby="due-title">
+    <Card aria-labelledby="due-title" className="max-lg:order-first">
       <CardTitle id="due-title" link={{ to: '/fixos', label: tr('Ver fixos', 'See all') }}>
         {tr('Vence em 7 dias', 'Due in 7 days')}
       </CardTitle>

@@ -92,11 +92,13 @@ test('mark as paid, unmark with undo, and see the commitment', async ({ page }) 
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(row(page, 'Internet')).toContainText('Pago em');
 
-  // Do mês atual até dezembro: Internet (89,90 neste mês, 99,90 nos outros) e as parcelas.
+  // Do mês atual até dezembro: Internet (89,90 neste mês, 99,90 nos outros) e as 10 parcelas.
+  // Em dezembro, o cartão mostra o ano seguinte, já sem a primeira parcela.
   const month = Number(new Date().toLocaleDateString('en-US', { month: 'numeric' }));
   const rest = 12 - month;
-  const cents = 8990 + rest * 9990 + Math.min(rest + 1, 10) * 30000;
-  await expect(page.getByRole('region', { name: 'Comprometido até dezembro' })).toContainText(
+  const cents =
+    month === 12 ? 12 * 9990 + 9 * 30000 : 8990 + rest * 9990 + Math.min(rest + 1, 10) * 30000;
+  await expect(page.getByRole('region', { name: /^Comprometido/ })).toContainText(
     (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
   );
 });

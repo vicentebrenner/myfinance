@@ -42,7 +42,7 @@ export function Dialog({
       onPointerDown={(e) => {
         if (e.target === ref.current && !typed.current) onClose();
       }}
-      className={`m-0 mt-auto max-h-[92dvh] w-full max-w-full animate-sheet overflow-y-auto rounded-t-3xl bg-surface p-0 text-text shadow-float backdrop:bg-black/40 backdrop:backdrop-blur-md md:m-auto md:animate-pop md:rounded-3xl ${wide ? 'md:max-w-2xl' : 'md:max-w-md'}`}
+      className={`m-0 mt-auto max-h-[92dvh] w-full max-w-full animate-sheet scroll-pb-24 overflow-y-auto rounded-t-3xl bg-surface p-0 text-text shadow-float backdrop:bg-black/40 backdrop:backdrop-blur-md md:m-auto md:animate-pop md:rounded-3xl ${wide ? 'md:max-w-2xl' : 'md:max-w-md'}`}
     >
       <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6">
         <div className="mb-4 flex items-center gap-2">

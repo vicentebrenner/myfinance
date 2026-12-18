@@ -24,6 +24,7 @@ import {
 import { useTransactionTotals } from '../features/transactions/useTransactionTotals';
 import { formatDayHeading, lastDayOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
+import { formatMoney } from '../lib/money';
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -43,6 +44,15 @@ function groupByDay(rows: ListedTransaction[]) {
     else days.push({ day: row.occurred_on, rows: [row] });
   }
   return days;
+}
+
+/** Saldo do dia: "−R$ 80,00" ou "+R$ 20,00". */
+function dayTotal(rows: ListedTransaction[]) {
+  const cents = rows.reduce(
+    (sum, t) => sum + (t.kind === 'income' ? t.amount_cents : -t.amount_cents),
+    0,
+  );
+  return `${cents < 0 ? '−' : '+'}${formatMoney(Math.abs(cents))}`;
 }
 
 type Filters = Omit<ListFilters, 'categoryId'>;
@@ -89,6 +99,7 @@ export function Transactions() {
   const rows = list.data?.pages.flat() ?? [];
   const filtered = !!(filters.categoryId || search || state.kind !== 'all' || state.range);
   const emptyMonth = list.isSuccess && rows.length === 0 && !filtered;
+  const days = groupByDay(rows);
   const byDate = state.sort.startsWith('date');
   const today = todaySP();
 
@@ -111,7 +122,8 @@ export function Transactions() {
       actions={
         <>
           {!state.range && <MonthPicker month={month} onChange={setMonth} />}
-          <Button icon="plus" onClick={() => launch.open()}>
+          {/* No celular, o + da barra já faz isso. */}
+          <Button icon="plus" className="max-md:hidden" onClick={() => launch.open()}>
             {tr('Novo lançamento', 'New transaction')}
           </Button>
           <Menu
@@ -151,14 +163,9 @@ export function Transactions() {
         <>
           {totals && (
             <Card as="div" className="p-3! sm:p-5!">
-              <dl className="grid gap-2 sm:grid-cols-3">
+              <dl className="grid grid-cols-2 gap-2">
                 <Stat label={tr('Entrou', 'In')} cents={totals.income} className="text-primary" />
                 <Stat label={tr('Saiu', 'Out')} cents={totals.expense} />
-                <Stat
-                  label={tr('Saldo dos lançamentos', 'Balance')}
-                  cents={totals.income - totals.expense}
-                  className={totals.income < totals.expense ? 'text-danger' : ''}
-                />
               </dl>
             </Card>
           )}
@@ -192,14 +199,17 @@ export function Transactions() {
               ) : (
                 <div className="flex min-w-0 flex-col gap-5">
                   {byDate ? (
-                    groupByDay(rows).map(({ day, rows: ofDay }) => (
+                    days.map(({ day, rows: ofDay }, i) => (
                       <section key={day} aria-labelledby={`day-${day}`}>
-                        <h2
-                          id={`day-${day}`}
-                          className="mb-2 px-1 text-sm font-semibold text-muted"
-                        >
-                          {formatDayHeading(day, today)}
-                        </h2>
+                        <div className="mb-2 flex justify-between gap-3 px-1 text-sm text-muted">
+                          <h2 id={`day-${day}`} className="font-semibold">
+                            {formatDayHeading(day, today)}
+                          </h2>
+                          {/* O último dia carregado pode continuar na próxima página. */}
+                          {ofDay.length > 1 && !(list.hasNextPage && i === days.length - 1) && (
+                            <p className="tabular-nums">{dayTotal(ofDay)}</p>
+                          )}
+                        </div>
                         <ul aria-labelledby={`day-${day}`} className={listClass}>
                           {ofDay.map(renderRow)}
                         </ul>

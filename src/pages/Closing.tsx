@@ -362,16 +362,21 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
                   <CategoryBadge color={category?.color} icon={category?.icon} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{r.name}</p>
-                    <p className="text-sm text-muted">
-                      {tr(
-                        `Lançado ${formatMoney(r.launched)}`,
-                        `Recorded ${formatMoney(r.launched)}`,
-                      )}
-                      {r.budget_cents !== null &&
-                        tr(
-                          ` · Limite ${formatMoney(r.budget_cents)}`,
-                          ` · Limit ${formatMoney(r.budget_cents)}`,
+                    <p className="flex flex-wrap gap-x-3 text-sm whitespace-nowrap text-muted">
+                      <span>
+                        {tr(
+                          `Lançado ${formatMoney(r.launched)}`,
+                          `Recorded ${formatMoney(r.launched)}`,
                         )}
+                      </span>
+                      {r.budget_cents !== null && (
+                        <span>
+                          {tr(
+                            `Limite ${formatMoney(r.budget_cents)}`,
+                            `Limit ${formatMoney(r.budget_cents)}`,
+                          )}
+                        </span>
+                      )}
                     </p>
                   </div>
                   {inform ? (
@@ -382,7 +387,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
                     <>
                       <span className="flex items-center gap-1 text-sm font-medium text-primary">
                         <Icon name="check" className="size-4.5" />
-                        {tr('Está certo', 'Correct')}
+                        <span className="max-sm:sr-only">{tr('Está certo', 'Correct')}</span>
                       </span>
                       <IconButton
                         icon="pencil"
@@ -412,7 +417,12 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
         </ul>
       )}
       <Button type="submit" busy={close.isPending} className="self-start">
-        {tr(`Fechar ${monthInText(month)}`, `Close ${monthInText(month)}`)}
+        {rows.length > 0 && Object.keys(informed).length === 0
+          ? tr(
+              `Tudo certo, fechar ${monthInText(month).split(' ')[0]}`,
+              `All correct, close ${monthInText(month).split(' ')[0]}`,
+            )
+          : tr(`Fechar ${monthInText(month)}`, `Close ${monthInText(month)}`)}
       </Button>
     </form>
   );

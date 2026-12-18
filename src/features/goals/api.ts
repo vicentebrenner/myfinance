@@ -3,6 +3,7 @@ import { useSession } from '../../app/session';
 import { NotFoundError } from '../../lib/errors';
 import type { Database } from '../../types/database';
 import { loadSupabase } from '../auth/client';
+import { paceStart, type PaceMovement } from './goalPace';
 
 type Tables = Database['public']['Tables'];
 // A view não diz ao gerador que saldo e contagem nunca são nulos.
@@ -49,6 +50,25 @@ export function useGoalMovements(goalId: string) {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as Movement[];
+    },
+  });
+}
+
+/** Movimentações recentes de todas as caixinhas, para estimar o ritmo. */
+export function useRecentMovements() {
+  const userId = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['goal-movements', userId, 'recent'],
+    enabled: !!userId,
+    queryFn: async (): Promise<PaceMovement[]> => {
+      const supabase = await loadSupabase();
+      const { data, error } = await supabase
+        .from('savings_movements')
+        .select('goal_id, kind, amount_cents, occurred_on')
+        .gte('occurred_on', paceStart())
+        .order('occurred_on', { ascending: false });
+      if (error) throw error;
+      return data as PaceMovement[];
     },
   });
 }

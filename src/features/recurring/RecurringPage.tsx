@@ -153,8 +153,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
         <>
           <MonthPicker month={month} onChange={setMonth} />
           {rows.length > 0 && (
-            <Button icon="plus" onClick={() => setCreating({})}>
-              {texts.add}
+            <Button icon="plus" className="max-sm:px-3.5!" onClick={() => setCreating({})}>
+              <span className="max-sm:sr-only">{texts.add}</span>
             </Button>
           )}
         </>

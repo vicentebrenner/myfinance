@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Donut } from '../../components/charts';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
@@ -14,6 +14,7 @@ export function CategoryDonut({
   link: (id: string) => string;
 }) {
   const categories = useCategoryMap();
+  const navigate = useNavigate();
   const total = rows.reduce((sum, r) => sum + r.cents, 0);
   return (
     <div className="flex flex-col gap-5">
@@ -22,6 +23,7 @@ export function CategoryDonut({
           key: r.id,
           value: r.cents,
           className: colorLook(categories.get(r.id)?.color).stroke,
+          onClick: () => void navigate(link(r.id)),
         }))}
       >
         <span className="text-xs text-muted">Total</span>
