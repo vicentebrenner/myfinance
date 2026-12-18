@@ -127,7 +127,11 @@ export function GoogleButton({
 
   return (
     <>
-      <div ref={ref} className="flex min-h-11 justify-center" />
+      {/* Esconde o botão provisório do Google, que aparece sem estilo até o iframe carregar. */}
+      <div
+        ref={ref}
+        className="flex h-12 items-center justify-center overflow-hidden [&>div>div:first-child]:invisible"
+      />
       {failed && (
         <p role="alert" className="text-sm text-danger">
           O botão do Google não carregou. Confira a internet e recarregue a página.
