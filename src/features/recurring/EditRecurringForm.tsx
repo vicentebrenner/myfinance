@@ -1,11 +1,11 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { centsToInput } from '../../lib/money';
 import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
 import { CategoryChoice } from './CategoryChoice';
@@ -19,10 +19,7 @@ const SCOPES: { value: AmountScope; label: string }[] = [
 
 type Errors = Partial<Record<'name' | 'amount' | 'due_day' | 'category_id' | 'scope', string>>;
 
-/**
- * Edição. Nome, categoria e dia valem para todos os meses; o valor pergunta
- * "Só este mês" ou "Daqui pra frente" a partir do mês da tela.
- */
+/** Nome, categoria e dia valem para todos os meses; o valor pergunta a partir de quando. */
 export function EditRecurringForm({
   row,
   month,
@@ -37,11 +34,10 @@ export function EditRecurringForm({
   onDelete: () => void;
 }) {
   const id = useId();
-  const sending = useRef(false);
   const [amount, setAmount] = useState(centsToInput(row.amount_cents));
   const [scope, setScope] = useState<AmountScope>();
   const [errors, setErrors] = useState<Errors>({});
-  const [failure, setFailure] = useState<string>();
+  const { failure, send } = useSubmit();
   const update = useUpdateRecurring();
   const amountChanged = !sameAmount(amount, row.amount_cents);
   // Parcelado tem uma versão só: mudar o valor vale só para o mês.
@@ -49,7 +45,6 @@ export function EditRecurringForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name') ?? '').trim();
     const dueText = String(form.get('due_day') ?? '').trim();
@@ -68,9 +63,7 @@ export function EditRecurringForm({
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await update.mutateAsync({
         p_item: row.id,
         p_name: name,
@@ -79,11 +72,7 @@ export function EditRecurringForm({
         ...(amountChanged && { p_month: month, p_amount_cents: cents.data!, p_scope: scope! }),
       });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   const busy = update.isPending;

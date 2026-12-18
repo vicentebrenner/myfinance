@@ -1,4 +1,4 @@
-import { authErrorMessage } from '../features/auth/authErrors';
+import { authErrorMessage, OFFLINE } from '../features/auth/authErrors';
 import { tr } from './i18n';
 
 // Sem rede, o PostgREST não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
@@ -84,7 +84,6 @@ export class NotFoundError extends Error {
   }
 }
 
-/** Traduz um erro do Supabase (dados ou Auth) ou da rede para uma mensagem no idioma atual. */
 export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
     const { code, message, details } = error as {
@@ -97,8 +96,7 @@ export function errorMessage(error: unknown): string {
       return BY_MESSAGE[message]!;
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
-    if (typeof message === 'string' && FETCH_FAILED.test(message))
-      return tr('Sem conexão. Tente de novo.', 'No connection. Try again.');
+    if (typeof message === 'string' && FETCH_FAILED.test(message)) return OFFLINE;
     if (typeof code === 'string' && code in BY_CODE) return BY_CODE[code]!;
   }
   return authErrorMessage(error);

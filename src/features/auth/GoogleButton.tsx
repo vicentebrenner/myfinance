@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { authErrorMessage } from './authErrors';
+import { loadScript } from './loadScript';
+import { authErrorMessage, CAPTCHA_WAIT } from './authErrors';
 import { loadSupabase } from './client';
 import { LOCALE, tr } from '../../lib/i18n';
 
@@ -22,23 +23,6 @@ declare global {
 }
 
 const SCRIPT = 'https://accounts.google.com/gsi/client';
-let loading: Promise<void> | undefined;
-
-function loadScript(): Promise<void> {
-  if (window.google) return Promise.resolve();
-  loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = SCRIPT;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      loading = undefined;
-      reject(new Error('google'));
-    };
-    document.head.append(script);
-  });
-  return loading;
-}
 
 function randomNonce() {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
@@ -59,9 +43,8 @@ interface Props {
 }
 
 /**
- * Botão oficial do Google (Google Identity Services) no próprio site: o Google devolve um ID token
- * e o Supabase cria a sessão com `signInWithIdToken`. Assim a tela do Google mostra o MyFinance,
- * e não o endereço do Supabase. O nonce vai com hash para o Google e puro para o Supabase conferir.
+ * Botão do Google no próprio site: assim a tela de login mostra o MyFinance, e não o Supabase.
+ * O nonce vai com hash para o Google e puro para o Supabase conferir.
  */
 export function GoogleButton({
   clientId,
@@ -81,7 +64,7 @@ export function GoogleButton({
   useEffect(() => {
     let active = true;
     const nonce = randomNonce();
-    Promise.all([loadScript(), sha256Hex(nonce)])
+    Promise.all([loadScript(SCRIPT, !!window.google), sha256Hex(nonce)])
       .then(([, hashed]) => {
         if (!active || !ref.current || !window.google) return;
         window.google.accounts.id.initialize({
@@ -91,12 +74,7 @@ export function GoogleButton({
           callback: ({ credential }) => {
             const { captchaToken: token, onSignedIn: done, onError: fail } = latest.current;
             if (token === null) {
-              fail(
-                tr(
-                  'Aguarde a verificação de segurança terminar.',
-                  'Wait for the security check to finish.',
-                ),
-              );
+              fail(CAPTCHA_WAIT);
               return;
             }
             loadSupabase()

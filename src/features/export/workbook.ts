@@ -18,7 +18,6 @@ const money = (header: string) => ({ header, width: 14, type: 'money' as const }
 const number = (header: string) => ({ header, width: 12, type: 'number' as const });
 const text = (header: string, width: number) => ({ header, width });
 
-/** Os dados da conta em abas, uma por assunto. */
 export function toSheets(all: Everything): Sheet[] {
   const category = new Map(all.categories.map((c) => [c.id, c.name]));
   const goal = new Map(all.savings_goals.map((g) => [g.id, g.name]));

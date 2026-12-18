@@ -60,7 +60,6 @@ function Group({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-/** Uma linha: o que é à esquerda, o controle à direita. */
 function Row({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 sm:gap-x-6">

@@ -2,11 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { tr } from '../lib/i18n';
 import { IconButton } from './IconButton';
 
-/**
- * Janela modal: sobe de baixo no celular e fica no centro no computador, com o fundo borrado.
- * Abre ao montar; fechar (Esc, X ou clique fora) chama `onClose`, e o pai a desmonta.
- * O clique fora não fecha depois que a pessoa digitou algo.
- */
+/** Janela modal. O clique fora não fecha depois que a pessoa digitou algo. */
 export function Dialog({
   title,
   onClose,

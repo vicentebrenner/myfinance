@@ -166,7 +166,6 @@ function Highlights({ months }: { months: HistoryMonth[] }) {
   );
 }
 
-/** Um mês; tocar abre o resumo do fechamento. */
 function MonthCard({ month: m }: { month: HistoryMonth }) {
   const closed = m.closing_status === 'closed';
   return (

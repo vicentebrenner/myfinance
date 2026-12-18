@@ -138,7 +138,6 @@ function Movements({ goal }: { goal: Goal }) {
   );
 }
 
-/** Uma caixinha: progresso, guardar e resgatar; editar e encerrar ficam no menu. */
 export function GoalDetail() {
   const { id } = useParams();
   const goals = useGoals();

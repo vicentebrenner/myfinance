@@ -3,7 +3,6 @@ import { formatMonth, formatShortMonth } from '../lib/dates';
 import { tr } from '../lib/i18n';
 import { IconButton } from './IconButton';
 
-/** Ano com setas e os 12 meses. */
 export function MonthGrid({
   value,
   start,

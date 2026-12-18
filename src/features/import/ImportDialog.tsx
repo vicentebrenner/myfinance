@@ -49,7 +49,6 @@ interface Checked {
 const cellText = (cell: Cell) =>
   cell instanceof Date ? formatDate(cell.toISOString().slice(0, 10)) : String(cell ?? '');
 
-/** Importar em 3 passos: enviar o arquivo, dizer as colunas e conferir antes de gravar. */
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<Loaded>();
   const [checked, setChecked] = useState<Checked>();

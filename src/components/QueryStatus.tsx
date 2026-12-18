@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { OFFLINE } from '../features/auth/authErrors';
 import { errorMessage } from '../lib/errors';
 import { Alert } from './Alert';
 import { tr } from '../lib/i18n';
@@ -8,8 +9,6 @@ export type QueryLike = Pick<
   UseQueryResult,
   'isPending' | 'isError' | 'error' | 'fetchStatus' | 'refetch'
 >;
-
-const OFFLINE = tr('Sem conexão. Tente de novo.', 'No connection. Try again.');
 
 /** Estados de uma consulta: carregando, sem conexão, erro com "Tentar de novo" e, por fim, o conteúdo. */
 export function QueryStatus({ query, children }: { query: QueryLike; children: ReactNode }) {

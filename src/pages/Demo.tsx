@@ -9,7 +9,6 @@ import { useCaptcha } from '../features/auth/useCaptcha';
 import { errorMessage } from '../lib/errors';
 import { lang, tr } from '../lib/i18n';
 
-/** "Testar sem conta": login anônimo (com Turnstile em produção) e dados fictícios. */
 export function Demo() {
   const { session, loading } = useSession();
   const navigate = useNavigate();

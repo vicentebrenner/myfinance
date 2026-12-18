@@ -25,7 +25,6 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'amount_asc', label: tr('Menor valor', 'Lowest amount') },
 ];
 
-/** Uma barra só: pesquisa, tipo e o painel "Filtros". Filtro ligado vira etiqueta que dá para tirar. */
 export function FilterBar({
   filters,
   onChange,

@@ -3,11 +3,7 @@ import { loadSupabase } from './client';
 
 export type ExchangeState = 'working' | 'ok' | 'invalid' | 'cancelled';
 
-/**
- * Troca o `?code=` do link do e-mail (ou do Google) por uma sessão.
- * Link sem código, com erro na URL, usado de novo ou aberto em outro aparelho vira 'invalid'.
- * `error=access_denied` sem `otp_expired` é o usuário que cancelou no Google: 'cancelled'.
- */
+/** Troca o `?code=` do e-mail ou do Google por uma sessão. `cancelled`: a pessoa desistiu no Google. */
 export function useCodeExchange(): ExchangeState {
   const [state, setState] = useState<ExchangeState>('working');
   const started = useRef(false);

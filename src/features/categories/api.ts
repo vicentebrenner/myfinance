@@ -33,7 +33,6 @@ export function useCategories() {
   });
 }
 
-/** Categorias por id, para mostrar cor e ícone. */
 export function useCategoryMap() {
   const data = useCategories().data;
   return useMemo(() => new Map(data?.map((c) => [c.id, c])), [data]);

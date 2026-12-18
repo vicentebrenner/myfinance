@@ -13,7 +13,6 @@
   --color-primary-btn: #1e5a3c;
   --color-on-primary: #ffffff;
   --color-primary-soft: #e2efe6;
-  --color-mint: #a7d3b5;
   --color-track: #e3e8df;
   --color-alert: #b8661a;
   --color-alert-text: #924a0b;
@@ -46,7 +45,6 @@
   --color-primary-btn: #2f7a52;
   --color-on-primary: #ffffff;
   --color-primary-soft: #1d3527;
-  --color-mint: #a7d3b5;
   --color-track: #2a3a30;
   --color-alert: #f0a24b;
   --color-alert-text: #f0a24b;
@@ -79,7 +77,6 @@
   --color-primary-btn: var(--color-primary-btn);
   --color-on-primary: var(--color-on-primary);
   --color-primary-soft: var(--color-primary-soft);
-  --color-mint: var(--color-mint);
   --color-track: var(--color-track);
   --color-alert: var(--color-alert);
   --color-alert-text: var(--color-alert-text);

@@ -45,6 +45,11 @@ export function lastDayOf(month: string): string {
   return next.toISOString().slice(0, 10);
 }
 
+/** Só o nome do mês no meio de uma frase: 'janeiro' ('January'). */
+export function monthNameInText(month: string): string {
+  return monthInText(month).split(' ')[0]!;
+}
+
 /** O mês no meio de uma frase: 'janeiro de 2027' (em inglês, sempre com maiúscula). */
 export function monthInText(month: string): string {
   return lang === 'en' ? formatMonth(month) : formatMonth(month).toLowerCase();
@@ -66,16 +71,6 @@ export function formatDayMonth(date: string): string {
 export function formatDate(date: string): string {
   const year = date.slice(0, 4);
   return `${formatDayMonth(date)}${lang === 'en' ? ', ' : '/'}${year}`;
-}
-
-/** Valor de `<input type="month">` ('YYYY-MM') → 'YYYY-MM-01'. */
-export function monthInputToMonth(value: string): string {
-  return `${value}-01`;
-}
-
-/** 'YYYY-MM-01' → valor de `<input type="month">` ('YYYY-MM'). */
-export function monthToMonthInput(month: string): string {
-  return month.slice(0, 7);
 }
 
 /** Soma n dias a um 'YYYY-MM-DD'. */

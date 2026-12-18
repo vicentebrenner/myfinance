@@ -7,7 +7,6 @@ const PAGE = 1000;
 export interface Totals {
   income: number;
   expense: number;
-  /** Gastos por categoria, do maior para o menor. */
   categories: { id: string; cents: number }[];
 }
 

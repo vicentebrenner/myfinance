@@ -18,7 +18,6 @@ import {
 import { tr } from '../lib/i18n';
 import { formatMoney } from '../lib/money';
 
-/** Seis meses à frente: sobra em destaque, o que muda e o caminho para editar cada parte. */
 export function Forecast() {
   const forecast = useForecast();
   const commitments = useCommitments(monthOf(todaySP()));

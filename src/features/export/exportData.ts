@@ -117,7 +117,6 @@ export async function exportAllJson(): Promise<Blob> {
   return new Blob([json], { type: 'application/json' });
 }
 
-/** Planilha do Excel com uma aba por assunto, pronta para ler, filtrar e somar. */
 export async function exportXlsx(): Promise<Blob> {
   const [all, { toSheets }, { writeXlsx }] = await Promise.all([
     fetchEverything(),
@@ -129,7 +128,6 @@ export async function exportXlsx(): Promise<Blob> {
   });
 }
 
-/** Baixa o arquivo pelo navegador. */
 export function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

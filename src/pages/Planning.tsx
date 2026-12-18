@@ -6,7 +6,7 @@ import { useBudgetStatus } from '../features/budget/api';
 import { useHasHistory, useHistory } from '../features/closing/api';
 import { useForecast } from '../features/forecast/api';
 import { useRecurringStatus } from '../features/recurring/api';
-import { addMonths, formatMonth, monthInText, monthOf, todaySP } from '../lib/dates';
+import { addMonths, formatMonth, monthNameInText, monthOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
 import { formatMoney } from '../lib/money';
 
@@ -110,7 +110,6 @@ function useNumbers(): Record<string, string | undefined> {
   const next = useForecast().data?.[0];
   const past = useHistory(last).data?.find((m) => m.month === last);
 
-  const shortName = (m: string) => monthInText(m).split(' ')[0]!;
   const left = limits.reduce((sum, r) => sum + r.budget_cents! - r.spent_cents, 0);
   const missing = (kind: string) =>
     items
@@ -136,24 +135,23 @@ function useNumbers(): Record<string, string | undefined> {
       : tr('Tudo recebido', 'All received');
   if (next)
     numbers['/proximos-meses'] = tr(
-      `${formatMoney(next.forecast_cents)} de sobra em ${shortName(next.month)}`,
-      `${formatMoney(next.forecast_cents)} left in ${shortName(next.month)}`,
+      `${formatMoney(next.forecast_cents)} de sobra em ${monthNameInText(next.month)}`,
+      `${formatMoney(next.forecast_cents)} left in ${monthNameInText(next.month)}`,
     );
   if (past)
     numbers['/historico'] = tr(
-      `${formatMoney(past.realized_cents)} de sobra em ${shortName(last)}`,
-      `${formatMoney(past.realized_cents)} left in ${shortName(last)}`,
+      `${formatMoney(past.realized_cents)} de sobra em ${monthNameInText(last)}`,
+      `${formatMoney(past.realized_cents)} left in ${monthNameInText(last)}`,
     );
   return numbers;
 }
 
-/** Entrada para tudo que organiza o mês: orçamento, fixos, renda, próximos meses e histórico. */
 export function Planning() {
   const hasHistory = useHasHistory();
   const numbers = useNumbers();
   const toast = useToast();
   const next = addMonths(monthOf(todaySP()), 1);
-  const nextName = monthInText(next).split(' ')[0]!;
+  const nextName = monthNameInText(next);
   return (
     <Page
       title={tr('Planejamento', 'Planning')}

@@ -1,10 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
+import { useSubmit } from '../../components/useSubmit';
 import { todaySP } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useMoveGoal, type Goal, type Movement } from './api';
@@ -23,19 +23,15 @@ export function MovementForm({
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const move = useMoveGoal();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const parsed = parseForm(movementSchema, event.currentTarget);
     setErrors(parsed.errors ?? {});
     if (!parsed.data) return;
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await move.mutateAsync({
         id,
         goal_id: goal.id,
@@ -44,11 +40,7 @@ export function MovementForm({
         occurred_on: parsed.data.occurred_on,
       });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

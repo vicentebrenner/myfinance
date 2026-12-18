@@ -20,7 +20,6 @@ const BILLS = [
   { name: 'Streaming', cents: 3990, color: 'purple', icon: 'play' },
 ];
 
-/** Contas de exemplo: um toque marca ou desmarca como paga. */
 export function Bills() {
   const [paid, setPaid] = useState([true, true, false]);
   const due = BILLS.reduce((sum, b, i) => (paid[i] ? sum : sum + b.cents), 0);
@@ -87,7 +86,6 @@ const LIMITS = [
   },
 ];
 
-/** Limites de exemplo: arrastar o gasto mostra quanto resta ou quanto passou. */
 export function Limits() {
   const [spent, setSpent] = useState(LIMITS.map((l) => l.spent));
   return (
@@ -146,7 +144,6 @@ const GOALS: { name: string; start: number; target: number; icon: IconName; stro
 
 const DEPOSIT = 10000;
 
-/** Caixinhas de exemplo: cada toque guarda mais um pouco, até encher. */
 export function Goals() {
   const [percents, setPercents] = useState(GOALS.map((g) => g.start));
   return (
@@ -189,7 +186,6 @@ export function Goals() {
 
 const NEXT = [42000, 61000, 58000, 93000, 98000, 120000];
 
-/** Próximos meses de exemplo: tocar num mês mostra a sobra dele. */
 export function NextMonths() {
   const [selected, setSelected] = useState(0);
   const current = monthOf(todaySP());

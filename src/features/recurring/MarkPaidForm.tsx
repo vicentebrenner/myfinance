@@ -1,10 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
+import { useSubmit } from '../../components/useSubmit';
 import { todaySP } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
 import { useMarkPaid, type RecurringStatusRow } from './api';
 import { amountSchema, sameAmount } from './schema';
@@ -27,14 +27,12 @@ export function MarkPaidForm({
   const [amount, setAmount] = useState(planned);
   const [paidOn, setPaidOn] = useState(row.paid_on ?? todaySP());
   const [errors, setErrors] = useState<{ amount?: string; paid_on?: string }>({});
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const markPaid = useMarkPaid();
   const changed = !sameAmount(amount, row.amount_cents);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
     // Aceita 0: um mês de férias (R$ 0) também pode ser marcado como pago.
     const cents = amountSchema(true).safeParse(amount);
     const dateOk = ISO_DATE.test(paidOn);
@@ -46,9 +44,7 @@ export function MarkPaidForm({
       return;
     }
     setErrors({});
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await markPaid.mutateAsync({
         p_item: row.id,
         p_month: month,
@@ -56,11 +52,7 @@ export function MarkPaidForm({
         ...(cents.data !== row.amount_cents && { p_amount_cents: cents.data }),
       });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

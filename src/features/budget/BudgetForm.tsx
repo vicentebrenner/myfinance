@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { MoneyField } from '../../components/MoneyField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { centsToInput } from '../../lib/money';
 import { amountSchema } from '../recurring/schema';
 import { useSetBudget, type BudgetRow } from './api';
@@ -24,33 +24,25 @@ export function BudgetForm({
     row.budget_cents === null ? '' : centsToInput(row.budget_cents),
   );
   const [error, setError] = useState<string>();
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const setBudget = useSetBudget();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
     const cents = amountSchema(true).safeParse(amount);
     if (!cents.success) {
       setError(cents.error.issues[0]!.message);
       return;
     }
     setError(undefined);
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await setBudget.mutateAsync({
         p_category_id: row.category_id,
         p_month: month,
         p_amount_cents: cents.data,
       });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

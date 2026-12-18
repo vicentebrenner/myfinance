@@ -21,15 +21,15 @@ flowchart LR
 
 ## Pastas
 
-| Pasta                     | O que tem                                                            |
-| ------------------------- | -------------------------------------------------------------------- |
-| `src/app`                 | rotas, tela inicial, tema                                            |
-| `src/lib`                 | dinheiro, datas, cliente do Supabase, camada `api` (com modo `mock`) |
-| `src/styles`              | tokens dos temas                                                     |
-| `supabase/migrations`     | schema versionado                                                    |
-| `supabase/tests/database` | testes pgTAP                                                         |
-| `tests/api`               | isolamento entre usuários pela API                                   |
-| `tests/e2e`               | Playwright (celular e computador)                                    |
-| `tests/smoke`             | teste de fumaça em produção                                          |
-| `scripts`                 | checagens do build e prints do README (`npm run screenshots`)        |
-| `infra/cloudflare`        | Worker de roteamento e keep-alive                                    |
+| Pasta                     | O que tem                                                     |
+| ------------------------- | ------------------------------------------------------------- |
+| `src/app`                 | rotas, tela inicial, tema                                     |
+| `src/lib`                 | dinheiro, datas, cliente do Supabase                          |
+| `src/styles`              | tokens dos temas                                              |
+| `supabase/migrations`     | schema versionado                                             |
+| `supabase/tests/database` | testes pgTAP                                                  |
+| `tests/api`               | isolamento entre usuários pela API                            |
+| `tests/e2e`               | Playwright (celular e computador)                             |
+| `tests/smoke`             | teste de fumaça em produção                                   |
+| `scripts`                 | checagens do build e prints do README (`npm run screenshots`) |
+| `infra/cloudflare`        | Worker de roteamento e keep-alive                             |

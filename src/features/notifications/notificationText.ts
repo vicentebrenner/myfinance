@@ -26,7 +26,6 @@ export type Notification = Base &
     | { kind: 'closing'; month: string }
   );
 
-/** Texto do alerta e a tela que resolve. */
 export function notificationText(n: Notification): { title: string; detail: string; to: string } {
   switch (n.kind) {
     case 'late':

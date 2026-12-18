@@ -1,6 +1,6 @@
 import { tr } from '../../lib/i18n';
 
-const OFFLINE = tr('Sem conexão. Tente de novo.', 'No connection. Try again.');
+export const OFFLINE = tr('Sem conexão. Tente de novo.', 'No connection. Try again.');
 const RATE_LIMIT = tr(
   'Muitas tentativas. Espere um pouco e tente de novo.',
   'Too many attempts. Wait a moment and try again.',
@@ -64,7 +64,6 @@ const BY_CODE: Record<string, string> = {
   ),
 };
 
-/** Traduz um erro do Supabase Auth (ou da rede) para uma mensagem no idioma atual. */
 export function authErrorMessage(error: unknown): string {
   if (error instanceof TypeError) return OFFLINE;
   if (typeof error === 'object' && error !== null) {

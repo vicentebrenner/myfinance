@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
@@ -6,7 +6,7 @@ import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
@@ -35,32 +35,24 @@ export function RecurringForm({
   onDone: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
-  const sending = useRef(false);
   const [schedule, setSchedule] = useState<Schedule>('open_ended');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<string>();
+  const { failure, send } = useSubmit();
   const create = useCreateRecurring();
   const schedules = kind === 'income' ? SCHEDULES.slice(0, 2) : SCHEDULES;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const parsed = parseForm(recurringCreateSchema, event.currentTarget);
     if (parsed.errors) {
       setErrors(parsed.errors);
       return;
     }
     setErrors({});
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await create.mutateAsync({ p_id: id, ...parsed.data });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

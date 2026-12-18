@@ -11,7 +11,6 @@ import { pick, type Choice, type Picked } from './draft';
 const card =
   'flex min-h-14 items-center gap-2.5 rounded-2xl border-2 p-2 pr-3 text-left text-sm font-medium transition';
 
-/** Cartões para escolher; só quem foi escolhido ganha campo de valor. */
 export function Choices({
   label,
   options,

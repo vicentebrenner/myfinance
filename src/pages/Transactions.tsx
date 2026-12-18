@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
+import { listClass } from '../components/listClass';
 import { Card } from '../components/Card';
 import { CardTitle } from '../components/CardTitle';
 import { EmptyState } from '../components/EmptyState';
@@ -35,7 +36,6 @@ function useDebounced(value: string, ms: number) {
   return debounced;
 }
 
-/** Junta as linhas seguidas do mesmo dia. */
 function groupByDay(rows: ListedTransaction[]) {
   const days: { day: string; rows: ListedTransaction[] }[] = [];
   for (const row of rows) {
@@ -113,7 +113,6 @@ export function Transactions() {
       onOpen={() => launch.open(t)}
     />
   );
-  const listClass = 'divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card';
 
   return (
     <Page

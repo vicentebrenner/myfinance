@@ -5,8 +5,8 @@ import { DateField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { Segmented } from '../../components/Segmented';
+import { useSubmit } from '../../components/useSubmit';
 import { todaySP } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { centsToInput, formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
@@ -43,48 +43,36 @@ export function TransactionForm({
   onDelete?: (() => Promise<void>) | undefined;
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
-  const sending = useRef(false);
   const tried = useRef(false);
   const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<string>();
+  const { failure, send } = useSubmit();
   const categories = useCategoryOptions(initial?.category_id);
   const recent = useRecentCategoryIds();
   const save = useSaveTransaction();
   const [deleting, setDeleting] = useState(false);
 
   async function remove() {
-    setFailure(undefined);
     setDeleting(true);
-    try {
-      await onDelete!();
-    } catch (e) {
-      setFailure(errorMessage(e));
-      setDeleting(false);
-    }
+    await send(onDelete!);
+    setDeleting(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const parsed = parseForm(transactionSchema, event.currentTarget);
     if (parsed.errors) {
       setErrors(parsed.errors);
       return;
     }
     setErrors({});
-    setFailure(undefined);
-    sending.current = true;
     const row = { id, ...parsed.data };
-    try {
-      await save.mutateAsync({ row, isNew: !initial, retry: tried.current });
-      onDone(row);
-    } catch (e) {
+    await send(async () => {
+      const retry = tried.current;
       tried.current = true;
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+      await save.mutateAsync({ row, isNew: !initial, retry });
+      onDone(row);
+    });
   }
 
   // Escolher uma sugestão remonta os campos (pela key) já preenchidos.

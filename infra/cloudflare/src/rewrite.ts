@@ -1,10 +1,6 @@
 const BASE = '/myfinance';
 
-/**
- * Para onde mandar um pedido de vicentebrenner.com/myfinance*.
- * Modo keep: o caminho vai igual para o Render, só muda o host.
- * `null`: não é o app (ex.: /myfinancex), segue para a origem normal do domínio.
- */
+/** Endereço no Render para um pedido de /myfinance; `null` quando não é do app (ex.: /myfinancex). */
 export function rewriteToOrigin(url: URL, origin: string): URL | 'redirect-slash' | null {
   if (url.pathname === BASE) return 'redirect-slash';
   if (!url.pathname.startsWith(`${BASE}/`)) return null;

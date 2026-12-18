@@ -3,7 +3,6 @@ import { Field } from '../../components/Field';
 import { tr } from '../../lib/i18n';
 import { emailSuggestions, emailTypo } from './emailSuggestions';
 
-/** E-mail com sugestão do final (@gmail.com) e aviso de erro comum. */
 export function EmailField({ error }: { error?: string | undefined }) {
   const [value, setValue] = useState('');
   const suggestions = emailSuggestions(value);

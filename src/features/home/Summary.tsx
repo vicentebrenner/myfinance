@@ -2,17 +2,14 @@ import { Link } from 'react-router';
 import { Card } from '../../components/Card';
 import { QueryStatus } from '../../components/QueryStatus';
 import { Stat } from '../../components/Stat';
-import { addMonths, monthInText, monthOf, todaySP } from '../../lib/dates';
+import { addMonths, monthNameInText, monthOf, todaySP } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import { useMonthSummary } from '../budget/api';
 import { useClosings } from '../closing/api';
 import { compareText } from './compareText';
 
-/**
- * Número principal do mês: sobra prevista no mês atual e nos futuros, realizada nos passados.
- * Os valores vêm de `month_summary`; aqui só se escolhe o que mostrar.
- */
+/** Sobra do mês: prevista no atual e nos futuros, realizada nos passados. */
 export function Summary({ month }: { month: string }) {
   const current = monthOf(todaySP());
   const previousMonth = addMonths(month, -1);
@@ -23,7 +20,7 @@ export function Summary({ month }: { month: string }) {
   const past = month < current;
   const out = (x: { fixed_cents: number; variable_cents: number }) =>
     x.fixed_cents + x.variable_cents;
-  const previousName = monthInText(previousMonth).split(' ')[0]!;
+  const previousName = monthNameInText(previousMonth);
   const compare = (now: number, before: number) =>
     compareText(now, before, previousMonth) ??
     tr(`igual a ${previousName}`, `same as ${previousName}`);

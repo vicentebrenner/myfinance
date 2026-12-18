@@ -25,7 +25,7 @@ export default {
     });
   },
 
-  // Keep-alive diário: uma escrita real no banco para o Supabase grátis não pausar.
+  // Verificação diária: uma escrita real no banco.
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/keepalive`, {
       method: 'POST',

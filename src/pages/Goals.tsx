@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
+import { listClass } from '../components/listClass';
 import { Card } from '../components/Card';
 import { Dialog } from '../components/Dialog';
 import { EmptyState } from '../components/EmptyState';
@@ -71,7 +72,6 @@ function GoalCard({ goal, onDeposit }: { goal: Goal; onDeposit: () => void }) {
   );
 }
 
-/** Caixinhas abertas em cards, com o total guardado; as encerradas ficam num grupo recolhido. */
 export function Goals() {
   const goals = useGoals();
   // Nova caixinha, com o nome já preenchido quando vem de uma ideia pronta.
@@ -153,7 +153,7 @@ export function Goals() {
             </summary>
             <ul
               aria-label={tr('Caixinhas encerradas', 'Closed goals')}
-              className="mt-2 divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
+              className={`mt-2 ${listClass}`}
             >
               {closed.map((g) => (
                 <li key={g.id}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { loadScript } from './loadScript';
 import { lang, tr } from '../../lib/i18n';
 
 interface TurnstileOptions {
@@ -21,23 +22,6 @@ declare global {
 }
 
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-let loading: Promise<void> | undefined;
-
-function loadScript(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  loading ??= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = SCRIPT;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      loading = undefined;
-      reject(new Error('turnstile'));
-    };
-    document.head.append(script);
-  });
-  return loading;
-}
 
 interface Props {
   siteKey: string;
@@ -53,7 +37,7 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
   useEffect(() => {
     let id: string | undefined;
     let active = true;
-    loadScript()
+    loadScript(SCRIPT, !!window.turnstile)
       .then(() => {
         if (!active || !ref.current || !window.turnstile) return;
         id = window.turnstile.render(ref.current, {

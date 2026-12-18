@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from './Icon';
 
-/** Título de um card, com o caminho para a tela completa à direita. */
 export function CardTitle({
   id,
   children,

@@ -1,7 +1,6 @@
 import { Icon, type IconName } from '../../components/Icon';
 import { categoryIcon, colorLook } from './look';
 
-/** Ícone branco na cor da categoria, igual no app todo. */
 export function CategoryBadge({
   color,
   icon,

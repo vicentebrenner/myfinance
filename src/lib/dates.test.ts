@@ -4,9 +4,8 @@ import {
   formatDayMonth,
   formatMonth,
   lastDayOf,
-  monthInputToMonth,
   monthOf,
-  monthToMonthInput,
+  monthNameInText,
   todaySP,
 } from './dates';
 
@@ -41,10 +40,9 @@ describe('dates', () => {
     expect(lastDayOf('2027-12-01')).toBe('2027-12-31');
   });
 
-  it('formatDayMonth and month input conversions', () => {
+  it('formatDayMonth and monthNameInText', () => {
     expect(formatDayMonth('2027-02-09')).toBe('09/02');
-    expect(monthInputToMonth('2027-03')).toBe('2027-03-01');
-    expect(monthToMonthInput('2027-03-01')).toBe('2027-03');
+    expect(monthNameInText('2027-03-01')).toBe('março');
   });
 });
 

@@ -10,7 +10,6 @@ export interface Look {
 const option =
   'flex size-11 items-center justify-center rounded-full transition aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-primary';
 
-/** Escolha de cor e ícone da categoria. */
 export function LookPicker({ look, onChange }: { look: Look; onChange: (look: Look) => void }) {
   return (
     <div className="flex flex-col gap-4">

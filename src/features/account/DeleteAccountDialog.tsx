@@ -13,7 +13,6 @@ import { verifiedFactor, verifyCode } from '../mfa/mfa';
 
 const WORD = tr('excluir', 'delete');
 
-/** Pede a senha (conferida no banco); conta sem senha digita uma palavra. Com duas etapas, também o código. */
 export function DeleteAccountDialog({
   hasPassword,
   onClose,

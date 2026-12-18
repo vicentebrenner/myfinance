@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Tela de aviso no centro: página não encontrada, erro ou sem internet. */
 export function Message({
   art,
   title,

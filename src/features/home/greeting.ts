@@ -6,7 +6,6 @@ const spHour = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
-/** "Bom dia", "Boa tarde" ou "Boa noite", pelo horário de São Paulo. */
 export function greeting(now: Date = new Date()): string {
   const hour = Number(spHour.format(now));
   if (hour >= 5 && hour < 12) return tr('Bom dia', 'Good morning');

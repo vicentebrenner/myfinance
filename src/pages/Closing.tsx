@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert } from '../components/Alert';
+import { listClass } from '../components/listClass';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { CardTitle } from '../components/CardTitle';
@@ -14,6 +15,7 @@ import { Page } from '../components/Page';
 import { QueryStatus } from '../components/QueryStatus';
 import { Stat } from '../components/Stat';
 import { useToast } from '../components/useToast';
+import { useSubmit } from '../components/useSubmit';
 import {
   useBudgetStatus,
   useMonthSummary,
@@ -35,7 +37,7 @@ import { compareText } from '../features/home/compareText';
 import { SpendingDonut } from '../features/home/SpendingDonut';
 import { amountSchema } from '../features/recurring/schema';
 import { useLaunch } from '../features/transactions/useLaunch';
-import { addMonths, monthInText, monthOf, todaySP } from '../lib/dates';
+import { addMonths, monthInText, monthNameInText, monthOf, todaySP } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { LOCALE, tr } from '../lib/i18n';
 import { centsToInput, formatMoney } from '../lib/money';
@@ -154,7 +156,6 @@ export function Closing() {
 const dateText = (iso: string) =>
   new Date(iso).toLocaleDateString(LOCALE, { timeZone: 'America/Sao_Paulo' });
 
-/** Sobra em destaque, com entrou e saiu. No mês fechado, comparado com o anterior. */
 function Totals({
   summary: s,
   month,
@@ -242,7 +243,6 @@ function ReopenMenu({ month, name }: { month: string; name: string }) {
   );
 }
 
-/** Mês fechado: para onde foi o dinheiro e o que ficou dentro ou passou do limite. */
 function Report({ month, rows }: { month: string; rows: Row[] }) {
   const categories = useCategoryMap();
   const budgeted = rows.filter((r) => r.budget_cents !== null);
@@ -301,8 +301,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
     ),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const close = useCloseMonth();
   const toast = useToast();
   const categories = useCategoryMap();
@@ -315,7 +314,6 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
     const adjustments: Adjustment[] = [];
     const found: Record<string, string> = {};
     for (const [category_id, text] of Object.entries(informed)) {
@@ -325,16 +323,10 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
     }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await close.mutateAsync({ month, adjustments });
       toast.show(tr('Mês fechado.', 'Month closed.'));
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (
@@ -349,10 +341,7 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
         </p>
       )}
       {rows.length > 0 && (
-        <ul
-          aria-label={tr('Categorias', 'Categories')}
-          className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
-        >
+        <ul aria-label={tr('Categorias', 'Categories')} className={listClass}>
           {rows.map((r) => {
             const category = categories.get(r.category_id);
             const inform = r.category_id in informed;
@@ -419,8 +408,8 @@ function ClosingForm({ month, rows, reopened }: { month: string; rows: Row[]; re
       <Button type="submit" busy={close.isPending} className="self-start">
         {rows.length > 0 && Object.keys(informed).length === 0
           ? tr(
-              `Tudo certo, fechar ${monthInText(month).split(' ')[0]}`,
-              `All correct, close ${monthInText(month).split(' ')[0]}`,
+              `Tudo certo, fechar ${monthNameInText(month)}`,
+              `All correct, close ${monthNameInText(month)}`,
             )
           : tr(`Fechar ${monthInText(month)}`, `Close ${monthInText(month)}`)}
       </Button>

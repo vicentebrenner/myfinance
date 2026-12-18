@@ -16,12 +16,10 @@ export const lang: Lang =
 
 export const LOCALE = lang === 'en' ? 'en-US' : 'pt-BR';
 
-/** O texto no idioma atual. */
 export function tr(pt: string, en: string): string {
   return lang === 'en' ? en : pt;
 }
 
-/** Troca o idioma neste navegador e recarrega a página. */
 export function switchLang(next: Lang): void {
   localStorage.setItem(LANG_KEY, next);
   window.location.reload();

@@ -99,10 +99,7 @@ export function parseDate(cell: Cell, dayFirst: boolean): string | null {
 
 const INCOME = /^(entrada|receita|renda|income|credit|deposit|ganho|recebi)/;
 
-/**
- * Linhas do arquivo → lançamentos. O tipo vem da coluna Tipo; sem ela, do sinal:
- * se houver valor negativo, positivo é entrada; se todos forem positivos, são gastos.
- */
+/** Linhas do arquivo em lançamentos. Sem a coluna Tipo, vale o sinal: se há negativos, positivo é entrada. */
 export function buildRows(rows: Cell[][], headerRow: number, map: Mapping) {
   const data = rows
     .map((cells, i) => ({ cells, line: i + 1 }))

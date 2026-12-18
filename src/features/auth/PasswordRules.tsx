@@ -7,7 +7,6 @@ const RULES: { label: string; test: (password: string) => boolean }[] = [
   { label: tr('um número', 'one number'), test: (p) => /\d/.test(p) },
 ];
 
-/** Regras da senha, que vão ficando verdes enquanto a pessoa digita. */
 export function PasswordRules({ password }: { password: string }) {
   return (
     <ul

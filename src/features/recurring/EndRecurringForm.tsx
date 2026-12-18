@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { MonthField } from '../../components/DateField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { useEndRecurring, type RecurringStatusRow } from './api';
 import { tr } from '../../lib/i18n';
 
@@ -18,31 +18,25 @@ export function EndRecurringForm({
 }) {
   const [last, setLast] = useState(month);
   const [error, setError] = useState<string>();
+  const { failure, send } = useSubmit();
   const end = useEndRecurring();
-  const sending = useRef(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current) return;
     if (last < row.start_month) {
       setError(tr('O fim não pode ser antes do início.', "The end can't be before the start."));
       return;
     }
     setError(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await end.mutateAsync({ p_item: row.id, p_last_month: last });
       onDone();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {error && <Alert tone="error">{error}</Alert>}
+      {(error ?? failure) && <Alert tone="error">{error ?? failure}</Alert>}
       <p>
         <strong>{row.name}</strong>
         {tr(

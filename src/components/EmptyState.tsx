@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
-/** Tela ou bloco sem dados: ícone grande, uma frase e o que fazer. */
 export function EmptyState({
   icon,
   title,

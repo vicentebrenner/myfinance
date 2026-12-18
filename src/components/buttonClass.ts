@@ -8,7 +8,6 @@ const VARIANTS = {
 
 export type ButtonVariant = keyof typeof VARIANTS;
 
-/** Aparência de botão, também para links. */
 export function buttonClass(variant: ButtonVariant = 'primary', small = false): string {
   return `inline-flex items-center justify-center gap-2 rounded-full font-medium transition active:scale-[0.98] disabled:opacity-50 ${
     small ? 'min-h-9 px-4 text-sm' : 'min-h-11 px-5'

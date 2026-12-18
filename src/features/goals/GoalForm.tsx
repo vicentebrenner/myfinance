@@ -1,17 +1,16 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useSaveGoal, type Goal } from './api';
 import { goalSchema } from './schema';
 import { tr } from '../../lib/i18n';
 
-/** Nova caixinha ou edição: nome, meta e prazo opcional. */
 export function GoalForm({
   goal,
   name,
@@ -24,26 +23,18 @@ export function GoalForm({
 }) {
   const [id] = useState(() => goal?.id ?? crypto.randomUUID());
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const save = useSaveGoal();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const parsed = parseForm(goalSchema, event.currentTarget);
     setErrors(parsed.errors ?? {});
     if (!parsed.data) return;
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await save.mutateAsync({ id, input: parsed.data, isNew: !goal });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

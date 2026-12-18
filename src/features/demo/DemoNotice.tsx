@@ -10,11 +10,7 @@ import { signOutAndLeave } from '../auth/client';
 const DAY_MS = 24 * 3600_000;
 const seenKey = (userId: string) => `myfinance:demo-seen:${userId}`;
 
-/**
- * Demonstração: etiqueta e "Criar conta" no menu, e um pop-up de boas-vindas que aparece uma vez.
- * Depois de 24 h a limpeza de hora em hora apaga a conta, mas o token ainda vale até 1 h:
- * em vez de erros genéricos, o pop-up diz que acabou e oferece começar de novo.
- */
+/** Boas-vindas da demonstração e, depois de 24 h (quando os dados são apagados), o aviso de que acabou. */
 export function DemoNotice() {
   const { session } = useSession();
   const user = session?.user;
@@ -46,7 +42,6 @@ export function DemoNotice() {
       <span className="ml-2 hidden rounded-full bg-alert-soft px-3 py-1 text-xs font-semibold text-alert-text sm:inline">
         {tr('Demonstração', 'Demo')}
       </span>
-      {/* Sai da conta anônima e abre o cadastro do zero. */}
       <Button small className="mx-1" onClick={() => leave('/criar-conta')}>
         {tr('Criar conta', 'Sign up')}
       </Button>

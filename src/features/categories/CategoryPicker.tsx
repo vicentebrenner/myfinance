@@ -5,7 +5,6 @@ import { useCategories, type Category } from './api';
 import { CategoriesNotice } from './CategoriesNotice';
 import { categoryIcon, colorLook } from './look';
 
-/** Categorias em pílulas (rádio), com o ícone na cor de cada uma. */
 export function CategoryPicker({
   options,
   current,

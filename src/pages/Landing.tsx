@@ -46,7 +46,6 @@ const FEATURES: { title: string; text: string; tint: string; Visual: ComponentTy
   },
 ];
 
-/** Porta de entrada do site. Os números das ilustrações são só exemplos. */
 export function Landing() {
   const { session, loading } = useSession();
   if (!loading && session) return <Navigate to="/inicio" replace />;

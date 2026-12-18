@@ -5,8 +5,7 @@ import { RouterProvider } from 'react-router';
 import { createAppRouter } from './router';
 import { SessionContext } from './session';
 
-// As telas são lazy: a primeira de cada arquivo seria transformada no meio de um findBy, e com
-// todos os workers juntos isso passava do tempo de espera. Carregadas aqui, na coleta do arquivo.
+// As telas são lazy: carregar antes evita estourar o tempo de espera do findBy.
 await Promise.all(
   Object.values({
     ...import.meta.glob(['../pages/**/*.tsx', '!../pages/**/*.test.tsx']),

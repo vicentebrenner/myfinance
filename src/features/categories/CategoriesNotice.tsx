@@ -4,10 +4,7 @@ import { errorMessage } from '../../lib/errors';
 import type { Category } from './api';
 import { tr } from '../../lib/i18n';
 
-/**
- * O que mostrar no lugar das categorias quando não há opção para escolher:
- * erro, sem conexão (a busca fica pausada offline), carregando ou nenhuma ativa.
- */
+/** Aparece no lugar das categorias quando não há opção: erro, sem conexão, carregando ou nenhuma ativa. */
 export function CategoriesNotice({
   query,
   count,

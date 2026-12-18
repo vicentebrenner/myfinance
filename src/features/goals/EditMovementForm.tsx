@@ -1,37 +1,28 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { MoneyField } from '../../components/MoneyField';
-import { errorMessage } from '../../lib/errors';
+import { useSubmit } from '../../components/useSubmit';
 import { tr } from '../../lib/i18n';
 import { centsToInput } from '../../lib/money';
 import { amountSchema } from '../recurring/schema';
 import { useUpdateMovement, type Movement } from './api';
 
-/** Corrige o valor de algo já guardado ou resgatado. */
 export function EditMovementForm({ movement, onDone }: { movement: Movement; onDone: () => void }) {
   const [error, setError] = useState<string>();
-  const [failure, setFailure] = useState<string>();
-  const sending = useRef(false);
+  const { failure, send } = useSubmit();
   const update = useUpdateMovement();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current) return;
     const text = String(new FormData(event.currentTarget).get('amount') ?? '');
     const cents = amountSchema(false).safeParse(text);
     setError(cents.error?.issues[0]!.message);
     if (!cents.success) return;
-    setFailure(undefined);
-    sending.current = true;
-    try {
+    await send(async () => {
       await update.mutateAsync({ id: movement.id, amount_cents: cents.data });
       onDone();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      sending.current = false;
-    }
+    });
   }
 
   return (

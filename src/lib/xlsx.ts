@@ -104,7 +104,6 @@ function columnIndex(ref: string): number {
 const textOf = (el: Element) =>
   [...el.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('');
 
-/** Primeira aba do arquivo, linha por linha. */
 export function readXlsx(bytes: Uint8Array): Cell[][] {
   const files = unzipSync(bytes, { filter: (f) => /\.(xml|rels)$/.test(f.name) });
   const read = (path: string) => {

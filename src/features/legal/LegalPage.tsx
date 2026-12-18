@@ -15,7 +15,6 @@ const TABS = [
   { to: '/termos', label: tr('Termos', 'Terms') },
 ];
 
-/** Documento com abas, índice ao lado no computador e data à direita do título. */
 export function LegalPage({
   title,
   date,

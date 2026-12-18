@@ -18,7 +18,6 @@ function readCurrency(): Currency {
 /** Moeda da conta. Só muda símbolo e formato; como o idioma, fica fixa até a página recarregar. */
 export const currency = readCurrency();
 
-/** Troca a moeda neste navegador e recarrega a página. */
 export function switchCurrency(next: Currency): void {
   localStorage.setItem(CURRENCY_KEY, next);
   window.location.reload();
@@ -61,5 +60,4 @@ export function centsToInput(cents: number): string {
   return plain.format(cents / 100);
 }
 
-/** Exemplo nos campos de valor. */
 export const AMOUNT_PLACEHOLDER = lang === 'en' ? '0.00' : '0,00';

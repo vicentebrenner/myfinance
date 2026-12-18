@@ -1,4 +1,3 @@
-/** Barra de progresso nativa, na cor da categoria. */
 const TONES = {
   green: '[&::-webkit-progress-value]:bg-cat-green [&::-moz-progress-bar]:bg-cat-green',
   teal: '[&::-webkit-progress-value]:bg-cat-teal [&::-moz-progress-bar]:bg-cat-teal',

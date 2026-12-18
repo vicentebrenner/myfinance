@@ -6,7 +6,6 @@ import { tr } from '../../lib/i18n';
 import { CategoryDonut } from '../categories/CategoryDonut';
 import { useMonthSpending } from '../closing/api';
 
-/** Para onde foi o dinheiro: gastos do dia a dia do mês por categoria. */
 export function SpendingDonut({ month }: { month: string }) {
   const spending = useMonthSpending(month);
   const rows = (spending.data ?? [])

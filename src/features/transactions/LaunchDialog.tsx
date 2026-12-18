@@ -7,7 +7,6 @@ import { useDeleteTransaction, useRestoreTransaction, type Transaction } from '.
 import { TransactionForm } from './TransactionForm';
 import { LaunchContext } from './useLaunch';
 
-/** Pop-up Lançar, aberto de qualquer tela. */
 export function LaunchProvider({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState<{ initial: Transaction | undefined }>();
   const toast = useToast();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
+import { listClass } from '../components/listClass';
 import { buttonClass } from '../components/buttonClass';
 import { Card } from '../components/Card';
 import { Dialog } from '../components/Dialog';
@@ -31,7 +32,6 @@ import { formatMoney } from '../lib/money';
 
 const share = (r: BudgetRow) => r.spent_cents / Math.max(r.budget_cents!, 1);
 
-/** Gasto de quanto foi planejado, quanto ainda dá para gastar e, no mês atual, quantos dias faltam. */
 function Overview({ rows, month }: { rows: BudgetRow[]; month: string }) {
   const today = todaySP();
   const budget = rows.reduce((sum, r) => sum + r.budget_cents!, 0);
@@ -85,7 +85,6 @@ function Overview({ rows, month }: { rows: BudgetRow[]; month: string }) {
   );
 }
 
-/** Limite de gasto do dia a dia por categoria no mês, com o estado em texto. */
 export function Budget() {
   const [month, setMonth] = useMonthParam();
   const previous = addMonths(month, -1);
@@ -101,7 +100,6 @@ export function Budget() {
 
   const rows = status.data ?? [];
   const budgeted = rows.filter((r) => r.budget_cents !== null).sort((a, b) => share(b) - share(a));
-  // Quem já teve gasto no mês vem primeiro.
   const free = rows
     .filter((r) => r.budget_cents === null)
     .sort((a, b) => b.spent_cents - a.spent_cents);
@@ -238,10 +236,7 @@ export function Budget() {
                 <h2 id="free-title" className="mb-2 px-1 text-sm font-semibold text-muted">
                   {tr('Sem limite definido', 'No limit set')}
                 </h2>
-                <ul
-                  aria-labelledby="free-title"
-                  className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
-                >
+                <ul aria-labelledby="free-title" className={listClass}>
                   {shown.map((r) => {
                     const category = categories.get(r.category_id);
                     return (

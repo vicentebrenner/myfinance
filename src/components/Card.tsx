@@ -1,6 +1,5 @@
 import type { HTMLAttributes } from 'react';
 
-/** Bloco branco arredondado, a base de todas as telas. */
 export function Card({
   as: Tag = 'section',
   flush = false,

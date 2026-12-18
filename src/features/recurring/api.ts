@@ -70,10 +70,7 @@ export function useCreateRecurring() {
 
 export type AmountScope = 'this_month' | 'from_now';
 
-/**
- * Nome, categoria e dia valem para todos os meses; o valor (opcional) vale a partir de `p_month`.
- * Tudo numa transação só no banco. Item apagado em outro lugar volta P0002.
- */
+/** Nome, categoria e dia valem para todos os meses; o valor, a partir de `p_month`. */
 export function useUpdateRecurring() {
   return useRecurringMutation(
     async (args: {
@@ -136,7 +133,6 @@ export function useMarkPaid() {
   );
 }
 
-/** Desmarca o pagamento do mês. */
 export function useUnmarkPaid() {
   return useRecurringMutation(async ({ item, month }: { item: string; month: string }) => {
     const supabase = await loadSupabase();

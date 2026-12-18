@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { listClass } from '../../components/listClass';
 import { Card } from '../../components/Card';
 import { Ring } from '../../components/charts';
 import { Dialog } from '../../components/Dialog';
@@ -86,7 +87,6 @@ const TEXTS = {
 const GROUPS = ['late', 'pending', 'paid'] as const;
 const sum = (rows: RecurringStatusRow[]) => rows.reduce((total, r) => total + r.amount_cents, 0);
 
-/** Tela de gastos fixos ou de renda do mês escolhido. */
 export function RecurringPage({ kind }: { kind: Kind }) {
   const texts = TEXTS[kind];
   const [month, setMonth] = useMonthParam();
@@ -241,10 +241,7 @@ export function RecurringPage({ kind }: { kind: Kind }) {
                     >
                       {texts.groups[g]}
                     </h2>
-                    <ul
-                      aria-labelledby={`group-${g}`}
-                      className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
-                    >
+                    <ul aria-labelledby={`group-${g}`} className={listClass}>
                       {ofGroup.map((r) => (
                         <RecurringRow
                           key={r.id}

@@ -1,9 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 
-/**
- * Arrastar para mudar a ordem, com mouse ou dedo. `ids` é a ordem salva; enquanto arrasta,
- * `order` mostra a nova e `onDrop` recebe a ordem final.
- */
+/** Arrastar para mudar a ordem. `ids` é a ordem salva; `order`, a que aparece enquanto arrasta. */
 export function useDragOrder(ids: string[], onDrop: (ids: string[]) => void) {
   const [drag, setDrag] = useState<{ id: string; order: string[] }>();
 

@@ -3,7 +3,6 @@ import { BASENAME } from '../../app/basename';
 import { tr } from '../../lib/i18n';
 import { AppPreview } from '../landing/AppPreview';
 
-/** Entrar e Criar conta: formulário de um lado e o app do outro; no celular, só o formulário. */
 export function AuthSplit({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="grid flex-1 lg:grid-cols-2">

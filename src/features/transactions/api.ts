@@ -37,10 +37,7 @@ async function insertOnce(row: Transaction) {
 export function useSaveTransaction() {
   const invalidate = useInvalidate();
   return useMutation({
-    /**
-     * `retry`: o envio anterior pode ter chegado ao banco e o upsert ignora o id repetido,
-     * então grava também os valores atuais (a pessoa pode ter mudado algo antes de tentar de novo).
-     */
+    /** `retry`: o envio anterior pode ter gravado valores antigos com o mesmo id, então atualiza também. */
     mutationFn: async ({
       row,
       isNew,

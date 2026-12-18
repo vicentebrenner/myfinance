@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 
-/** Cartão no centro da tela. `icon`: resultado de uma ação (check, relógio). */
 export function AuthCard({
   title,
   icon,

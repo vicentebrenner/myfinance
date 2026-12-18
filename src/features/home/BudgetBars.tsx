@@ -12,7 +12,6 @@ import { budgetStatusText } from '../budget/statusText';
 import { useCategoryMap } from '../categories/api';
 import { CategoryBadge } from '../categories/CategoryBadge';
 
-/** Categorias com limite no mês, com a barra e o estado em texto. */
 export function BudgetBars({ month }: { month: string }) {
   const status = useBudgetStatus(month);
   const categories = useCategoryMap();

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
+import { listClass } from '../components/listClass';
 import { Card } from '../components/Card';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
@@ -117,10 +118,7 @@ export function Categories() {
             ))}
           </Select>
         </div>
-        <ul
-          aria-label={tr('Categorias ativas', 'Active categories')}
-          className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
-        >
+        <ul aria-label={tr('Categorias ativas', 'Active categories')} className={listClass}>
           {rows.map((c, i) => (
             <li
               key={c.id}
@@ -188,7 +186,7 @@ export function Categories() {
             </p>
             <ul
               aria-label={tr('Categorias arquivadas', 'Archived categories')}
-              className="divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card"
+              className={listClass}
             >
               {archived.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 px-4 py-2">
