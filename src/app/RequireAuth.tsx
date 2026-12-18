@@ -1,5 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { isKnownDevice, rememberDevice } from '../features/auth/client';
 import { needsMfaCode } from '../features/mfa/mfa';
 import { ProfileLangSync } from '../features/profile/ProfileLangSync';
 import { Loading } from './Loading';
@@ -13,6 +14,10 @@ const MfaChallenge = lazy(async () => ({
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
   const location = useLocation();
+  const realUser = !!session && !session.user.is_anonymous;
+  useEffect(() => {
+    if (realUser) rememberDevice();
+  }, [realUser]);
 
   if (loading) {
     return (
@@ -26,6 +31,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!session) {
+    if (!isKnownDevice()) return <Navigate to="/" replace />;
     return (
       <Navigate
         to="/entrar"

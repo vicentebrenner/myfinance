@@ -5,7 +5,7 @@ import { Button } from '../../components/Button';
 import { AuthCard } from '../auth/AuthCard';
 import { authErrorMessage } from '../auth/authErrors';
 import { signOutAndLeave } from '../auth/client';
-import { CONTACT } from '../legal/LegalPage';
+import { ContactLink } from '../legal/LegalPage';
 import { CodeForm } from './CodeForm';
 import { verifiedFactor } from './mfa';
 import { tr } from '../../lib/i18n';
@@ -31,10 +31,7 @@ export function MfaChallenge() {
           'Perdeu o acesso ao app autenticador? Escreva para ',
           'Lost access to your authenticator app? Write to ',
         )}
-        <a href={`mailto:${CONTACT}`} className="text-primary underline">
-          {CONTACT}
-        </a>
-        .
+        <ContactLink />.
       </p>
       <div>
         <Button

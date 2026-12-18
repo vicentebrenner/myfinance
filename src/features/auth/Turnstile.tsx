@@ -7,6 +7,7 @@ interface TurnstileOptions {
   'expired-callback'?: () => void;
   'error-callback'?: () => void;
   language?: string;
+  appearance?: 'interaction-only';
 }
 
 declare global {
@@ -58,6 +59,8 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
         id = window.turnstile.render(ref.current, {
           sitekey: siteKey,
           language: lang === 'en' ? 'en' : 'pt-br',
+          // Só aparece quando o Cloudflare precisa de um clique.
+          appearance: 'interaction-only',
           callback: (token) => {
             setFailed(undefined);
             onToken(token);
@@ -83,7 +86,7 @@ export function Turnstile({ siteKey, onToken, onWidgetId }: Props) {
 
   return (
     <>
-      <div ref={ref} />
+      <div ref={ref} className="empty:hidden" />
       {failed && (
         <p role="alert" className="text-sm text-danger">
           {failed === 'load'

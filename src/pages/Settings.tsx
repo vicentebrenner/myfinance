@@ -343,15 +343,16 @@ function ProfileForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     const parsed = parseForm(
       email ? profileSchema : profileSchema.pick({ displayName: true }),
-      event.currentTarget,
+      form,
     );
     setErrors(parsed.errors ?? {});
     setFailure(undefined);
     setNotice(undefined);
     if (!parsed.data) return;
-    const next = email ? (parsed.data as { email: string }).email : undefined;
+    const next = email && String(new FormData(form).get('email')).trim();
     setBusy(true);
     try {
       await update.mutateAsync({ display_name: parsed.data.displayName });

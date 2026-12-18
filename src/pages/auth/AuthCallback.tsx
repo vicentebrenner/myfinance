@@ -19,8 +19,6 @@ export function AuthCallback() {
         <p className="text-muted">{tr('Verificando o link…', 'Checking the link…')}</p>
       ) : exchange === 'cancelled' ? (
         <ExpiredLink
-          retryTo="/entrar"
-          retryLabel={tr('Tentar de novo', 'Try again')}
           message={tr(
             'Você cancelou a entrada com o Google.',
             'You canceled signing in with Google.',
@@ -31,7 +29,7 @@ export function AuthCallback() {
           )}
         />
       ) : (
-        <ExpiredLink retryTo="/entrar" retryLabel={tr('Ir para Entrar', 'Go to Sign in')} />
+        <ExpiredLink />
       )}
     </AuthCard>
   );

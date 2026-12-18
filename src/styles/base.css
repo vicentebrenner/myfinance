@@ -42,3 +42,14 @@
     }
   }
 }
+
+/* Seções da página inicial surgem ao rolar. Navegador sem suporte mostra tudo parado. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { PublicLayout } from './layouts/PublicLayout';
 import { Loading } from './Loading';
 import { NotFound } from './NotFound';
 import { RequireAuth } from './RequireAuth';
-
+import { RouteError } from './RouteError';
 import { BASENAME } from './basename';
 
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -16,15 +16,14 @@ export function createAppRouter() {
     [
       {
         element: <PublicLayout />,
+        errorElement: <RouteError />,
         HydrateFallback: Loading,
         children: [
           { index: true, lazy: page(() => import('../pages/Landing'), 'Landing') },
           { path: 'entrar', lazy: page(() => import('../pages/auth/SignIn'), 'SignIn') },
           { path: 'criar-conta', lazy: page(() => import('../pages/auth/SignUp'), 'SignUp') },
-          {
-            path: 'recuperar-senha',
-            lazy: page(() => import('../pages/auth/ForgotPassword'), 'ForgotPassword'),
-          },
+          // Recuperar senha é um pop-up sobre Entrar; links antigos continuam valendo.
+          { path: 'recuperar-senha', loader: () => redirect('/entrar?recuperar') },
           {
             path: 'redefinir-senha',
             lazy: page(() => import('../pages/auth/ResetPassword'), 'ResetPassword'),
@@ -45,6 +44,7 @@ export function createAppRouter() {
             <Outlet />
           </RequireAuth>
         ),
+        errorElement: <RouteError />,
         HydrateFallback: Loading,
         children: [
           {

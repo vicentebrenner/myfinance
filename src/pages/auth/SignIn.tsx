@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
-import { authErrorMessage } from '../../features/auth/authErrors';
-import { AuthCard } from '../../features/auth/AuthCard';
-import { GoogleButton } from '../../features/auth/GoogleButton';
+import { authErrorMessage, CAPTCHA_WAIT } from '../../features/auth/authErrors';
+import { AuthSplit, LegalLinks, Or } from '../../features/auth/AuthSplit';
 import { appUrl, loadSupabase, rememberAfterLogin } from '../../features/auth/client';
+import { ForgotPasswordDialog } from '../../features/auth/ForgotPasswordDialog';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
+import { GoogleButton } from '../../features/auth/GoogleButton';
 import { signInSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
 import { tr } from '../../lib/i18n';
@@ -15,6 +16,10 @@ import { tr } from '../../lib/i18n';
 export function SignIn() {
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/inicio';
+  // `?recuperar`: endereço antigo da página de recuperar senha.
+  const [params, setParams] = useSearchParams();
+  const [forgot, setForgot] = useState(() => params.has('recuperar'));
+  const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
@@ -32,15 +37,7 @@ export function SignIn() {
     setNotice(undefined);
     setUnconfirmedEmail(undefined);
     if (!parsed.data) return;
-    if (captcha.token === null) {
-      setFormError(
-        tr(
-          'Aguarde a verificação de segurança terminar.',
-          'Wait for the security check to finish.',
-        ),
-      );
-      return;
-    }
+    if (captcha.token === null) return setFormError(CAPTCHA_WAIT);
     setBusy(true);
     try {
       const supabase = await loadSupabase();
@@ -53,32 +50,22 @@ export function SignIn() {
     } catch (error) {
       clearPasswords(form);
       setFormError(authErrorMessage(error));
-      if ((error as { code?: string }).code === 'email_not_confirmed') {
+      if ((error as { code?: string }).code === 'email_not_confirmed')
         setUnconfirmedEmail(parsed.data.email);
-      }
     } finally {
       captcha.reset();
       setBusy(false);
     }
   }
 
-  async function resend() {
-    if (!unconfirmedEmail) return;
-    if (captcha.token === null) {
-      setFormError(
-        tr(
-          'Aguarde a verificação de segurança terminar.',
-          'Wait for the security check to finish.',
-        ),
-      );
-      return;
-    }
+  async function resend(to: string) {
+    if (captcha.token === null) return setFormError(CAPTCHA_WAIT);
     setBusy(true);
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.resend({
         type: 'signup',
-        email: unconfirmedEmail,
+        email: to,
         options: {
           emailRedirectTo: appUrl('/auth/callback'),
           captchaToken: captcha.token ?? undefined,
@@ -86,12 +73,7 @@ export function SignIn() {
       });
       if (error) throw error;
       setFormError(undefined);
-      setNotice(
-        tr(
-          `Enviamos um novo link para ${unconfirmedEmail}.`,
-          `We sent a new link to ${unconfirmedEmail}.`,
-        ),
-      );
+      setNotice(tr(`Enviamos um novo link para ${to}.`, `We sent a new link to ${to}.`));
     } catch (error) {
       setFormError(authErrorMessage(error));
     } finally {
@@ -117,20 +99,48 @@ export function SignIn() {
   }
 
   return (
-    <AuthCard title={tr('Entrar', 'Sign in')}>
+    <AuthSplit title={tr('Entrar', 'Sign in')}>
       {formError && <Alert tone="error">{formError}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
       {unconfirmedEmail && (
-        <Button variant="secondary" busy={busy} onClick={resend}>
+        <Button variant="secondary" busy={busy} onClick={() => void resend(unconfirmedEmail)}>
           {tr('Reenviar e-mail', 'Resend email')}
         </Button>
       )}
+      <div className="flex flex-col gap-1.5">
+        {googleClientId ? (
+          <GoogleButton
+            clientId={googleClientId}
+            captchaToken={captcha.token}
+            onSignedIn={() => navigate(from, { replace: true })}
+            onError={(message) => {
+              setFormError(message);
+              captcha.reset();
+            }}
+          />
+        ) : (
+          <Button variant="secondary" busy={busy} onClick={google}>
+            {tr('Entrar com Google', 'Sign in with Google')}
+          </Button>
+        )}
+        {/* A primeira entrada com o Google cria a conta. */}
+        <p className="text-center text-xs text-muted">
+          <LegalLinks
+            short
+            before={tr('Ao continuar, você aceita os ', 'By continuing, you accept the ')}
+          />
+          .
+        </p>
+      </div>
+      <Or />
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field
           label={tr('E-mail', 'Email')}
           name="email"
           type="email"
           autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
         />
         <Field
@@ -139,36 +149,36 @@ export function SignIn() {
           type="password"
           autoComplete="current-password"
           error={errors.password}
+          aside={
+            <button
+              type="button"
+              onClick={() => setForgot(true)}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              {tr('Esqueci minha senha', 'I forgot my password')}
+            </button>
+          }
         />
         {captcha.widget}
         <Button type="submit" busy={busy}>
           {tr('Entrar', 'Sign in')}
         </Button>
       </form>
-      <Link to="/recuperar-senha" className="text-sm text-primary">
-        {tr('Esqueci minha senha', 'I forgot my password')}
-      </Link>
-      {googleClientId ? (
-        <GoogleButton
-          clientId={googleClientId}
-          captchaToken={captcha.token}
-          onSignedIn={() => navigate(from, { replace: true })}
-          onError={(message) => {
-            setFormError(message);
-            captcha.reset();
-          }}
-        />
-      ) : (
-        <Button variant="secondary" busy={busy} onClick={google}>
-          {tr('Entrar com Google', 'Sign in with Google')}
-        </Button>
-      )}
-      <p className="text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         {tr('Não tem conta? ', "Don't have an account? ")}
-        <Link to="/criar-conta" className="font-medium text-primary">
+        <Link to="/criar-conta" className="font-medium text-primary hover:underline">
           {tr('Criar conta', 'Sign up')}
         </Link>
       </p>
-    </AuthCard>
+      {forgot && (
+        <ForgotPasswordDialog
+          email={email}
+          onClose={() => {
+            setForgot(false);
+            if (params.has('recuperar')) setParams({}, { replace: true });
+          }}
+        />
+      )}
+    </AuthSplit>
   );
 }

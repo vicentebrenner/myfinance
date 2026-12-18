@@ -2,12 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
+import { buttonClass } from '../../components/buttonClass';
 import { Field } from '../../components/Field';
-import { authErrorMessage } from '../../features/auth/authErrors';
 import { AuthCard } from '../../features/auth/AuthCard';
-import { GoogleButton } from '../../features/auth/GoogleButton';
+import { authErrorMessage, CAPTCHA_WAIT } from '../../features/auth/authErrors';
+import { AuthSplit, LegalLinks, Or } from '../../features/auth/AuthSplit';
 import { appUrl, loadSupabase } from '../../features/auth/client';
-import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
+import { EmailField } from '../../features/auth/EmailField';
+import { parseForm, type FieldErrors } from '../../features/auth/form';
+import { GoogleButton } from '../../features/auth/GoogleButton';
+import { PasswordRules } from '../../features/auth/PasswordRules';
 import { signUpSchema } from '../../features/auth/schemas';
 import { useCaptcha } from '../../features/auth/useCaptcha';
 import { lang, tr } from '../../lib/i18n';
@@ -15,6 +19,7 @@ import { lang, tr } from '../../lib/i18n';
 export function SignUp() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
+  const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState<string>();
   const [busy, setBusy] = useState(false);
   const captcha = useCaptcha();
@@ -23,27 +28,18 @@ export function SignUp() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const parsed = parseForm(signUpSchema, form);
+    const parsed = parseForm(signUpSchema, event.currentTarget);
     setErrors(parsed.errors ?? {});
     setFormError(undefined);
     if (!parsed.data) return;
-    if (captcha.token === null) {
-      setFormError(
-        tr(
-          'Aguarde a verificação de segurança terminar.',
-          'Wait for the security check to finish.',
-        ),
-      );
-      return;
-    }
-    const { email, password, displayName } = parsed.data;
+    if (captcha.token === null) return setFormError(CAPTCHA_WAIT);
+    const { email, displayName } = parsed.data;
     setBusy(true);
     try {
       const supabase = await loadSupabase();
       const { error } = await supabase.auth.signUp({
         email,
-        password,
+        password: parsed.data.password,
         options: {
           data: { display_name: displayName, lang },
           emailRedirectTo: appUrl('/auth/callback'),
@@ -53,7 +49,7 @@ export function SignUp() {
       if (error) throw error;
       setSentTo(email);
     } catch (error) {
-      clearPasswords(form);
+      setPassword('');
       setFormError(authErrorMessage(error));
     } finally {
       captcha.reset();
@@ -61,25 +57,51 @@ export function SignUp() {
     }
   }
 
-  if (sentTo) {
+  if (sentTo)
     return (
-      <AuthCard title={tr('Confirme seu e-mail', 'Confirm your email')}>
-        <Alert tone="success">
+      <AuthCard icon="mail" title={tr('Confirme seu e-mail', 'Confirm your email')}>
+        <p role="status">
           {tr(
             `Enviamos um link para ${sentTo}. Abra o e-mail e clique no link para ativar a conta.`,
             `We sent a link to ${sentTo}. Open the email and click the link to activate your account.`,
           )}
-        </Alert>
-        <Link to="/entrar" className="text-sm text-primary">
+        </p>
+        <p className="text-sm text-muted">
+          {tr('Não chegou? Olhe também no spam.', "Didn't get it? Check the spam folder too.")}
+        </p>
+        <Link to="/entrar" className={buttonClass('secondary')}>
           {tr('Voltar para Entrar', 'Back to Sign in')}
         </Link>
       </AuthCard>
     );
-  }
 
   return (
-    <AuthCard title={tr('Criar conta', 'Sign up')}>
+    <AuthSplit title={tr('Criar conta', 'Sign up')}>
       {formError && <Alert tone="error">{formError}</Alert>}
+      {googleClientId && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <GoogleButton
+              clientId={googleClientId}
+              captchaToken={captcha.token}
+              text="signup_with"
+              onSignedIn={() => navigate('/inicio', { replace: true })}
+              onError={(message) => {
+                setFormError(message);
+                captcha.reset();
+              }}
+            />
+            <p className="text-center text-xs text-muted">
+              <LegalLinks
+                short
+                before={tr('Ao continuar, você aceita os ', 'By continuing, you accept the ')}
+              />
+              .
+            </p>
+          </div>
+          <Or />
+        </>
+      )}
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field
           label={tr('Nome', 'Name')}
@@ -88,45 +110,27 @@ export function SignUp() {
           maxLength={60}
           error={errors.displayName}
         />
-        <Field
-          label={tr('E-mail', 'Email')}
-          name="email"
-          type="email"
-          autoComplete="email"
-          error={errors.email}
-        />
+        <EmailField error={errors.email} />
         <Field
           label={tr('Senha', 'Password')}
           name="password"
           type="password"
           autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
-        <Field
-          label={tr('Confirmar senha', 'Confirm password')}
-          name="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          error={errors.confirmPassword}
-        />
+        <PasswordRules password={password} />
         <div className="flex flex-col gap-1">
-          <label className="flex items-start gap-2 text-sm">
+          <label className="flex min-h-9 items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               name="acceptTerms"
               aria-invalid={errors.acceptTerms ? true : undefined}
-              className="mt-1"
+              className="size-5 shrink-0 accent-primary-btn"
             />
             <span>
-              {tr('Li e aceito os ', 'I have read and accept the ')}
-              <Link to="/termos" className="text-primary">
-                {tr('Termos de Uso', 'Terms of Use')}
-              </Link>
-              {tr(' e a ', ' and the ')}
-              <Link to="/privacidade" className="text-primary">
-                {tr('Política de Privacidade', 'Privacy Policy')}
-              </Link>
-              .
+              <LegalLinks short before={tr('Aceito os ', 'I accept the ')} />
             </span>
           </label>
           {errors.acceptTerms && <p className="text-sm text-danger">{errors.acceptTerms}</p>}
@@ -136,40 +140,12 @@ export function SignUp() {
           {tr('Criar conta', 'Sign up')}
         </Button>
       </form>
-      {googleClientId && (
-        <>
-          <GoogleButton
-            clientId={googleClientId}
-            captchaToken={captcha.token}
-            text="signup_with"
-            onSignedIn={() => navigate('/inicio', { replace: true })}
-            onError={(message) => {
-              setFormError(message);
-              captcha.reset();
-            }}
-          />
-          <p className="text-xs text-muted">
-            {tr(
-              'Ao continuar com o Google, você aceita os ',
-              'By continuing with Google, you accept the ',
-            )}
-            <Link to="/termos" className="text-primary">
-              {tr('Termos de Uso', 'Terms of Use')}
-            </Link>
-            {tr(' e a ', ' and the ')}
-            <Link to="/privacidade" className="text-primary">
-              {tr('Política de Privacidade', 'Privacy Policy')}
-            </Link>
-            .
-          </p>
-        </>
-      )}
-      <p className="text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         {tr('Já tem conta? ', 'Already have an account? ')}
-        <Link to="/entrar" className="font-medium text-primary">
+        <Link to="/entrar" className="font-medium text-primary hover:underline">
           {tr('Entrar', 'Sign in')}
         </Link>
       </p>
-    </AuthCard>
+    </AuthSplit>
   );
 }

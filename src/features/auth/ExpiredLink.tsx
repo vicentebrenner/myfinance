@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Alert } from '../../components/Alert';
+import { buttonClass } from '../../components/buttonClass';
 import { tr } from '../../lib/i18n';
 
 const CONFIRM_HINT = tr(
@@ -8,13 +9,9 @@ const CONFIRM_HINT = tr(
 );
 
 export function ExpiredLink({
-  retryTo,
-  retryLabel,
   message = tr('Este link expirou ou já foi usado.', 'This link has expired or was already used.'),
   hint = CONFIRM_HINT,
 }: {
-  retryTo: string;
-  retryLabel: string;
   message?: string;
   hint?: string;
 }) {
@@ -22,14 +19,9 @@ export function ExpiredLink({
     <>
       <Alert tone="error">{message}</Alert>
       <p className="text-sm text-muted">{hint}</p>
-      <div className="flex gap-4 text-sm">
-        <Link to={retryTo} className="font-medium text-primary">
-          {retryLabel}
-        </Link>
-        <Link to="/entrar" className="text-primary">
-          {tr('Entrar', 'Sign in')}
-        </Link>
-      </div>
+      <Link to="/entrar" className={buttonClass()}>
+        {tr('Ir para Entrar', 'Go to Sign in')}
+      </Link>
     </>
   );
 }

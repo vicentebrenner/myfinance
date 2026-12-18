@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Alert } from '../components/Alert';
+import { Icon } from '../components/Icon';
 import { authErrorMessage } from '../features/auth/authErrors';
 import { loadSupabase } from '../features/auth/client';
 import { useCaptcha } from '../features/auth/useCaptcha';
@@ -61,8 +62,8 @@ export function Demo() {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-12">
-      <h1 className="text-2xl font-semibold">
+    <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-12 text-center">
+      <h1 className="text-2xl font-bold">
         {tr('Preparando a demonstração', 'Preparing the demo')}
       </h1>
       {error ? (
@@ -73,11 +74,12 @@ export function Demo() {
           </button>
         </Alert>
       ) : (
-        <p role="status" className="text-muted">
-          {!anonymous && captcha.token === null
-            ? tr('Confirme que você é humano para começar.', 'Confirm you are human to start.')
-            : tr('Criando dados fictícios...', 'Creating sample data...')}
-        </p>
+        <>
+          <Icon name="piggy" className="size-20 animate-bounce text-primary" />
+          <p role="status" className="text-muted">
+            {tr('Só um instante.', 'Just a moment.')}
+          </p>
+        </>
       )}
       {!anonymous && captcha.widget}
     </main>

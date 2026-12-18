@@ -1,269 +1,277 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { buttonClass } from '../components/buttonClass';
+import { Donut } from '../components/charts';
+import { Icon } from '../components/Icon';
+import { IconButton } from '../components/IconButton';
 import { Logo } from '../components/Logo';
-import { useSetBudget } from '../features/budget/api';
-import { useCategories, type Category } from '../features/categories/api';
-import { useProfile, useUpdateProfile } from '../features/profile/useProfile';
-import { useCreateRecurring, useSetRecurringAmount } from '../features/recurring/api';
+import { MoneyField } from '../components/MoneyField';
+import { Choices } from '../features/onboarding/Choices';
+import {
+  amountErrors,
+  BILLS,
+  newDraft,
+  SPENDING,
+  summary,
+  type Draft,
+} from '../features/onboarding/draft';
+import { useFinishOnboarding } from '../features/onboarding/useFinishOnboarding';
+import { useProfile } from '../features/profile/useProfile';
 import { amountSchema } from '../features/recurring/schema';
-import { monthOf, todaySP } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
-import { AMOUNT_PLACEHOLDER } from '../lib/money';
+import { formatMoney } from '../lib/money';
 
-/** Sugestões do passo 2, com a categoria padrão de cada uma. */
-const SUGGESTIONS = [
-  { name: 'Internet', category: tr('Contas', 'Bills') },
-  { name: tr('Celular', 'Cell phone'), category: tr('Contas', 'Bills') },
-  { name: 'Streaming', category: tr('Assinaturas', 'Subscriptions') },
-  { name: tr('Aluguel', 'Rent'), category: tr('Moradia', 'Housing') },
+const STEPS = [
+  {
+    title: tr('Quanto você recebe por mês?', 'How much do you earn per month?'),
+    text: tr(
+      'Só você vê esse valor. Ele serve apenas para calcular quanto sobra no seu mês.',
+      'Only you can see this amount. It is only used to work out how much is left each month.',
+    ),
+  },
+  {
+    title: tr('Quais contas você paga todo mês?', 'Which bills do you pay every month?'),
+    text: tr(
+      'Toque nas que você tem e diga o valor de cada uma.',
+      'Tap the ones you have and tell us the amount of each.',
+    ),
+  },
+  {
+    title: tr(
+      'Quais gastos você quer acompanhar?',
+      'Which spending do you want to keep an eye on?',
+    ),
+    text: tr(
+      'Escolha e diga quanto pretende gastar por mês. O app avisa quando estiver perto.',
+      'Choose them and say how much you plan to spend per month. The app warns you when you get close.',
+    ),
+  },
 ];
 
-const TITLES = [
-  tr('Quanto você recebe por mês?', 'How much do you earn per month?'),
-  tr('Quais contas fixas você tem?', 'Which fixed bills do you have?'),
-  tr(
-    'Quanto quer gastar no mercado por mês?',
-    'How much do you want to spend on groceries per month?',
-  ),
-];
-
-/** Categoria ativa pelo nome; se a pessoa renomeou ou arquivou, cai em Outros ou na primeira ativa. */
-function findCategory(categories: Category[], name: string) {
-  const active = categories.filter((c) => !c.archived_at);
+function Left({ left }: { left: number }) {
   return (
-    active.find((c) => c.name === name) ??
-    active.find((c) => c.name === tr('Outros', 'Other')) ??
-    active[0]
+    <span className={`font-bold tabular-nums ${left < 0 ? 'text-danger' : 'text-primary'}`}>
+      {formatMoney(left)}
+    </span>
   );
 }
 
-interface Ids {
-  income: string;
-  fixed: string[];
-}
-
-/**
- * Ids gerados uma vez e guardados na aba: tentar de novo depois de uma falha ou
- * recarregar a página no meio não duplica a renda nem os fixos.
- */
-function loadIds(key: string): Ids {
-  const saved = sessionStorage.getItem(key);
-  if (saved) return JSON.parse(saved) as Ids;
-  const ids = { income: crypto.randomUUID(), fixed: SUGGESTIONS.map(() => crypto.randomUUID()) };
-  sessionStorage.setItem(key, JSON.stringify(ids));
-  return ids;
-}
-
-/** Primeiro acesso: 3 passos curtos e puláveis (renda, fixos, mercado). Depois, Início. */
+/** Primeiro acesso: 3 passos curtos e puláveis, com a sobra ao vivo. Só grava no fim. */
 export function Onboarding() {
-  const [step, setStep] = useState(0);
-  const idsKey = `myfinance:onboarding:${useSession().session?.user.id}`;
-  const [ids] = useState(() => loadIds(idsKey));
+  // Na aba: recarregar a página no meio não perde nem duplica nada.
+  const key = `myfinance:onboarding:${useSession().session?.user.id}`;
+  const [draft, setDraft] = useState<Draft>(() => {
+    const saved = sessionStorage.getItem(key);
+    return saved ? (JSON.parse(saved) as Draft) : newDraft();
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const sending = useRef(false);
-  const navigate = useNavigate();
-  const categories = useCategories();
-  const createRecurring = useCreateRecurring();
-  const setAmount = useSetRecurringAmount();
-  const setBudget = useSetBudget();
-  const updateProfile = useUpdateProfile();
+  const [finished, setFinished] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const finish = useFinishOnboarding();
   const profile = useProfile();
-  const month = monthOf(todaySP());
+  const { step } = draft;
+  const sums = summary(draft);
 
-  async function finishStep(save: () => Promise<void>) {
-    if (sending.current) return;
-    sending.current = true;
-    setBusy(true);
+  useEffect(() => {
+    if (!finished) sessionStorage.setItem(key, JSON.stringify(draft));
+  }, [key, draft, finished]);
+
+  function goTo(next: Draft) {
+    setErrors({});
     setFailure(undefined);
+    setDraft(next);
+    title.current?.focus();
+    window.scrollTo?.(0, 0);
+  }
+
+  async function advance(current: Draft) {
+    if (step < 2) return goTo({ ...current, step: step + 1 });
+    setDraft(current);
+    setFailure(undefined);
+    setBusy(true);
     try {
-      await save();
-      if (step < 2) setStep(step + 1);
-      else {
-        await updateProfile.mutateAsync({ onboarding_done: true });
-        sessionStorage.removeItem(idsKey);
-        navigate('/inicio', { replace: true });
-      }
+      await finish(current);
+      sessionStorage.removeItem(key);
+      setFinished(true);
     } catch (e) {
       setFailure(errorMessage(e));
     } finally {
-      sending.current = false;
       setBusy(false);
     }
   }
 
-  /**
-   * Cria o item e grava o valor digitado: se o id já existia (nova tentativa ou página
-   * recarregada), o create é ignorado no banco e o valor novo entra pelo set_recurring_amount.
-   */
-  async function saveRecurring(args: Parameters<typeof createRecurring.mutateAsync>[0]) {
-    await createRecurring.mutateAsync(args);
-    await setAmount.mutateAsync({
-      p_item: args.p_id,
-      p_month: args.p_start_month,
-      p_amount_cents: args.p_amount_cents,
-      p_scope: 'from_now',
-    });
-  }
-
-  /** Lê os campos preenchidos do passo; devolve `null` se algum valor é inválido. */
-  function readAmounts(form: HTMLFormElement, names: string[], allowZero = false) {
-    const data = new FormData(form);
-    const found: Record<string, number> = {};
-    const next: Record<string, string> = {};
-    for (const name of names) {
-      const text = String(data.get(name) ?? '').trim();
-      if (!text) continue;
-      const cents = amountSchema(allowZero).safeParse(text);
-      if (cents.success) found[name] = cents.data;
-      else next[name] = cents.error.issues[0]!.message;
-    }
-    setErrors(next);
-    return Object.keys(next).length > 0 ? null : found;
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    const form = event.currentTarget;
-    // Sem as categorias, os valores digitados seriam pulados sem aviso.
-    if (step > 0 && !categories.data) {
-      setFailure(
-        tr(
-          'Não deu para carregar as categorias. Tente de novo.',
-          "The categories couldn't be loaded. Try again.",
-        ),
-      );
-      void categories.refetch();
-      return;
+    if (busy) return;
+    let found = amountErrors(step === 1 ? draft.bills : step === 2 ? draft.spending : []);
+    if (step === 0 && draft.income.trim()) {
+      const income = amountSchema(false).safeParse(draft.income);
+      if (!income.success) found = { income: income.error.issues[0]!.message };
     }
-    const all = categories.data ?? [];
-    if (step === 0) {
-      const amounts = readAmounts(form, ['income']);
-      if (!amounts) return;
-      void finishStep(async () => {
-        if (amounts.income === undefined) return;
-        await saveRecurring({
-          p_id: ids.income,
-          p_kind: 'income',
-          p_schedule: 'open_ended',
-          p_name: tr('Renda', 'Income'),
-          p_start_month: month,
-          p_amount_cents: amounts.income,
-        });
-      });
-    } else if (step === 1) {
-      const amounts = readAmounts(
-        form,
-        SUGGESTIONS.map((s) => s.name),
-      );
-      if (!amounts) return;
-      void finishStep(async () => {
-        for (const [i, s] of SUGGESTIONS.entries()) {
-          const cents = amounts[s.name];
-          const category = findCategory(all, s.category);
-          if (cents === undefined || !category) continue;
-          await saveRecurring({
-            p_id: ids.fixed[i]!,
-            p_kind: 'expense',
-            p_schedule: 'open_ended',
-            p_name: s.name,
-            p_category_id: category.id,
-            p_start_month: month,
-            p_amount_cents: cents,
-          });
-        }
-      });
-    } else {
-      const amounts = readAmounts(form, ['grocery'], true);
-      if (!amounts) return;
-      void finishStep(async () => {
-        const category = findCategory(all, tr('Mercado', 'Groceries'));
-        if (amounts.grocery === undefined || !category) return;
-        await setBudget.mutateAsync({
-          p_category_id: category.id,
-          p_month: month,
-          p_amount_cents: amounts.grocery,
-        });
-      });
-    }
+    setErrors(found);
+    if (Object.keys(found).length === 0) void advance(draft);
   }
+
+  if (finished)
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-bg px-4 py-10 text-center text-text">
+        <span className="flex size-24 animate-pop items-center justify-center rounded-full bg-primary-btn text-on-primary">
+          <Icon name="check" className="size-12" />
+        </span>
+        <h1 className="text-4xl font-bold">{tr('Tudo pronto!', 'All set!')}</h1>
+        {sums.income > 0 && (
+          <p className="text-xl">
+            {sums.left >= 0
+              ? tr('Devem sobrar ', 'You should have ')
+              : tr('Devem faltar ', 'You may be short by ')}
+            <strong className="tabular-nums">{formatMoney(Math.abs(sums.left))}</strong>
+            {tr(' por mês.', sums.left >= 0 ? ' left each month.' : ' each month.')}
+          </p>
+        )}
+        <Link to="/inicio" replace className={buttonClass()}>
+          {tr('Ir para o Início', 'Go to Home')}
+        </Link>
+      </main>
+    );
 
   // Já fez o primeiro acesso: refazer duplicaria a renda e os fixos.
-  if (profile.data?.onboarding_done && !updateProfile.isPending) {
-    return <Navigate to="/inicio" replace />;
-  }
+  if (profile.data?.onboarding_done && !busy) return <Navigate to="/inicio" replace />;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 bg-bg px-5 py-10 text-text">
-      <Logo />
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-muted">
-          {tr(`Passo ${step + 1} de 3`, `Step ${step + 1} of 3`)}
-        </p>
-        <h1 className="text-2xl font-semibold">{TITLES[step]}</h1>
-      </div>
-      {failure && <Alert tone="error">{failure}</Alert>}
-      <form key={step} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {step === 0 && (
-          <Field
-            label={tr('Renda mensal', 'Monthly income')}
-            name="income"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={AMOUNT_PLACEHOLDER}
-            error={errors.income}
+    <div className="flex min-h-dvh flex-col bg-bg text-text">
+      <header className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-4 sm:px-6">
+        {step > 0 ? (
+          <IconButton
+            icon="back"
+            label={tr('Voltar', 'Back')}
+            onClick={() => goTo({ ...draft, step: step - 1 })}
           />
+        ) : (
+          <Logo />
         )}
-        {step === 1 && (
-          <>
-            <p className="text-sm text-muted">
-              {tr(
-                'Preencha só as que você tem. Dá para mudar depois.',
-                'Fill in only the ones you have. You can change them later.',
-              )}
-            </p>
-            {SUGGESTIONS.map((s) => (
-              <Field
-                key={s.name}
-                label={s.name}
-                name={s.name}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder={AMOUNT_PLACEHOLDER}
-                error={errors[s.name]}
-              />
-            ))}
-          </>
-        )}
-        {step === 2 && (
-          <Field
-            label={tr('Orçamento do mercado', 'Groceries budget')}
-            name="grocery"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={AMOUNT_PLACEHOLDER}
-            error={errors.grocery}
-          />
-        )}
-        <div className="flex gap-2 [&>*]:flex-1">
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void finishStep(async () => {})}
-          >
-            {tr('Pular', 'Skip')}
-          </Button>
-          <Button type="submit" busy={busy}>
-            {tr('Continuar', 'Continue')}
-          </Button>
+        <div
+          role="progressbar"
+          aria-label={tr('Progresso', 'Progress')}
+          aria-valuemin={1}
+          aria-valuemax={3}
+          aria-valuenow={step + 1}
+          aria-valuetext={tr(`Passo ${step + 1} de 3`, `Step ${step + 1} of 3`)}
+          className="flex flex-1 gap-1.5"
+        >
+          {STEPS.map((s, i) => (
+            <span
+              key={s.title}
+              className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-primary' : 'bg-track'}`}
+            />
+          ))}
         </div>
-      </form>
-    </main>
+      </header>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 pt-4 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-10">
+        <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h1
+              ref={title}
+              tabIndex={-1}
+              className="text-3xl font-bold text-balance outline-none sm:text-4xl"
+            >
+              {STEPS[step]!.title}
+            </h1>
+            <p className="text-lg text-muted">{STEPS[step]!.text}</p>
+          </div>
+          {failure && <Alert tone="error">{failure}</Alert>}
+          {step === 0 && (
+            <div className="max-w-sm">
+              <MoneyField
+                label={tr('Renda mensal', 'Monthly income')}
+                name="income"
+                value={draft.income}
+                error={errors.income}
+                onChange={(e) => setDraft({ ...draft, income: e.target.value })}
+              />
+            </div>
+          )}
+          {step === 1 && (
+            <Choices
+              label={STEPS[1]!.title}
+              options={BILLS}
+              picked={draft.bills}
+              errors={errors}
+              onChange={(bills) => setDraft({ ...draft, bills })}
+            />
+          )}
+          {step === 2 && (
+            <Choices
+              key="spending"
+              label={STEPS[2]!.title}
+              options={SPENDING}
+              picked={draft.spending}
+              errors={errors}
+              onChange={(spending) => setDraft({ ...draft, spending })}
+            />
+          )}
+          <div className="flex items-center gap-2">
+            <Button type="submit" busy={busy} className="min-w-40">
+              {step < 2 ? tr('Continuar', 'Continue') : tr('Concluir', 'Finish')}
+            </Button>
+            <Button
+              variant="plain"
+              disabled={busy}
+              className="text-muted!"
+              onClick={() =>
+                void advance(
+                  step === 0
+                    ? { ...draft, income: '' }
+                    : step === 1
+                      ? { ...draft, bills: [] }
+                      : { ...draft, spending: [] },
+                )
+              }
+            >
+              {tr('Pular', 'Skip')}
+            </Button>
+          </div>
+        </form>
+        <aside
+          aria-label={tr('Sua sobra', 'What is left')}
+          className="hidden flex-col items-center gap-5 rounded-[2rem] bg-surface p-6 shadow-card lg:flex"
+        >
+          <Donut
+            slices={[
+              { key: 'bills', value: sums.bills, className: 'stroke-cat-blue' },
+              { key: 'spending', value: sums.spending, className: 'stroke-cat-orange' },
+              { key: 'left', value: Math.max(0, sums.left), className: 'stroke-cat-green' },
+            ]}
+          >
+            <span className="text-sm text-muted">{tr('Sobra no mês', 'Left each month')}</span>
+            <span className="text-xl">
+              <Left left={sums.left} />
+            </span>
+          </Donut>
+          <dl className="w-full divide-y divide-border/70">
+            {[
+              { label: tr('Renda', 'Income'), cents: sums.income, dot: 'bg-cat-green' },
+              { label: tr('Contas', 'Bills'), cents: sums.bills, dot: 'bg-cat-blue' },
+              { label: tr('Gastos', 'Spending'), cents: sums.spending, dot: 'bg-cat-orange' },
+            ].map((l) => (
+              <div key={l.label} className="flex items-center gap-2.5 py-2.5">
+                <span aria-hidden="true" className={`size-2.5 rounded-full ${l.dot}`} />
+                <dt className="flex-1">{l.label}</dt>
+                <dd className="font-medium tabular-nums">{formatMoney(l.cents)}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </main>
+      <p className="fixed inset-x-0 bottom-0 flex items-center justify-between border-t border-border/70 bg-surface/85 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-lg backdrop-blur-xl lg:hidden">
+        {tr('Sobra no mês', 'Left each month')}
+        <Left left={sums.left} />
+      </p>
+    </div>
   );
 }
