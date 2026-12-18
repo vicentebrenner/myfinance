@@ -116,6 +116,15 @@ export function Settings() {
         </Link>
       </Section>
 
+      <Section title="Próximos meses">
+        <p className="text-sm text-muted">
+          Quanto deve sobrar nos próximos seis meses e o que vai terminar.
+        </p>
+        <Link to="/proximos-meses" className="text-primary underline">
+          Próximos meses
+        </Link>
+      </Section>
+
       <Section title="Fixos">
         <p className="text-sm text-muted">Contas, assinaturas e parcelados de todo mês.</p>
         <Link to="/fixos" className="text-primary underline">

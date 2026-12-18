@@ -66,6 +66,11 @@ export function createAppRouter() {
                 lazy: page(() => import('../pages/GoalDetail'), 'GoalDetail'),
               },
               { path: 'historico', lazy: page(() => import('../pages/History'), 'History') },
+              { path: 'proximos-meses', lazy: page(() => import('../pages/Forecast'), 'Forecast') },
+              {
+                path: 'notificacoes',
+                lazy: page(() => import('../pages/Notifications'), 'Notifications'),
+              },
               { path: 'fechamento', lazy: page(() => import('../pages/Closing'), 'Closing') },
               { path: 'fixos', lazy: page(() => import('../pages/Fixed'), 'Fixed') },
               { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },

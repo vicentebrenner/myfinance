@@ -60,7 +60,7 @@ describe('Demo', () => {
 
     await waitFor(() => expect(window.location.pathname).toBe('/myfinance/inicio'));
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith('seed_demo_data');
   });
 
   it('asks for the captcha before saying it is creating data', async () => {

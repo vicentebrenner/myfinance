@@ -34,7 +34,7 @@ describe('GoalDetail', () => {
     renderAt('/caixinhas/g1', fakeSession);
     fireEvent.click(await screen.findByRole('button', { name: 'Encerrar' }));
     expect(screen.getByRole('dialog', { name: /Resgatar R\$\s350,00 e encerrar\?/ })).toBeVisible();
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalledWith('close_goal', expect.anything());
     fireEvent.click(screen.getByRole('button', { name: 'Resgatar e encerrar' }));
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith('close_goal', { p_goal: 'g1' }));
   });

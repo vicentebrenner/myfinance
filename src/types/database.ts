@@ -97,6 +97,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"notification_reads": {
+                  Row: {
+                    "key": string,"read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"read_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "key"?: string,"read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string | null,"onboarding_done": boolean,"theme": string,"updated_at": string,"user_id": string
@@ -288,6 +302,11 @@ isOneToOne: false
 "end_recurring_item":
 { Args: { "p_item": string,"p_last_month": string }; Returns: undefined
                            },
+"forecast":
+{ Args: { "p_months"?: number,"p_today"?: string }; Returns: {
+              "budget_cents": number,"fixed_cents": number,"forecast_cents": number,"income_cents": number,"month": string,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
+            }[]
+                           },
 "goal_deposit":
 { Args: { "p_amount_cents": number,"p_goal": string,"p_id": string,"p_on": string }; Returns: undefined
                            },
@@ -315,6 +334,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"mark_notifications_read":
+{ Args: { "p_keys": (string)[] }; Returns: undefined
+                           },
 "mark_paid":
 { Args: { "p_amount_cents"?: number,"p_item": string,"p_month": string,"p_paid_on": string }; Returns: undefined
                            },
@@ -331,6 +353,11 @@ isOneToOne: false
 "month_summary":
 { Args: { "p_month": string }; Returns: {
               "fixed_cents": number,"forecast_cents": number,"income_cents": number,"realized_cents": number,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
+            }[]
+                           },
+"notifications":
+{ Args: { "p_today"?: string }; Returns: {
+              "amount_cents": number,"due_on": string,"key": string,"kind": string,"month": string,"name": string,"ref_id": string
             }[]
                            },
 "recurring_commitments":

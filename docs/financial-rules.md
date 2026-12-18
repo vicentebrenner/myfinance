@@ -29,6 +29,21 @@ Funções: `month_summary(mês)`, `budget_status(mês)`, `recurring_status(mês)
 | `warning` | gasto de 80% a 100% do teto                | Atenção       |
 | `over`    | gasto acima do teto                        | Passou R$ x   |
 
+## Próximos meses
+
+Sobra prevista dos 6 meses depois do atual, com a mesma `month_summary`: receitas, fixos, parcelas e só os orçamentos já definidos. → `forecast_notifications.test.sql`
+
+## Notificações
+
+Calculadas na hora; só a chave das lidas fica gravada, e alerta lido não volta.
+
+- **Fixo vence em breve:** pendente e vence de hoje até daqui a 3 dias (vale na virada do mês).
+- **Fixo atrasado:** não pago, deste mês ou do anterior.
+- **Orçamento:** de 80% a 100% do teto, ou acima do teto, no mês atual.
+- **Caixinha completa:** saldo ≥ alvo.
+- **Caixinha atrás do ritmo:** com prazo e saldo menor que alvo × (meses completos desde a criação ÷ meses da criação ao prazo). Um aviso por mês.
+- **Mês anterior não fechado:** teve movimento e não está fechado.
+
 ## Cenários
 
 Valores em reais; nos testes, em centavos.

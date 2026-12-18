@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router';
 import { Logo } from '../../components/Logo';
 import { ToastProvider } from '../../components/Toast';
 import { DemoBanner } from '../../features/demo/DemoBanner';
+import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 import { LaunchProvider } from '../../features/transactions/LaunchDialog';
 import { useLaunch } from '../../features/transactions/useLaunch';
@@ -60,7 +61,10 @@ export function AppLayout() {
             <NavLink to="/inicio" aria-label="MyFinance, início">
               <Logo />
             </NavLink>
-            <Nav className="hidden items-center gap-1 md:flex" />
+            <div className="flex items-center gap-1">
+              <Nav className="hidden items-center gap-1 md:flex" />
+              <NotificationBell />
+            </div>
           </header>
           <ProfileThemeSync />
           <Outlet />
