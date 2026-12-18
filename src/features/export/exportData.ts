@@ -62,7 +62,7 @@ export async function exportTransactionsCsv(from: string, to: string): Promise<B
 export async function exportAllZip(): Promise<Blob> {
   const supabase = await loadSupabase();
   const categories = await categoryNames();
-  const [items, amounts, overrides, payments, budgets] = await Promise.all([
+  const [items, amounts, overrides, payments, budgets, goals, movements] = await Promise.all([
     fetchAll((f, t) =>
       supabase
         .from('recurring_items')
@@ -104,7 +104,23 @@ export async function exportAllZip(): Promise<Blob> {
         .order('category_id')
         .range(f, t),
     ),
+    fetchAll((f, t) =>
+      supabase
+        .from('savings_goals')
+        .select('id, name, target_cents, deadline_month, archived_at')
+        .order('id')
+        .range(f, t),
+    ),
+    fetchAll((f, t) =>
+      supabase
+        .from('savings_movements')
+        .select('id, goal_id, kind, amount_cents, occurred_on')
+        .order('occurred_on')
+        .order('id')
+        .range(f, t),
+    ),
   ]);
+  const goal = new Map(goals.map((g) => [g.id, g.name]));
   const item = new Map(items.map((i) => [i.id, i.name]));
   const cat = (id: string | null) => (id ? (categories.name.get(id) ?? '') : null);
 
@@ -146,6 +162,24 @@ export async function exportAllZip(): Promise<Blob> {
     'orcamentos.csv': toCsv(
       ['mes', 'categoria', 'teto'],
       budgets.map((b) => [b.month, cat(b.category_id), centsToCsv(b.amount_cents)]),
+    ),
+    'caixinhas.csv': toCsv(
+      ['nome', 'alvo', 'prazo', 'encerrada'],
+      goals.map((g) => [
+        g.name,
+        centsToCsv(g.target_cents),
+        g.deadline_month,
+        g.archived_at ? 'sim' : 'não',
+      ]),
+    ),
+    'movimentacoes-das-caixinhas.csv': toCsv(
+      ['caixinha', 'data', 'tipo', 'valor'],
+      movements.map((m) => [
+        goal.get(m.goal_id) ?? '',
+        m.occurred_on,
+        m.kind === 'deposit' ? 'guardado' : 'resgatado',
+        centsToCsv(m.amount_cents),
+      ]),
     ),
   };
 

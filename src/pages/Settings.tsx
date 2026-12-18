@@ -109,6 +109,13 @@ export function Settings() {
         </Link>
       </Section>
 
+      <Section title="Fixos">
+        <p className="text-sm text-muted">Contas, assinaturas e parcelados de todo mês.</p>
+        <Link to="/fixos" className="text-primary underline">
+          Fixos
+        </Link>
+      </Section>
+
       <Section title="Orçamento">
         <p className="text-sm text-muted">Teto de gasto por categoria em cada mês.</p>
         <Link to="/orcamento" className="text-primary underline">

@@ -4,6 +4,7 @@ import { MonthPicker } from '../components/MonthPicker';
 import { useMonthParam } from '../components/useMonthParam';
 import { BudgetBars } from '../features/home/BudgetBars';
 import { DueSoonList } from '../features/home/DueSoonList';
+import { GoalsCard } from '../features/home/GoalsCard';
 import { Summary } from '../features/home/Summary';
 import { useProfile } from '../features/profile/useProfile';
 import { monthOf, todaySP } from '../lib/dates';
@@ -28,6 +29,7 @@ export function Home() {
       <Summary month={month} />
       <BudgetBars month={month} />
       {month === monthOf(todaySP()) && <DueSoonList />}
+      <GoalsCard />
     </main>
   );
 }

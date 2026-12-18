@@ -151,6 +151,40 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"savings_goals": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"deadline_month": string | null,"id": string,"name": string,"target_cents": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"deadline_month"?: string | null,"id": string,"name": string,"target_cents": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"deadline_month"?: string | null,"id"?: string,"name"?: string,"target_cents"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"savings_movements": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"goal_id": string,"id": string,"kind": string,"occurred_on": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"goal_id": string,"id": string,"kind": string,"occurred_on": string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"goal_id"?: string,"id"?: string,"kind"?: string,"occurred_on"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "savings_movements_goal_id_user_id_fkey"
+      columns: ["goal_id","user_id"]
+isOneToOne: false
+      referencedRelation: "savings_goals"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"transactions": {
                   Row: {
                     "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
@@ -174,7 +208,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "goal_balances": {
+                  Row: {
+                    "archived_at": string | null,"balance_cents": number | null,"created_at": string,"deadline_month": string | null,"id": string,"monthly_cents": number | null,"movement_count": number | null,"name": string,"target_cents": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "budget_status":
@@ -185,17 +227,29 @@ isOneToOne: false
 "cleanup_anonymous_users":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"close_goal":
+{ Args: { "p_goal": string }; Returns: undefined
+                           },
 "copy_budget":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
 "create_recurring_item":
 { Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
+"delete_goal_movement":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "end_recurring_item":
 { Args: { "p_item": string,"p_last_month": string }; Returns: undefined
+                           },
+"goal_deposit":
+{ Args: { "p_amount_cents": number,"p_goal": string,"p_id": string,"p_on": string }; Returns: undefined
+                           },
+"goal_withdraw":
+{ Args: { "p_amount_cents": number,"p_goal": string,"p_id": string,"p_on": string }; Returns: undefined
                            },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: undefined

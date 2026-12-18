@@ -11,7 +11,7 @@ const NAV_START = [
   { to: '/lancamentos', label: 'Lançamentos' },
 ];
 const NAV_END = [
-  { to: '/fixos', label: 'Fixos' },
+  { to: '/caixinhas', label: 'Caixinhas' },
   { to: '/mais', label: 'Mais' },
 ];
 

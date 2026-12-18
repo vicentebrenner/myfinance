@@ -18,6 +18,16 @@ const DEMO_LIMIT: Record<string, string> = {
   payments: 'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',
   amounts:
     'Na demonstração dá para fazer até 500 mudanças de valor. Crie sua conta para continuar.',
+  goals: 'Na demonstração dá para ter até 10 caixinhas. Crie sua conta para continuar.',
+  movements:
+    'Na demonstração dá para fazer até 100 movimentações nas caixinhas. Crie sua conta para continuar.',
+};
+
+const BY_MESSAGE: Record<string, string> = {
+  category_archived: 'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
+  goal_insufficient: 'A caixinha não tem esse saldo. Resgate até o valor guardado.',
+  goal_negative: 'Apagar este depósito deixaria a caixinha com saldo negativo.',
+  goal_archived: 'Esta caixinha está encerrada.',
 };
 
 /** O update não achou a linha: ela foi apagada em outra aba ou outro aparelho. */
@@ -36,8 +46,8 @@ export function errorMessage(error: unknown): string {
       details?: unknown;
     };
     if (error instanceof NotFoundError) return GONE;
-    if (message === 'category_archived')
-      return 'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.';
+    if (typeof message === 'string' && Object.hasOwn(BY_MESSAGE, message))
+      return BY_MESSAGE[message]!;
     if (message === 'demo_limit' && typeof details === 'string' && details in DEMO_LIMIT)
       return DEMO_LIMIT[details]!;
     if (typeof message === 'string' && FETCH_FAILED.test(message))

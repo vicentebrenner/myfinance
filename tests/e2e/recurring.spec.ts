@@ -37,7 +37,8 @@ function row(page: Page, name: string) {
 
 test('fixed expenses are created and show the installment number', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Fixos' }).first().click();
+  await page.getByRole('link', { name: 'Mais' }).first().click();
+  await page.getByRole('link', { name: 'Fixos' }).click();
   await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
 
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas', day: '10' });
@@ -63,7 +64,8 @@ test('fixed expenses are created and show the installment number', async ({ page
 
 test('mark as paid, unmark with undo, and see the 12-month commitment', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Fixos' }).first().click();
+  await page.getByRole('link', { name: 'Mais' }).first().click();
+  await page.getByRole('link', { name: 'Fixos' }).click();
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas', day: '10' });
   await createItem(page, {
     name: 'Notebook',
@@ -111,7 +113,8 @@ async function edit(page: Page, name: string) {
 
 test('from now on keeps past months, this month only, end and delete', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Fixos' }).first().click();
+  await page.getByRole('link', { name: 'Mais' }).first().click();
+  await page.getByRole('link', { name: 'Fixos' }).click();
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas' });
   const next = page.getByRole('button', { name: 'Próximo mês' });
   const previous = page.getByRole('button', { name: 'Mês anterior' });

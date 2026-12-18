@@ -31,9 +31,11 @@ test('exports the month as csv and everything as zip', async ({ page }) => {
   const files = unzipSync(new Uint8Array(await readFile((await zipFile.path())!)));
   expect(Object.keys(files).sort()).toEqual([
     'ajustes-do-mes.csv',
+    'caixinhas.csv',
     'categorias.csv',
     'fixos-e-receitas.csv',
     'lancamentos.csv',
+    'movimentacoes-das-caixinhas.csv',
     'orcamentos.csv',
     'pagamentos.csv',
     'valores-dos-fixos.csv',

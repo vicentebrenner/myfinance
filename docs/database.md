@@ -9,6 +9,8 @@ erDiagram
   auth_users ||--o{ transactions : tem
   auth_users ||--o{ recurring_items : tem
   auth_users ||--o{ budgets : tem
+  auth_users ||--o{ savings_goals : tem
+  savings_goals ||--o{ savings_movements : "guardado e resgatado"
   categories ||--o{ transactions : classifica
   categories ||--o{ recurring_items : classifica
   categories ||--o{ budgets : limita
@@ -24,6 +26,8 @@ erDiagram
   recurring_overrides { uuid item_id PK date month PK bigint amount_cents }
   recurring_payments { uuid item_id PK date month PK date paid_on }
   budgets { uuid user_id PK uuid category_id PK date month PK bigint amount_cents }
+  savings_goals { uuid id PK text name bigint target_cents date deadline_month timestamptz archived_at }
+  savings_movements { uuid id PK uuid goal_id text kind bigint amount_cents date occurred_on }
 ```
 
 Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou teto só aponte para categoria (ou item) do mesmo dono.
@@ -40,6 +44,8 @@ Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fix
 | `recurring_month_amount`, `recurring_status`, `recurring_commitments`                 | invoker  | `authenticated`                  | Valor do mês, estado (pago, pendente, atrasado), comprometido          |
 | `set_budget`, `copy_budget`                                                           | definer  | `authenticated`                  | Teto por categoria e "copiar do mês anterior"                          |
 | `month_summary`, `budget_status`                                                      | invoker  | `authenticated`                  | Sobra do mês e estado do orçamento ([regras](financial-rules.md))      |
+| `goal_deposit`, `goal_withdraw`, `delete_goal_movement`, `close_goal`                 | definer  | `authenticated`                  | Caixinhas: trava a caixinha, saldo nunca negativo                      |
+| `goal_balances` (view)                                                                | invoker  | `authenticated`                  | Saldo e quanto guardar por mês                                         |
 | `delete_my_account`                                                                   | definer  | `authenticated`                  | Apaga só `auth.uid()`                                                  |
 | `seed_demo_data`                                                                      | invoker  | `authenticated` (só JWT anônimo) | Dados fictícios da demonstração                                        |
 | `cleanup_anonymous_users`                                                             | definer  | ninguém (só o `pg_cron`)         | Apaga anônimos com mais de 24 h, de hora em hora                       |

@@ -9,7 +9,7 @@ Este documento resume as regras de cálculo do MyFinance (seção 7.1 da especif
 | R     | Entradas               | receitas recorrentes que valem em M + entradas lançadas em M           |
 | F     | Fixos                  | gastos fixos que valem em M, pelo valor planejado do mês (pago ou não) |
 | V     | Variável               | soma dos gastos lançados em M (Vc por categoria)                       |
-| G, S  | Guardado e resgatado   | caixinhas, **0 na Fase 1**                                             |
+| G, S  | Guardado e resgatado   | depósitos e resgates das caixinhas com data em M                       |
 | Oc    | Orçamento da categoria | teto de M (0 se não tem)                                               |
 
 - **Sobra realizada** = R − F − V − G + S
@@ -39,7 +39,9 @@ Valores em reais; nos testes, em centavos.
 - **Cenário 4.** **Vencimento dia 31 em fevereiro.** Vence em 28/02/2027 e em 29/02/2028. Sem dia de vencimento, vence no último dia do mês. → `recurring_status.test.sql`
 - **Cenário 5.** **Atrasado e pendente na virada do dia em São Paulo.** 10/02 às 02h59 UTC ainda é dia 9 em São Paulo; às 03h00 UTC já é dia 10. Item que vence em 09/02: no dia 9 está pendente, no dia 10 está atrasado. → `recurring_status.test.sql`
 - **Cenário 6.** **Lançamento em 31/01 às 23h30 em São Paulo conta em janeiro.** A data gravada é 31/01 (o front calcula o dia em São Paulo); em fevereiro, V não inclui esse gasto. → `month_summary.test.sql`, `src/lib/dates.test.ts`
-- **Cenário 7 a 9.** Fechamento do mês e caixinhas: **Fase 2**.
+- **Cenário 7.** Fechamento do mês: **Fase 2 (2B)**.
+- **Cenário 8.** **Guardar não é gasto.** Entrada de 5.000,00 em jan/2027 e 500,00 guardados na caixinha: G = 500,00, V = 0, sobra realizada e prevista = 4.500,00, nenhuma categoria com gasto. Resgatar 200,00 em fevereiro: S = 200,00 e a sobra de fevereiro sobe 200,00. → `goals.test.sql`
+- **Cenário 9.** **O saldo nunca fica negativo.** Com 300,00 na caixinha, resgatar 300,01 é recusado e 300,00 passa. Apagar um depósito que deixaria o saldo negativo é recusado. Encerrar com saldo resgata tudo na data de hoje e arquiva. Quanto guardar por mês: (alvo − saldo) ÷ meses até o prazo, contando o mês atual, para cima no centavo (1.000,01 em 3 meses = 333,34). → `goals.test.sql`
 - **Cenário 10.** **Sobra prevista com categoria estourada.** R = 5.200,00 (receita 5.000,00 + entrada 200,00), F = 1.000,00, Mercado teto 500,00 e gasto 650,00, Lazer teto 500,00 e gasto 200,00, Transporte sem teto e gasto 50,00. Sobra realizada = 5.200 − 1.000 − 900 = 3.300,00. Sobra prevista = 5.200 − 1.000 − (650 + 500 + 50) = 3.000,00. → `month_summary.test.sql`
 - **Cenário 11.** **Mesmo id enviado duas vezes cria um lançamento só** (e um fixo só). → `transactions.test.sql`, `recurring_items.test.sql`
 - **Cenário 12.** **Apagar fixo de todos os meses e encerrar.** Encerrar em mar/2027 mantém jan a mar e tira de abr em diante. Apagar remove o item, as versões, os ajustes e os pagamentos de todos os meses. → `recurring_items.test.sql`, `recurring_status.test.sql`

@@ -4,7 +4,7 @@ import { parseBRL } from '../../lib/money';
 const AMOUNT = 'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function isRealDate(value: string) {
+export function isRealDate(value: string) {
   if (!ISO_DATE.test(value)) return false;
   return new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 }

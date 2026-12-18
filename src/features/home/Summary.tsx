@@ -23,6 +23,7 @@ export function Summary({ month }: { month: string }) {
       ? [
           compareText(s.income_cents, p.income_cents, 'de entradas', previousMonth),
           compareText(out(s), out(p), 'de gastos', previousMonth),
+          compareText(s.saved_cents, p.saved_cents, 'guardado', previousMonth),
         ].filter((t): t is string => t !== null)
       : [];
 
@@ -43,6 +44,12 @@ export function Summary({ month }: { month: string }) {
             <p>
               Entra {formatBRL(s.income_cents)} · Sai {formatBRL(out(s))}
             </p>
+            {(s.saved_cents > 0 || s.withdrawn_cents > 0) && (
+              <p className="text-sm">
+                Guardado {formatBRL(s.saved_cents)}
+                {s.withdrawn_cents > 0 && ` · Resgatado ${formatBRL(s.withdrawn_cents)}`}
+              </p>
+            )}
             {changes.map((text) => (
               <p key={text} className="text-sm text-muted">
                 {text}

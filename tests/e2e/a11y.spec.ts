@@ -5,6 +5,7 @@ import { startDemo } from './helpers';
 const PAGES = [
   'inicio',
   'lancamentos',
+  'caixinhas',
   'fixos',
   'receitas',
   'orcamento',

@@ -26,6 +26,15 @@ describe('errorMessage', () => {
     );
   });
 
+  it('a goal never goes negative', () => {
+    expect(errorMessage({ code: 'P0001', message: 'goal_insufficient' })).toBe(
+      'A caixinha não tem esse saldo. Resgate até o valor guardado.',
+    );
+    expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'goals' })).toMatch(
+      /até 10 caixinhas/,
+    );
+  });
+
   it('demo limits explain the limit and point to sign up', () => {
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'transactions' })).toBe(
       'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
