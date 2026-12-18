@@ -13,13 +13,13 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2 sm:px-6">
           <Link to="/" aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}>
             <Logo />
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             {legal && <LangToggle />}
-            <nav aria-label={tr('Conta', 'Account')} className="flex items-center gap-2">
+            <nav aria-label={tr('Conta', 'Account')} className="flex items-center gap-1 sm:gap-2">
               {signedIn ? (
                 <Link to="/inicio" className={buttonClass()}>
                   {tr('Abrir o app', 'Open the app')}
@@ -29,9 +29,7 @@ export function PublicLayout() {
                   {pathname !== '/entrar' && (
                     <Link
                       to="/entrar"
-                      className={buttonClass(
-                        legal || pathname === '/criar-conta' ? 'primary' : 'plain',
-                      )}
+                      className={`${buttonClass(legal || pathname === '/criar-conta' ? 'primary' : 'plain')} max-sm:px-3!`}
                     >
                       {tr('Entrar', 'Sign in')}
                     </Link>

@@ -5,8 +5,8 @@ import logoLight from '../assets/logo-light.svg';
 export function Logo() {
   return (
     <>
-      <img src={logoLight} alt="" className="h-7 dark:hidden" />
-      <img src={logoDark} alt="" className="hidden h-7 dark:block" />
+      <img src={logoLight} alt="" className="h-8 md:h-10 dark:hidden" />
+      <img src={logoDark} alt="" className="hidden h-8 md:h-10 dark:block" />
     </>
   );
 }

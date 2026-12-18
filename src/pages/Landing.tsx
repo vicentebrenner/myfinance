@@ -1,108 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { buttonClass } from '../components/buttonClass';
-import { Columns, Ring } from '../components/charts';
-import { Icon, type IconName } from '../components/Icon';
-import { ProgressBar } from '../components/ProgressBar';
-import { CategoryBadge } from '../features/categories/CategoryBadge';
 import { AppPreview } from '../features/landing/AppPreview';
+import { Bills, Goals, Limits, NextMonths } from '../features/landing/Examples';
 import { Simulator } from '../features/landing/Simulator';
-import { addMonths, formatShortMonth, monthOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
-import { formatMoney } from '../lib/money';
 
-const BILLS = [
-  { name: tr('Aluguel', 'Rent'), cents: 120000, color: 'teal', icon: 'home', paid: true },
-  { name: 'Internet', cents: 9990, color: 'blue', icon: 'wifi', paid: true },
-  { name: 'Streaming', cents: 3990, color: 'purple', icon: 'play', paid: false },
-];
-
-const LIMITS = [
-  { name: tr('Mercado', 'Groceries'), color: 'green', icon: 'cart', spent: 54000, max: 80000 },
-  { name: tr('Lazer', 'Leisure'), color: 'purple', icon: 'ticket', spent: 18500, max: 20000 },
-  { name: tr('Transporte', 'Transport'), color: 'blue', icon: 'car', spent: 9000, max: 30000 },
-];
-
-const NEXT = [42000, 61000, 58000, 93000, 98000, 120000];
-
-function Bills() {
-  return (
-    <ul className="flex flex-col gap-3">
-      {BILLS.map((b) => (
-        <li key={b.name} className="flex items-center gap-3">
-          <span
-            className={`flex size-6 items-center justify-center rounded-full ${b.paid ? 'bg-primary-btn text-on-primary' : 'border-2 border-muted/50'}`}
-          >
-            {b.paid && <Icon name="check" className="size-4" />}
-          </span>
-          <CategoryBadge color={b.color} icon={b.icon} />
-          <span className="flex-1 font-medium">{b.name}</span>
-          <span className="font-semibold tabular-nums">{formatMoney(b.cents)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Limits() {
-  return (
-    <ul className="flex flex-col gap-4">
-      {LIMITS.map((l) => (
-        <li key={l.name} className="flex items-center gap-3">
-          <CategoryBadge color={l.color} icon={l.icon} />
-          <div className="flex-1">
-            <p className="mb-1.5 flex justify-between text-sm">
-              <span className="font-medium">{l.name}</span>
-              <span className="text-muted">
-                {tr(
-                  `restam ${formatMoney(l.max - l.spent)}`,
-                  `${formatMoney(l.max - l.spent)} left`,
-                )}
-              </span>
-            </p>
-            <ProgressBar label={l.name} value={l.spent} max={l.max} tone={l.color} />
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Goals() {
-  return (
-    <div className="flex justify-around gap-4">
-      {[
-        { name: tr('Viagem', 'Trip'), percent: 68, icon: 'plane', stroke: 'stroke-cat-blue' },
-        { name: tr('Reserva', 'Savings'), percent: 35, icon: 'shield', stroke: 'stroke-cat-green' },
-      ].map((g) => (
-        <div key={g.name} className="flex flex-col items-center gap-2">
-          <Ring percent={g.percent} label={g.name} className={g.stroke} size="size-28">
-            <Icon name={g.icon as IconName} className="size-9 text-muted" />
-          </Ring>
-          <span className="font-medium">{g.name}</span>
-          <span className="text-sm text-muted">{g.percent}%</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function NextMonths() {
-  const current = monthOf(todaySP());
-  return (
-    <Columns
-      data={NEXT.map((cents, i) => {
-        const month = addMonths(current, i + 1);
-        return { key: month, label: formatShortMonth(month), values: [cents] };
-      })}
-      series={[{ label: tr('Sobra', 'Surplus'), className: 'fill-cat-orange' }]}
-      summary=""
-    />
-  );
-}
-
-const FEATURES: { title: string; text: string; tint: string; visual: () => ReactNode }[] = [
+const FEATURES: { title: string; text: string; tint: string; Visual: ComponentType }[] = [
   {
     title: tr('Nenhuma conta esquecida', 'No bill forgotten'),
     text: tr(
@@ -110,7 +15,7 @@ const FEATURES: { title: string; text: string; tint: string; visual: () => React
       'Add once what repeats every month, even installments. The app tells you what is due and you check off what is paid.',
     ),
     tint: 'bg-cat-blue/10',
-    visual: Bills,
+    Visual: Bills,
   },
   {
     title: tr('Um limite para cada gasto', 'A limit for each kind of spending'),
@@ -119,7 +24,7 @@ const FEATURES: { title: string; text: string; tint: string; visual: () => React
       'Say how much you want to spend on groceries, leisure or transport and see what is left before you go over.',
     ),
     tint: 'bg-cat-purple/10',
-    visual: Limits,
+    Visual: Limits,
   },
   {
     title: tr('Caixinhas para os seus planos', 'Goals for your plans'),
@@ -128,7 +33,7 @@ const FEATURES: { title: string; text: string; tint: string; visual: () => React
       'Set money aside for a trip or a safety net and know how much to save each month to get there on time.',
     ),
     tint: 'bg-cat-green/10',
-    visual: Goals,
+    Visual: Goals,
   },
   {
     title: tr('Os próximos meses à vista', 'The coming months in sight'),
@@ -137,7 +42,7 @@ const FEATURES: { title: string; text: string; tint: string; visual: () => React
       'See how much should be left over the next six months and what changes when an installment ends.',
     ),
     tint: 'bg-cat-orange/10',
-    visual: NextMonths,
+    Visual: NextMonths,
   },
 ];
 
@@ -203,8 +108,8 @@ export function Landing() {
               <h2 className="text-3xl font-bold text-balance sm:text-4xl">{f.title}</h2>
               <p className="mt-3 text-lg text-muted">{f.text}</p>
             </div>
-            <div aria-hidden="true" className="rounded-3xl bg-surface p-6 shadow-card">
-              {f.visual()}
+            <div className="min-w-0 rounded-3xl bg-surface p-6 shadow-card">
+              <f.Visual />
             </div>
           </section>
         ))}
