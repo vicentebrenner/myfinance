@@ -10,7 +10,9 @@ test('forecast: six months and the installment that ends', async ({ page }) => {
   await expect(months).toHaveCount(6);
   // 5.200,00 − (1.500,00 + 99,90 + 49,90 + 39,90 + 350,00)
   await expect(months.first()).toContainText('R$ 2.039,70');
-  await expect(months.first()).toContainText('R$ 3.160,30');
+  // Sem orçamento em janeiro, vale o último definido: 1.600,00.
+  await expect(months.first()).toContainText('Orçamento estimado');
+  await expect(months.first()).toContainText('R$ 1.560,30');
 });
 
 test('notifications: the bell counts, reading removes, reload does not bring it back', async ({

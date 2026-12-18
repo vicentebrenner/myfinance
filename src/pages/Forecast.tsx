@@ -48,6 +48,14 @@ export function Forecast() {
               .join('. ')}
           />
         </Card>
+        {months.some((m) => m.budget_estimated) && (
+          <p className="px-1 text-sm text-muted">
+            {tr(
+              'Nos meses sem orçamento definido, a previsão repete o último que você definiu.',
+              'Months without a budget use the last one you set.',
+            )}
+          </p>
+        )}
         <ul
           aria-label={tr('Previsão por mês', 'Forecast by month')}
           className="flex flex-col gap-5"
@@ -98,6 +106,7 @@ function MonthCard({
     { to: '/fixos', label: tr('Fixos', 'Fixed'), cents: m.fixed_cents },
     { to: '/orcamento', label: tr('Orçamento', 'Budget'), cents: m.budget_cents },
   ];
+  const estimated = m.budget_estimated;
   // Só aparece o que existe no mês; lançamento com data futura também conta.
   const extra = [
     [tr('Já lançado', 'Already spent'), m.variable_cents],
@@ -122,7 +131,9 @@ function MonthCard({
                 className="flex h-full min-w-32 flex-col rounded-2xl bg-fill/60 px-4 py-2.5 hover:bg-fill"
               >
                 <span className="flex items-center justify-between gap-2 text-sm text-muted">
-                  {b.label}
+                  {b.to === '/orcamento' && estimated
+                    ? tr('Orçamento estimado', 'Estimated budget')
+                    : b.label}
                   <Icon name="pencil" className="size-4" />
                 </span>
                 <span className="font-semibold tabular-nums">

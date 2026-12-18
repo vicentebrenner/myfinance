@@ -32,7 +32,7 @@ Funções: `month_summary(mês)`, `budget_status(mês)`, `recurring_status(mês)
 
 ## Próximos meses
 
-Sobra prevista dos 6 meses depois do atual, com a mesma `month_summary`: rendas, fixos, parcelas e só os orçamentos já definidos.
+Sobra prevista dos 6 meses depois do atual, com a mesma `month_summary`: rendas, fixos, parcelas e orçamentos. Mês sem nenhum orçamento usa, como estimativa, o do último mês que tem um (sem as categorias arquivadas).
 
 ## Notificações
 

@@ -304,7 +304,7 @@ isOneToOne: false
                            },
 "forecast":
 { Args: { "p_months"?: number,"p_today"?: string }; Returns: {
-              "budget_cents": number,"fixed_cents": number,"forecast_cents": number,"income_cents": number,"month": string,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
+              "budget_cents": number,"budget_estimated": boolean,"fixed_cents": number,"forecast_cents": number,"income_cents": number,"month": string,"saved_cents": number,"variable_cents": number,"withdrawn_cents": number
             }[]
                            },
 "goal_deposit":

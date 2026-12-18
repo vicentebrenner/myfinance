@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000f1', 'f1@test.local'),
@@ -30,7 +30,10 @@ select is((select array_agg(to_char(month, 'YYYY-MM')) from public.forecast(6, '
 select is((select array_agg(fixed_cents) from public.forecast(6, '2030-03-10')),
   array[110000, 110000, 110000, 100000, 100000, 100000]::bigint[], 'installment leaves after its last month');
 select is((select array_agg(forecast_cents) from public.forecast(6, '2030-03-10')),
-  array[390000, 350000, 390000, 400000, 400000, 400000]::bigint[], 'income minus fixed and defined budgets');
+  array[370000, 350000, 350000, 360000, 360000, 360000]::bigint[], 'months without a budget use the last one defined');
+select is((select array_agg(budget_estimated) from public.forecast(3, '2030-03-10')),
+  array[true, false, true], 'says when the budget is an estimate');
+select is((select forecast_cents from public.forecast(1, '2029-12-10')), 500000::bigint, 'later budgets do not count');
 select is((select budget_cents from public.forecast(6, '2030-03-10') where month = '2030-05-01'), 40000::bigint, 'budget of the month');
 select is((select count(*) from public.forecast(99, '2030-03-10'))::int, 12, 'at most 12 months');
 
