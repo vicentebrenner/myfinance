@@ -12,6 +12,10 @@ export function Privacy() {
       <ul>
         <li>Nome, e-mail e senha (a senha é guardada só de forma criptografada).</li>
         <li>O que você cadastra: entradas, gastos, fixos, orçamentos, caixinhas e categorias.</li>
+        <li>
+          Se você ligar a verificação em duas etapas, a chave que confere os códigos do seu app
+          autenticador.
+        </li>
         <li>Suas preferências, como o tema claro ou escuro.</li>
       </ul>
       <h2>Onde ficam</h2>
@@ -37,9 +41,9 @@ export function Privacy() {
       </p>
       <h2>Seus direitos</h2>
       <p>
-        Em Configurações você pode corrigir seu nome, exportar seus dados (lançamentos em CSV ou
-        tudo num ZIP, que abrem no Excel) e excluir a conta. Para qualquer pedido sobre seus dados,
-        escreva para{' '}
+        Em Configurações você pode corrigir seu nome, exportar seus dados (em CSV, que abre no
+        Excel, ou tudo em JSON) e excluir a conta. Para qualquer pedido sobre seus dados, escreva
+        para{' '}
         <a href={`mailto:${CONTACT}`} className="text-primary underline">
           {CONTACT}
         </a>

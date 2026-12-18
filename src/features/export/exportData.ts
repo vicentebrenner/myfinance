@@ -1,3 +1,4 @@
+import type { Database } from '../../types/database';
 import { loadSupabase } from '../auth/client';
 import { centsToCsv, toCsv } from './csv';
 
@@ -24,24 +25,24 @@ const SCHEDULE = {
   installment: 'Parcelado',
 } as const;
 
-async function categoryNames() {
+type Transaction = Database['public']['Tables']['transactions']['Row'];
+
+async function fetchCategories() {
   const supabase = await loadSupabase();
-  const rows = await fetchAll((from, to) =>
-    supabase.from('categories').select('id, name, archived_at').order('id').range(from, to),
-  );
-  return { rows, name: new Map(rows.map((c) => [c.id, c.name])) };
+  return fetchAll((f, t) => supabase.from('categories').select('*').order('id').range(f, t));
 }
 
-async function transactionsCsv(names: Map<string, string>, from?: string, to?: string) {
+async function fetchTransactions(from?: string, to?: string) {
   const supabase = await loadSupabase();
-  const rows = await fetchAll((start, end) => {
-    let query = supabase
-      .from('transactions')
-      .select('kind, amount_cents, category_id, occurred_on, description');
+  return fetchAll((start, end) => {
+    let query = supabase.from('transactions').select('*');
     if (from) query = query.gte('occurred_on', from);
     if (to) query = query.lte('occurred_on', to);
     return query.order('occurred_on').order('id').range(start, end);
   });
+}
+
+function transactionsCsv(rows: Transaction[], names: Map<string, string>) {
   return toCsv(
     ['data', 'tipo', 'categoria', 'descricao', 'valor'],
     rows.map((t) => [
@@ -55,96 +56,110 @@ async function transactionsCsv(names: Map<string, string>, from?: string, to?: s
 }
 
 export async function exportTransactionsCsv(from: string, to: string): Promise<Blob> {
-  const { name } = await categoryNames();
-  return new Blob([await transactionsCsv(name, from, to)], { type: 'text/csv;charset=utf-8' });
+  const [categories, rows] = await Promise.all([fetchCategories(), fetchTransactions(from, to)]);
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  return new Blob([transactionsCsv(rows, names)], { type: 'text/csv;charset=utf-8' });
+}
+
+/** Todas as tabelas do usuário, com os nomes do banco. O RLS só devolve o que é dele. */
+async function fetchEverything() {
+  const supabase = await loadSupabase();
+  const [
+    profiles,
+    categories,
+    transactions,
+    recurring_items,
+    recurring_amounts,
+    recurring_overrides,
+    recurring_payments,
+    budgets,
+    savings_goals,
+    savings_movements,
+    month_closings,
+    closing_adjustments,
+    notification_reads,
+  ] = await Promise.all([
+    fetchAll((f, t) => supabase.from('profiles').select('*').order('user_id').range(f, t)),
+    fetchCategories(),
+    fetchTransactions(),
+    fetchAll((f, t) => supabase.from('recurring_items').select('*').order('id').range(f, t)),
+    fetchAll((f, t) =>
+      supabase
+        .from('recurring_amounts')
+        .select('*')
+        .order('item_id')
+        .order('effective_month')
+        .range(f, t),
+    ),
+    fetchAll((f, t) =>
+      supabase.from('recurring_overrides').select('*').order('item_id').order('month').range(f, t),
+    ),
+    fetchAll((f, t) =>
+      supabase.from('recurring_payments').select('*').order('item_id').order('month').range(f, t),
+    ),
+    fetchAll((f, t) =>
+      supabase.from('budgets').select('*').order('month').order('category_id').range(f, t),
+    ),
+    fetchAll((f, t) => supabase.from('savings_goals').select('*').order('id').range(f, t)),
+    fetchAll((f, t) =>
+      supabase.from('savings_movements').select('*').order('occurred_on').order('id').range(f, t),
+    ),
+    fetchAll((f, t) => supabase.from('month_closings').select('*').order('month').range(f, t)),
+    fetchAll((f, t) =>
+      supabase
+        .from('closing_adjustments')
+        .select('*')
+        .order('month')
+        .order('category_id')
+        .range(f, t),
+    ),
+    fetchAll((f, t) => supabase.from('notification_reads').select('*').order('key').range(f, t)),
+  ]);
+  return {
+    profiles,
+    categories,
+    transactions,
+    recurring_items,
+    recurring_amounts,
+    recurring_overrides,
+    recurring_payments,
+    budgets,
+    savings_goals,
+    savings_movements,
+    month_closings,
+    closing_adjustments,
+    notification_reads,
+  };
+}
+
+/** Backup completo: as linhas como estão no banco, sem o id da conta. Valores em centavos. */
+export async function exportAllJson(): Promise<Blob> {
+  const backup = {
+    app: 'MyFinance',
+    version: 1,
+    exported_at: new Date().toISOString(),
+    data: await fetchEverything(),
+  };
+  const json = JSON.stringify(
+    backup,
+    (key, value: unknown) => (key === 'user_id' ? undefined : value),
+    2,
+  );
+  return new Blob([json], { type: 'application/json' });
 }
 
 export async function exportAllZip(): Promise<Blob> {
-  const supabase = await loadSupabase();
-  const categories = await categoryNames();
-  const [items, amounts, overrides, payments, budgets, goals, movements, closings, adjustments] =
-    await Promise.all([
-      fetchAll((f, t) =>
-        supabase
-          .from('recurring_items')
-          .select(
-            'id, kind, schedule, name, category_id, due_day, start_month, end_month, installments_total',
-          )
-          .order('id')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('recurring_amounts')
-          .select('item_id, effective_month, amount_cents')
-          .order('item_id')
-          .order('effective_month')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('recurring_overrides')
-          .select('item_id, month, amount_cents')
-          .order('item_id')
-          .order('month')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('recurring_payments')
-          .select('item_id, month, paid_on')
-          .order('item_id')
-          .order('month')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('budgets')
-          .select('category_id, month, amount_cents')
-          .order('month')
-          .order('category_id')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('savings_goals')
-          .select('id, name, target_cents, deadline_month, archived_at')
-          .order('id')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('savings_movements')
-          .select('id, goal_id, kind, amount_cents, occurred_on')
-          .order('occurred_on')
-          .order('id')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('month_closings')
-          .select('month, status, closed_at')
-          .order('month')
-          .range(f, t),
-      ),
-      fetchAll((f, t) =>
-        supabase
-          .from('closing_adjustments')
-          .select('month, category_id, informed_total_cents, launched_at_closing_cents')
-          .order('month')
-          .order('category_id')
-          .range(f, t),
-      ),
-    ]);
-  const goal = new Map(goals.map((g) => [g.id, g.name]));
-  const item = new Map(items.map((i) => [i.id, i.name]));
-  const cat = (id: string | null) => (id ? (categories.name.get(id) ?? '') : null);
+  const all = await fetchEverything();
+  const names = new Map(all.categories.map((c) => [c.id, c.name]));
+  const goal = new Map(all.savings_goals.map((g) => [g.id, g.name]));
+  const item = new Map(all.recurring_items.map((i) => [i.id, i.name]));
+  const cat = (id: string | null) => (id ? (names.get(id) ?? '') : null);
 
   const files: Record<string, string> = {
-    'lancamentos.csv': await transactionsCsv(categories.name),
+    'lancamentos.csv': transactionsCsv(all.transactions, names),
     'fixos-e-receitas.csv': toCsv(
       ['nome', 'tipo', 'forma', 'categoria', 'dia', 'inicio', 'fim', 'parcelas'],
-      items.map((i) => [
+      all.recurring_items.map((i) => [
         i.name,
         KIND[i.kind as keyof typeof KIND],
         SCHEDULE[i.schedule as keyof typeof SCHEDULE],
@@ -157,7 +172,7 @@ export async function exportAllZip(): Promise<Blob> {
     ),
     'valores-dos-fixos.csv': toCsv(
       ['nome', 'a_partir_de', 'valor'],
-      amounts.map((a) => [
+      all.recurring_amounts.map((a) => [
         item.get(a.item_id) ?? '',
         a.effective_month,
         centsToCsv(a.amount_cents),
@@ -165,23 +180,27 @@ export async function exportAllZip(): Promise<Blob> {
     ),
     'ajustes-do-mes.csv': toCsv(
       ['nome', 'mes', 'valor'],
-      overrides.map((o) => [item.get(o.item_id) ?? '', o.month, centsToCsv(o.amount_cents)]),
+      all.recurring_overrides.map((o) => [
+        item.get(o.item_id) ?? '',
+        o.month,
+        centsToCsv(o.amount_cents),
+      ]),
     ),
     'pagamentos.csv': toCsv(
       ['nome', 'mes', 'pago_em'],
-      payments.map((p) => [item.get(p.item_id) ?? '', p.month, p.paid_on]),
+      all.recurring_payments.map((p) => [item.get(p.item_id) ?? '', p.month, p.paid_on]),
     ),
     'categorias.csv': toCsv(
       ['nome', 'arquivada'],
-      categories.rows.map((c) => [c.name, c.archived_at ? 'sim' : 'não']),
+      all.categories.map((c) => [c.name, c.archived_at ? 'sim' : 'não']),
     ),
     'orcamentos.csv': toCsv(
       ['mes', 'categoria', 'teto'],
-      budgets.map((b) => [b.month, cat(b.category_id), centsToCsv(b.amount_cents)]),
+      all.budgets.map((b) => [b.month, cat(b.category_id), centsToCsv(b.amount_cents)]),
     ),
     'caixinhas.csv': toCsv(
       ['nome', 'alvo', 'prazo', 'encerrada'],
-      goals.map((g) => [
+      all.savings_goals.map((g) => [
         g.name,
         centsToCsv(g.target_cents),
         g.deadline_month,
@@ -190,7 +209,7 @@ export async function exportAllZip(): Promise<Blob> {
     ),
     'movimentacoes-das-caixinhas.csv': toCsv(
       ['caixinha', 'data', 'tipo', 'valor'],
-      movements.map((m) => [
+      all.savings_movements.map((m) => [
         goal.get(m.goal_id) ?? '',
         m.occurred_on,
         m.kind === 'deposit' ? 'guardado' : 'resgatado',
@@ -199,11 +218,15 @@ export async function exportAllZip(): Promise<Blob> {
     ),
     'fechamentos.csv': toCsv(
       ['mes', 'situacao', 'fechado_em'],
-      closings.map((c) => [c.month, c.status === 'closed' ? 'fechado' : 'reaberto', c.closed_at]),
+      all.month_closings.map((c) => [
+        c.month,
+        c.status === 'closed' ? 'fechado' : 'reaberto',
+        c.closed_at,
+      ]),
     ),
     'ajustes-do-fechamento.csv': toCsv(
       ['mes', 'categoria', 'total_informado', 'lancado_no_fechamento'],
-      adjustments.map((a) => [
+      all.closing_adjustments.map((a) => [
         a.month,
         cat(a.category_id),
         centsToCsv(a.informed_total_cents),

@@ -4,9 +4,9 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
 import { monthOf, todaySP } from '../../lib/dates';
-import { download, exportAllZip, exportTransactionsCsv } from './exportData';
+import { download, exportAllJson, exportAllZip, exportTransactionsCsv } from './exportData';
 
-type Job = 'csv' | 'zip';
+type Job = 'csv' | 'zip' | 'json';
 
 /** "Exportar lançamentos (CSV)" do período e "Exportar tudo (ZIP)" (seção 7.14). */
 export function ExportSection() {
@@ -23,6 +23,8 @@ export function ExportSection() {
       if (job === 'csv') {
         const blob = await exportTransactionsCsv(range.from, range.to);
         download(blob, `myfinance-lancamentos-${range.from}-a-${range.to}.csv`);
+      } else if (job === 'json') {
+        download(await exportAllJson(), `myfinance-backup-${todaySP()}.json`);
       } else {
         download(await exportAllZip(), `myfinance-${todaySP()}.zip`);
       }
@@ -47,7 +49,7 @@ export function ExportSection() {
     <>
       <p className="text-sm text-muted">
         Arquivos CSV que abrem no Excel e no Google Planilhas. O ZIP traz um arquivo para cada tipo
-        de dado.
+        de dado. O backup em JSON traz tudo num arquivo só, para guardar ou levar a outro sistema.
       </p>
       {failed && (
         <Alert tone="error">
@@ -86,6 +88,14 @@ export function ExportSection() {
             onClick={() => void run('zip')}
           >
             Exportar tudo (ZIP)
+          </Button>
+          <Button
+            variant="secondary"
+            busy={busy === 'json'}
+            disabled={busy !== undefined}
+            onClick={() => void run('json')}
+          >
+            Backup completo (JSON)
           </Button>
         </div>
       </form>

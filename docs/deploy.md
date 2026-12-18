@@ -44,3 +44,5 @@
 - O token do Supabase vence: quando o deploy falhar no `supabase link`, gere outro e troque o segredo.
 - Migration aplicada nunca é editada: correção é uma migration nova.
 - Backup: o plano Free não tem backup automático. Fazer `supabase db dump` manual uma vez por mês.
+- Pessoa perdeu o app autenticador: ela precisa escrever do e-mail da conta. Depois de confirmar que é ela, apagar o fator no SQL Editor: `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '...')`.
+- A checagem das duas etapas é uma configuração do papel `authenticator`, que não vai no `db dump`. Ao restaurar num projeto novo, conferir com `select rolconfig from pg_roles where rolname = 'authenticator'`.

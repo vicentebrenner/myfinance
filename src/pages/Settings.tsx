@@ -10,6 +10,7 @@ import { ExportSection } from '../features/export/ExportSection';
 import { DeleteAccountDialog } from '../features/account/DeleteAccountDialog';
 import { authErrorMessage } from '../features/auth/authErrors';
 import { signOutAndLeave } from '../features/auth/client';
+import { MfaSection } from '../features/mfa/MfaSection';
 import { useProfile, useUpdateProfile } from '../features/profile/useProfile';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -22,7 +23,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Settings() {
-  const email = useSession().session?.user.email;
+  const user = useSession().session?.user;
+  const email = user?.email;
   const profile = useProfile();
   const update = useUpdateProfile();
   const [notice, setNotice] = useState<string>();
@@ -149,6 +151,12 @@ export function Settings() {
       <Section title="Exportar">
         <ExportSection />
       </Section>
+
+      {user && !user.is_anonymous && (
+        <Section title="Verificação em duas etapas">
+          <MfaSection />
+        </Section>
+      )}
 
       <Section title="Conta">
         {accountError && <Alert tone="error">{accountError}</Alert>}

@@ -1,6 +1,12 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { needsMfaCode } from '../features/mfa/mfa';
+import { Loading } from './Loading';
 import { useSession } from './session';
+
+const MfaChallenge = lazy(async () => ({
+  default: (await import('../features/mfa/MfaChallenge')).MfaChallenge,
+}));
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
@@ -20,6 +26,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         state={{ from: location.pathname + location.search + location.hash }}
         replace
       />
+    );
+  }
+  if (needsMfaCode(session)) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <MfaChallenge />
+      </Suspense>
     );
   }
   return children;

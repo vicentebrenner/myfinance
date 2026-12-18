@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { useSession } from '../../app/session';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
@@ -10,9 +11,12 @@ import { ExpiredLink } from '../../features/auth/ExpiredLink';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { newPasswordSchema } from '../../features/auth/schemas';
 import { useCodeExchange } from '../../features/auth/useCodeExchange';
+import { needsMfaCode } from '../../features/mfa/mfa';
+import { MfaChallenge } from '../../features/mfa/MfaChallenge';
 
 export function ResetPassword() {
   const exchange = useCodeExchange();
+  const { session } = useSession();
   const navigate = useNavigate();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>();
@@ -38,6 +42,9 @@ export function ResetPassword() {
       setBusy(false);
     }
   }
+
+  // Com a verificação em duas etapas ligada, o link do e-mail sozinho não troca a senha.
+  if (exchange === 'ok' && session && needsMfaCode(session)) return <MfaChallenge />;
 
   return (
     <AuthCard title="Nova senha">

@@ -28,6 +28,7 @@ const BY_MESSAGE: Record<string, string> = {
   goal_insufficient: 'A caixinha não tem esse saldo. Resgate até o valor guardado.',
   goal_negative: 'Apagar este depósito deixaria a caixinha com saldo negativo.',
   goal_archived: 'Esta caixinha está encerrada.',
+  mfa_required: 'Entre de novo e digite o código do app autenticador.',
   closing_not_available: 'Só dá para fechar um mês depois que ele acabou.',
 };
 

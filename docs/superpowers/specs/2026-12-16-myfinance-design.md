@@ -208,7 +208,7 @@ O plano anterior (cron semanal no GitHub Actions) **não é confiável**: em rep
 - **SMTP próprio [Decidido]:** o e-mail padrão do Supabase manda só 2 e-mails por hora. Usar o **Resend** (grátis: 100 e-mails por dia, 3.000 por mês), remetente `no-reply@mail.vicentebrenner.com`, com SPF, DKIM e DMARC no DNS do Cloudflare. No Supabase, o limite de envio começa em 30 por hora. Modelos de e-mail em pt-BR. **[Verificar]** Regras atuais de personalização de modelos de e-mail no plano grátis.
 - **Cloudflare Turnstile [Decidido]:** ligado no Supabase Auth para cadastro, login, recuperação de senha e login anônimo (demonstração). O widget roda no modo invisível ou gerenciado, para não atrapalhar.
 - **Encerrar todas as sessões [Decidido, Fase 1]:** botão "Sair de todos os dispositivos" em Configurações (`signOut({ scope: 'global' })`).
-- **Dois fatores (TOTP) [Decidido, Fase 2]:** opcional, por app autenticador, com o MFA do Supabase. Não entra na v1 para não atrasar o lançamento. O schema e o RLS não mudam por causa disso.
+- **Dois fatores (TOTP) [Decidido, Fase 2]:** opcional, por app autenticador, com o MFA do Supabase. Não entra na v1 para não atrasar o lançamento. O schema e o RLS não mudam por causa disso: uma função roda antes de cada pedido à API e recusa quem ligou a verificação e ainda não digitou o código.
 - **Excluir conta [Decidido]:** função `delete_my_account()` (`SECURITY DEFINER`) que apaga o próprio registro em `auth.users`. Todos os dados saem junto por `ON DELETE CASCADE`. A pessoa confirma digitando "EXCLUIR". **[Verificar]** Na Fase 1, se o Supabase não permitir apagar `auth.users` por função, usar uma Edge Function com a API de admin (a chave fica só no ambiente da função).
 
 ## 7. Regras de negócio

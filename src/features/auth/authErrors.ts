@@ -1,5 +1,6 @@
 const OFFLINE = 'Sem conexão. Tente de novo.';
 const RATE_LIMIT = 'Muitas tentativas. Espere um pouco e tente de novo.';
+const WRONG_CODE = 'Código incorreto. Digite o código que aparece agora no app autenticador.';
 
 const BY_CODE: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
@@ -11,6 +12,10 @@ const BY_CODE: Record<string, string> = {
   over_request_rate_limit: RATE_LIMIT,
   captcha_failed: 'Não foi possível verificar que você é humano. Tente de novo.',
   otp_expired: 'Este link expirou ou já foi usado.',
+  mfa_verification_failed: WRONG_CODE,
+  mfa_verification_rejected: WRONG_CODE,
+  mfa_challenge_expired: 'O código expirou. Digite o código novo.',
+  insufficient_aal: 'Entre de novo e digite o código do app autenticador.',
   anonymous_provider_disabled:
     'A demonstração está desligada agora. Tente mais tarde ou crie uma conta.',
 };

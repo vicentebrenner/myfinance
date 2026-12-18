@@ -20,7 +20,7 @@ Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). T
 - **Transactions:** quick entry, search, filters and sorting; delete with "Undo".
 - **Fixed costs and income:** open-ended, fixed-term and installments ("3 of 10"), amount changes for "this month only" or "from now on", paid, pending and overdue.
 - **Budget:** cap per category, copy from last month, state in words (Ok, Attention, Over).
-- **Account:** e-mail and password or Google, 3-step onboarding, light and dark themes, CSV and ZIP export, account deletion.
+- **Account:** e-mail and password or Google, 3-step onboarding, light and dark themes, two-step verification, CSV, ZIP and JSON export, account deletion.
 
 ## Architecture
 

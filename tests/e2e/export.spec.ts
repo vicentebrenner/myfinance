@@ -43,6 +43,31 @@ test('exports the month as csv and everything as zip', async ({ page }) => {
     'valores-dos-fixos.csv',
   ]);
   expect(strFromU8(files['lancamentos.csv']!)).toContain("'=1+1");
+
+  const jsonDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Backup completo (JSON)' }).click();
+  const jsonFile = await jsonDownload;
+  expect(jsonFile.suggestedFilename()).toMatch(/^myfinance-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const text = await readFile((await jsonFile.path())!, 'utf8');
+  expect(text).not.toContain('user_id');
+  const backup = JSON.parse(text);
+  expect(backup).toMatchObject({ app: 'MyFinance', version: 1 });
+  expect(Object.keys(backup.data).sort()).toEqual([
+    'budgets',
+    'categories',
+    'closing_adjustments',
+    'month_closings',
+    'notification_reads',
+    'profiles',
+    'recurring_amounts',
+    'recurring_items',
+    'recurring_overrides',
+    'recurring_payments',
+    'savings_goals',
+    'savings_movements',
+    'transactions',
+  ]);
+  expect(backup.data.transactions).toMatchObject([{ amount_cents: 123456, description: '=1+1' }]);
 });
 
 test('a start date after the end date is refused', async ({ page }) => {
