@@ -1,44 +1,39 @@
+import { Card } from '../../components/Card';
 import { QueryStatus } from '../../components/QueryStatus';
-import { formatMonth } from '../../lib/dates';
-import { formatBRL } from '../../lib/money';
-import { useCommitments } from './api';
 import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
+import { useCommitments, type CommitmentRow } from './api';
 
-/** Quanto os fixos e parcelas comprometem nos próximos 12 meses e quando cada um termina. */
+const sum = (rows: CommitmentRow[] | undefined) =>
+  (rows ?? []).reduce((total, r) => total + r.total_cents, 0);
+
+/** Quanto os fixos e parcelas comprometem até o fim do ano. Em dezembro, também o ano seguinte. */
 export function Commitments({ month }: { month: string }) {
-  const commitments = useCommitments(month);
-  const rows = commitments.data ?? [];
-  const total = rows.reduce((sum, r) => sum + r.total_cents, 0);
+  const year = Number(month.slice(0, 4));
+  const months = 13 - Number(month.slice(5, 7));
+  const commitments = useCommitments(month, `${year}-12-01`);
+  const nextYear = useCommitments(`${year + 1}-01-01`, `${year + 1}-12-01`);
   // Sem fixos, a tela já mostra o vazio com o botão de cadastro.
-  if (commitments.isSuccess && rows.length === 0) return null;
+  if (commitments.isSuccess && commitments.data.length === 0) return null;
   return (
-    <section aria-labelledby="commitments-title" className="flex flex-col gap-2">
-      <h2 id="commitments-title" className="text-lg font-semibold">
-        {tr('Comprometido nos próximos 12 meses', 'Committed over the next 12 months')}
+    <Card aria-labelledby="commitments-title">
+      <h2 id="commitments-title" className="text-sm font-medium text-muted">
+        {tr('Comprometido até dezembro', 'Committed until December')}
       </h2>
       <QueryStatus query={commitments}>
-        <p className="text-lg">
-          <strong>{formatBRL(total)}</strong>
+        <p className="text-2xl font-bold tabular-nums">{formatMoney(sum(commitments.data))}</p>
+        <p className="text-sm text-muted">
+          {months === 1
+            ? tr('Só este mês.', 'This month only.')
+            : tr(`${months} meses, contando este.`, `${months} months, including this one.`)}
         </p>
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-          {rows.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
-              <div>
-                <p className="font-medium">{r.name}</p>
-                <p className="text-sm text-muted">
-                  {r.end_month
-                    ? tr(
-                        `termina em ${formatMonth(r.end_month)}`,
-                        `ends in ${formatMonth(r.end_month)}`,
-                      )
-                    : tr('sem fim', 'no end date')}
-                </p>
-              </div>
-              <p className="font-medium">{formatBRL(r.total_cents)}</p>
-            </li>
-          ))}
-        </ul>
+        {months === 1 && nextYear.data && (
+          <p className="mt-3 border-t border-border pt-3 text-sm">
+            {tr(`Em ${year + 1}: `, `In ${year + 1}: `)}
+            <strong className="tabular-nums">{formatMoney(sum(nextYear.data))}</strong>
+          </p>
+        )}
       </QueryStatus>
-    </section>
+    </Card>
   );
 }

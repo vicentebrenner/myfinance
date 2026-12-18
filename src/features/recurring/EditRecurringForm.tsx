@@ -3,6 +3,8 @@ import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
 import { Field } from '../../components/Field';
+import { MoneyField } from '../../components/MoneyField';
+import { NumberField } from '../../components/NumberField';
 import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
 import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
@@ -97,11 +99,9 @@ export function EditRecurringForm({
         defaultValue={row.name}
         error={errors.name}
       />
-      <Field
+      <MoneyField
         label={tr('Valor', 'Amount')}
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={errors.amount}
@@ -138,7 +138,7 @@ export function EditRecurringForm({
       )}
       {row.kind === 'expense' && (
         <>
-          <CategoryChoice idPrefix={id} current={row.category_id} error={errors.category_id} />
+          <CategoryChoice current={row.category_id} error={errors.category_id} />
           <p className="-mt-2 text-sm text-muted">
             {tr(
               'Mudar a categoria muda todos os meses, inclusive os passados.',
@@ -147,11 +147,13 @@ export function EditRecurringForm({
           </p>
         </>
       )}
-      <Field
-        label={tr('Dia de vencimento (opcional)', 'Due day (optional)')}
+      <NumberField
+        label={
+          row.kind === 'income'
+            ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
+            : tr('Dia de vencimento (opcional)', 'Due day (optional)')
+        }
         name="due_day"
-        inputMode="numeric"
-        autoComplete="off"
         defaultValue={row.due_day ?? ''}
         error={errors.due_day}
       />

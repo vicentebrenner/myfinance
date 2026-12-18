@@ -1,17 +1,27 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
+import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
-import { monthToMonthInput } from '../../lib/dates';
+import { MoneyField } from '../../components/MoneyField';
 import { errorMessage } from '../../lib/errors';
-import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
+import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useSaveGoal, type Goal } from './api';
 import { goalSchema } from './schema';
 import { tr } from '../../lib/i18n';
 
-/** Nova caixinha ou edição: nome, alvo e prazo opcional. */
-export function GoalForm({ goal, onDone }: { goal?: Goal | undefined; onDone: () => void }) {
+/** Nova caixinha ou edição: nome, meta e prazo opcional. */
+export function GoalForm({
+  goal,
+  name,
+  onDone,
+}: {
+  goal?: Goal | undefined;
+  /** Nome já preenchido (ideias prontas). */
+  name?: string | undefined;
+  onDone: () => void;
+}) {
   const [id] = useState(() => goal?.id ?? crypto.randomUUID());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
@@ -44,23 +54,22 @@ export function GoalForm({ goal, onDone }: { goal?: Goal | undefined; onDone: ()
         name="name"
         maxLength={40}
         autoComplete="off"
-        defaultValue={goal?.name}
+        data-autofocus
+        defaultValue={goal?.name ?? name}
         error={errors.name}
       />
-      <Field
-        label={tr('Valor-alvo', 'Target amount')}
+      <MoneyField
+        label={tr('Meta', 'Target')}
         name="target"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={AMOUNT_PLACEHOLDER}
+        hint={tr('Quanto você quer juntar no total.', 'How much you want to save in total.')}
         defaultValue={goal ? centsToInput(goal.target_cents) : ''}
         error={errors.target}
       />
-      <Field
+      <MonthField
+        optional
         label={tr('Prazo (opcional)', 'Deadline (optional)')}
         name="deadline"
-        type="month"
-        defaultValue={goal?.deadline_month ? monthToMonthInput(goal.deadline_month) : ''}
+        defaultValue={goal?.deadline_month ?? ''}
         error={errors.deadline}
       />
       <Button type="submit" busy={save.isPending}>

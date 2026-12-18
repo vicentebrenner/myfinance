@@ -1,14 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
-import { chip } from '../../components/chip';
+import { DateField } from '../../components/DateField';
 import { Field } from '../../components/Field';
+import { MoneyField } from '../../components/MoneyField';
+import { Segmented } from '../../components/Segmented';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
+import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategories, useRecentCategoryIds, type Category } from '../categories/api';
-import { CategoriesNotice } from '../categories/CategoriesNotice';
+import { CategoryPicker } from '../categories/CategoryPicker';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
 import { tr } from '../../lib/i18n';
@@ -91,68 +93,28 @@ export function TransactionForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
 
-      <fieldset className="flex gap-2">
-        <legend className="sr-only">{tr('Tipo', 'Type')}</legend>
-        {KINDS.map((k) => (
-          <label key={k.value} className={chip}>
-            <input
-              type="radio"
-              name="kind"
-              value={k.value}
-              checked={kind === k.value}
-              onChange={() => setKind(k.value)}
-              className="sr-only"
-            />
-            {k.label}
-          </label>
-        ))}
-      </fieldset>
+      <Segmented label={tr('Tipo', 'Type')} value={kind} options={KINDS} onChange={setKind} />
+      <input type="hidden" name="kind" value={kind} />
 
-      <Field
+      <MoneyField
+        data-autofocus
         label={tr('Valor', 'Amount')}
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={AMOUNT_PLACEHOLDER}
         defaultValue={initial ? centsToInput(initial.amount_cents) : ''}
         error={errors.amount}
       />
 
       {kind === 'expense' && (
-        <fieldset
-          className="flex flex-col gap-2"
-          aria-describedby={errors.category_id ? `${id}-category-error` : undefined}
-        >
-          <legend className="mb-1 text-sm font-medium">{tr('Categoria', 'Category')}</legend>
-          <CategoriesNotice query={categories} count={options.length} />
-          {options.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {options.map((c) => (
-                <label key={c.id} className={chip}>
-                  <input
-                    type="radio"
-                    name="category_id"
-                    value={c.id}
-                    defaultChecked={c.id === initial?.category_id}
-                    className="sr-only"
-                  />
-                  {c.name}
-                </label>
-              ))}
-            </div>
-          )}
-          {errors.category_id && (
-            <p id={`${id}-category-error`} className="text-sm text-danger">
-              {errors.category_id}
-            </p>
-          )}
-        </fieldset>
+        <CategoryPicker
+          options={options}
+          current={initial?.category_id}
+          error={errors.category_id}
+        />
       )}
 
-      <Field
+      <DateField
         label={tr('Data', 'Date')}
         name="occurred_on"
-        type="date"
         defaultValue={initial?.occurred_on ?? todaySP()}
         error={errors.occurred_on}
       />

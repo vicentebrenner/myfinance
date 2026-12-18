@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
-import { Field } from '../../components/Field';
+import { DateField } from '../../components/DateField';
+import { MoneyField } from '../../components/MoneyField';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
-import { AMOUNT_PLACEHOLDER, formatBRL } from '../../lib/money';
+import { formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useMoveGoal, type Goal, type Movement } from './api';
 import { movementSchema } from './schema';
@@ -55,22 +56,19 @@ export function MovementForm({
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="text-sm text-muted">
         {tr(
-          `${goal.name} · saldo ${formatBRL(goal.balance_cents)}`,
-          `${goal.name} · balance ${formatBRL(goal.balance_cents)}`,
+          `${goal.name} · saldo ${formatMoney(goal.balance_cents)}`,
+          `${goal.name} · balance ${formatMoney(goal.balance_cents)}`,
         )}
       </p>
-      <Field
+      <MoneyField
+        data-autofocus
         label={tr('Valor', 'Amount')}
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={AMOUNT_PLACEHOLDER}
         error={errors.amount}
       />
-      <Field
+      <DateField
         label={tr('Data', 'Date')}
         name="occurred_on"
-        type="date"
         defaultValue={todaySP()}
         error={errors.occurred_on}
       />

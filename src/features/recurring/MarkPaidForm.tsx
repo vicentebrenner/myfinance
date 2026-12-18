@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
-import { Field } from '../../components/Field';
+import { DateField } from '../../components/DateField';
+import { MoneyField } from '../../components/MoneyField';
 import { todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { centsToInput } from '../../lib/money';
@@ -21,9 +22,10 @@ export function MarkPaidForm({
   month: string;
   onDone: () => void;
 }) {
+  const income = row.kind === 'income';
   const planned = centsToInput(row.amount_cents);
   const [amount, setAmount] = useState(planned);
-  const [paidOn, setPaidOn] = useState(todaySP());
+  const [paidOn, setPaidOn] = useState(row.paid_on ?? todaySP());
   const [errors, setErrors] = useState<{ amount?: string; paid_on?: string }>({});
   const [failure, setFailure] = useState<string>();
   const sending = useRef(false);
@@ -65,19 +67,16 @@ export function MarkPaidForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
       <p className="font-medium">{row.name}</p>
-      <Field
-        label={tr('Data do pagamento', 'Payment date')}
+      <DateField
+        label={income ? tr('Data', 'Date') : tr('Data do pagamento', 'Payment date')}
         name="paid_on"
-        type="date"
         value={paidOn}
-        onChange={(e) => setPaidOn(e.target.value)}
+        onChange={setPaidOn}
         error={errors.paid_on}
       />
-      <Field
-        label={tr('Valor pago', 'Amount paid')}
+      <MoneyField
+        label={income ? tr('Valor recebido', 'Amount received') : tr('Valor pago', 'Amount paid')}
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={errors.amount}

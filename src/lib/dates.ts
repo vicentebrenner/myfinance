@@ -84,3 +84,43 @@ export function addDays(date: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+const shortMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+
+/** 'YYYY-MM-01' → 'jan' ('Jan' em inglês). */
+export function formatShortMonth(month: string): string {
+  return shortMonth.format(new Date(`${month}T00:00:00Z`)).replace('.', '');
+}
+
+const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'narrow', timeZone: 'UTC' });
+
+/** Iniciais dos dias da semana, de domingo a sábado. */
+export const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
+  weekday.format(new Date(Date.UTC(2027, 0, 3 + i))),
+);
+
+/** Dias da grade do calendário: `null` nas casas antes do dia 1. */
+export function calendarDays(month: string): (string | null)[] {
+  const first = new Date(`${month}T00:00:00Z`).getUTCDay();
+  const last = Number(lastDayOf(month).slice(8));
+  return [
+    ...Array.from({ length: first }, () => null),
+    ...Array.from(
+      { length: last },
+      (_, i) => `${month.slice(0, 8)}${String(i + 1).padStart(2, '0')}`,
+    ),
+  ];
+}
+
+const dayHeading = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** Título de um dia numa lista: 'Hoje', 'Ontem' ou '15 de dezembro'. */
+export function formatDayHeading(date: string, today: string): string {
+  if (date === today) return lang === 'en' ? 'Today' : 'Hoje';
+  if (date === addDays(today, -1)) return lang === 'en' ? 'Yesterday' : 'Ontem';
+  return dayHeading.format(new Date(`${date}T00:00:00Z`));
+}

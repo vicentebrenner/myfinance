@@ -5,7 +5,8 @@ import type { Notification } from './notificationText';
 
 /** Alertas não lidos. A chave começa com 'summary': pagar, lançar, guardar ou fechar muda os alertas. */
 export function useNotifications() {
-  const userId = useSession().session?.user.id;
+  const user = useSession().session?.user;
+  const userId = user?.id;
   return useQuery({
     queryKey: ['summary', userId, 'notifications'],
     enabled: !!userId,
@@ -13,7 +14,9 @@ export function useNotifications() {
       const supabase = await loadSupabase();
       const { data, error } = await supabase.rpc('notifications');
       if (error) throw error;
-      return data as Notification[];
+      const alerts = data as Notification[];
+      // Na demonstração ninguém precisa fechar o mês passado.
+      return user?.is_anonymous ? alerts.filter((n) => n.kind !== 'closing') : alerts;
     },
   });
 }

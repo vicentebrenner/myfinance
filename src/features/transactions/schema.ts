@@ -1,11 +1,7 @@
 import { z } from 'zod';
-import { parseBRL } from '../../lib/money';
 import { tr } from '../../lib/i18n';
+import { amountSchema } from '../recurring/schema';
 
-const AMOUNT = tr(
-  'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.',
-  'Enter an amount between R$0.01 and R$10,000,000.00.',
-);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isRealDate(value: string) {
@@ -17,14 +13,7 @@ export function isRealDate(value: string) {
 export const transactionSchema = z
   .object({
     kind: z.enum(['expense', 'income']),
-    amount: z.string().transform((text, ctx) => {
-      const cents = parseBRL(text);
-      if (cents === null) {
-        ctx.addIssue({ code: 'custom', message: AMOUNT });
-        return z.NEVER;
-      }
-      return cents;
-    }),
+    amount: amountSchema(false),
     category_id: z.string().nullish(),
     occurred_on: z.string().refine(isRealDate, tr('Data inválida.', 'Invalid date.')),
     description: z

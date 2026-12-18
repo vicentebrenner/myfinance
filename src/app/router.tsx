@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, redirect } from 'react-router';
 import { PublicLayout } from './layouts/PublicLayout';
 import { Loading } from './Loading';
 import { NotFound } from './NotFound';
@@ -67,17 +67,21 @@ export function createAppRouter() {
               },
               { path: 'historico', lazy: page(() => import('../pages/History'), 'History') },
               { path: 'proximos-meses', lazy: page(() => import('../pages/Forecast'), 'Forecast') },
-              {
-                path: 'notificacoes',
-                lazy: page(() => import('../pages/Notifications'), 'Notifications'),
-              },
+              // Endereços antigos: continuam valendo em favoritos e links.
+              { path: 'notificacoes', loader: () => redirect('/inicio?avisos') },
+              { path: 'mais', loader: () => redirect('/configuracoes') },
+              { path: 'mais/categorias', loader: () => redirect('/configuracoes/categorias') },
+              { path: 'planejamento', lazy: page(() => import('../pages/Planning'), 'Planning') },
               { path: 'fechamento', lazy: page(() => import('../pages/Closing'), 'Closing') },
               { path: 'fixos', lazy: page(() => import('../pages/Fixed'), 'Fixed') },
               { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },
               { path: 'orcamento', lazy: page(() => import('../pages/Budget'), 'Budget') },
-              { path: 'mais', lazy: page(() => import('../pages/Settings'), 'Settings') },
               {
-                path: 'mais/categorias',
+                path: 'configuracoes',
+                lazy: page(() => import('../pages/Settings'), 'Settings'),
+              },
+              {
+                path: 'configuracoes/categorias',
                 lazy: page(() => import('../pages/Categories'), 'Categories'),
               },
             ],

@@ -1,43 +1,51 @@
-import { formatBRL } from '../../lib/money';
-import type { Transaction } from './api';
+import { formatDayMonth } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
+import type { Category } from '../categories/api';
+import { CategoryBadge } from '../categories/CategoryBadge';
+import type { Transaction } from './api';
 
 /** Valor com sinal em texto: o tipo nunca aparece só pela cor. */
 function signedAmount(t: Pick<Transaction, 'kind' | 'amount_cents'>) {
-  return `${t.kind === 'expense' ? '−' : '+'}${formatBRL(t.amount_cents)}`;
+  return `${t.kind === 'expense' ? '−' : '+'}${formatMoney(t.amount_cents)}`;
 }
 
 export function TransactionRow({
   transaction: t,
-  categoryName,
+  category,
+  showDate = false,
   afterClosing = false,
   onOpen,
 }: {
   transaction: Transaction;
-  categoryName: string | undefined;
+  category: Category | undefined;
+  /** Fora dos grupos por dia (ordem por valor), a linha diz a data. */
+  showDate?: boolean;
   afterClosing?: boolean;
   onOpen: () => void;
 }) {
-  const [, month, day] = t.occurred_on.split('-');
-  const label =
-    t.kind === 'income' ? tr('Entrada', 'Income') : (categoryName ?? tr('Gasto', 'Expense'));
+  const income = t.kind === 'income';
+  const label = income ? tr('Entrada', 'Income') : (category?.name ?? tr('Gasto', 'Expense'));
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-track"
+        className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-fill/60"
       >
-        <span className="flex min-w-0 flex-col">
+        <CategoryBadge
+          color={income ? 'green' : category?.color}
+          icon={income ? 'wallet' : category?.icon}
+        />
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{t.description ?? label}</span>
           <span className="text-sm text-muted">
-            {label} · {day}/{month}
+            {label}
+            {showDate && ` · ${formatDayMonth(t.occurred_on)}`}
             {afterClosing && tr(' · depois do fechamento', ' · after closing')}
           </span>
         </span>
-        <span
-          className={`shrink-0 font-medium tabular-nums ${t.kind === 'income' ? 'text-primary' : ''}`}
-        >
+        <span className={`shrink-0 font-semibold tabular-nums ${income ? 'text-primary' : ''}`}>
           {signedAmount(t)}
         </span>
       </button>

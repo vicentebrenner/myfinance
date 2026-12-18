@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { CardTitle } from '../../components/CardTitle';
 import { Dialog } from '../../components/Dialog';
+import { EmptyState } from '../../components/EmptyState';
 import { QueryStatus } from '../../components/QueryStatus';
 import { useToast } from '../../components/useToast';
 import { addDays, addMonths, monthOf, todaySP } from '../../lib/dates';
-import { formatBRL } from '../../lib/money';
+import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
+import { useCategoryMap } from '../categories/api';
+import { CategoryBadge } from '../categories/CategoryBadge';
 import { useRecurringStatus, type RecurringStatusRow } from '../recurring/api';
 import { MarkPaidForm } from '../recurring/MarkPaidForm';
 import { dueSoon } from './dueSoon';
-import { tr } from '../../lib/i18n';
 
-/** Fixos pendentes e atrasados que vencem nos próximos 7 dias, com "Marcar como pago". */
+/** Fixos pendentes e atrasados que vencem nos próximos 7 dias, com o botão de marcar como pago. */
 export function DueSoonList() {
   const today = todaySP();
   const month = monthOf(today);
@@ -18,47 +23,59 @@ export function DueSoonList() {
   const current = useRecurringStatus(month);
   // Perto do fim do mês, os próximos 7 dias entram no mês seguinte.
   const next = useRecurringStatus(addMonths(month, 1));
+  const categories = useCategoryMap();
   const [paying, setPaying] = useState<RecurringStatusRow>();
   const toast = useToast();
   const rows = dueSoon([...(current.data ?? []), ...(crosses ? (next.data ?? []) : [])], today);
 
   return (
-    <section aria-labelledby="due-title" className="flex flex-col gap-2">
-      <h2 id="due-title" className="text-lg font-semibold">
-        {tr('Vence nos próximos 7 dias', 'Due in the next 7 days')}
-      </h2>
+    <Card aria-labelledby="due-title">
+      <CardTitle id="due-title" link={{ to: '/fixos', label: tr('Ver fixos', 'See all') }}>
+        {tr('Vence em 7 dias', 'Due in 7 days')}
+      </CardTitle>
       {/* Perto da virada, um erro no mês seguinte também aparece (senão a lista ficaria incompleta). */}
       <QueryStatus query={current}>
         <QueryStatus query={crosses ? next : current}>
           {rows.length === 0 ? (
-            <p className="text-muted">
-              {tr('Nada vence nos próximos 7 dias.', 'Nothing due in the next 7 days.')}
-            </p>
+            <EmptyState
+              compact
+              icon="check"
+              title={tr('Nada vence nos próximos 7 dias.', 'Nothing due in the next 7 days.')}
+            />
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-              {rows.map((r) => (
-                <li
-                  key={`${r.id}-${r.due_on}`}
-                  className="flex flex-wrap items-center justify-between gap-2 p-4"
-                >
-                  <div>
-                    <p className="font-medium">{r.name}</p>
-                    <p className="text-sm text-muted">
-                      {r.status === 'late'
-                        ? tr('atrasado', 'late')
-                        : tr(
-                            `dia ${Number(r.due_on.slice(8, 10))}`,
-                            `day ${Number(r.due_on.slice(8, 10))}`,
-                          )}{' '}
-                      · {formatBRL(r.amount_cents)}
-                    </p>
-                  </div>
-                  <Button variant="secondary" onClick={() => setPaying(r)}>
-                    {tr('Marcar como pago', 'Mark as paid')}
-                    <span className="sr-only"> {r.name}</span>
-                  </Button>
-                </li>
-              ))}
+            <ul className="flex flex-col gap-3">
+              {rows.map((r) => {
+                const category = categories.get(r.category_id);
+                const day = Number(r.due_on.slice(8, 10));
+                return (
+                  <li key={`${r.id}-${r.due_on}`} className="flex items-center gap-3">
+                    <CategoryBadge color={category?.color} icon={category?.icon} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{r.name}</p>
+                      <p className="text-sm text-muted">
+                        {r.status === 'late' ? (
+                          <span className="font-semibold text-danger">
+                            {tr('atrasado', 'late')}
+                          </span>
+                        ) : (
+                          tr(`dia ${day}`, `day ${day}`)
+                        )}{' '}
+                        · {formatMoney(r.amount_cents)}
+                      </p>
+                    </div>
+                    <Button
+                      small
+                      variant="soft"
+                      icon="check"
+                      aria-label={tr(`Pago: ${r.name}`, `Paid: ${r.name}`)}
+                      title={tr('Marcar como pago', 'Mark as paid')}
+                      onClick={() => setPaying(r)}
+                    >
+                      {tr('Pago', 'Paid')}
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </QueryStatus>
@@ -76,6 +93,6 @@ export function DueSoonList() {
           />
         </Dialog>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,15 +1,18 @@
 import { Navigate } from 'react-router';
 import { useSession } from '../app/session';
 import { MonthPicker } from '../components/MonthPicker';
+import { Page } from '../components/Page';
 import { useMonthParam } from '../components/useMonthParam';
-import { CloseSuggestion } from '../features/home/CloseSuggestion';
 import { BudgetBars } from '../features/home/BudgetBars';
+import { CloseSuggestion } from '../features/home/CloseSuggestion';
 import { DueSoonList } from '../features/home/DueSoonList';
 import { GoalsCard } from '../features/home/GoalsCard';
+import { greeting } from '../features/home/greeting';
+import { InOutChart } from '../features/home/InOutChart';
+import { SpendingDonut } from '../features/home/SpendingDonut';
 import { Summary } from '../features/home/Summary';
 import { useProfile } from '../features/profile/useProfile';
 import { monthOf, todaySP } from '../lib/dates';
-import { tr } from '../lib/i18n';
 
 export function Home() {
   const { session } = useSession();
@@ -22,19 +25,26 @@ export function Home() {
     return <Navigate to="/primeiro-acesso" replace />;
   const name =
     profile.data?.display_name ?? (session?.user.user_metadata.display_name as string | undefined);
+  const firstName = name?.trim().split(/\s+/)[0];
+  const isCurrent = month === monthOf(todaySP());
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">
-          {name ? tr(`Olá, ${name}`, `Hello, ${name}`) : tr('Olá', 'Hello')}
-        </h1>
-        <MonthPicker month={month} onChange={setMonth} />
+    <Page
+      title={firstName ? `${greeting()}, ${firstName}` : greeting()}
+      actions={<MonthPicker month={month} onChange={setMonth} />}
+    >
+      {isCurrent && <CloseSuggestion />}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Summary month={month} />
+          <BudgetBars month={month} />
+          <InOutChart month={month} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          {isCurrent && <DueSoonList />}
+          <SpendingDonut month={month} />
+          <GoalsCard />
+        </div>
       </div>
-      {month === monthOf(todaySP()) && <CloseSuggestion />}
-      <Summary month={month} />
-      <BudgetBars month={month} />
-      {month === monthOf(todaySP()) && <DueSoonList />}
-      <GoalsCard />
-    </main>
+    </Page>
   );
 }

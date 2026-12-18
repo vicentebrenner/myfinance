@@ -1,11 +1,16 @@
 import { Link } from 'react-router';
+import { buttonClass } from '../../components/buttonClass';
+import { Card } from '../../components/Card';
+import { CardTitle } from '../../components/CardTitle';
+import { Ring } from '../../components/charts';
+import { EmptyState } from '../../components/EmptyState';
 import { QueryStatus } from '../../components/QueryStatus';
-import { formatBRL } from '../../lib/money';
-import { useGoals } from '../goals/api';
-import { GoalBar } from '../goals/GoalBar';
 import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
+import { useGoals } from '../goals/api';
+import { goalPercent } from '../goals/goalPercent';
 
-/** As duas caixinhas abertas com mais saldo, com o progresso. */
+/** As duas caixinhas abertas com mais saldo, com o progresso em anel. */
 export function GoalsCard() {
   const goals = useGoals();
   const top = (goals.data ?? [])
@@ -13,39 +18,47 @@ export function GoalsCard() {
     .sort((a, b) => b.balance_cents - a.balance_cents)
     .slice(0, 2);
   return (
-    <section aria-labelledby="goals-title" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 id="goals-title" className="text-lg font-semibold">
-          {tr('Caixinhas', 'Goals')}
-        </h2>
-        <Link to="/caixinhas" className="text-primary underline">
-          {tr('Ver caixinhas', 'See goals')}
-        </Link>
-      </div>
+    <Card aria-labelledby="goals-title">
+      <CardTitle
+        id="goals-title"
+        link={{ to: '/caixinhas', label: tr('Ver caixinhas', 'See goals') }}
+      >
+        {tr('Caixinhas', 'Goals')}
+      </CardTitle>
       <QueryStatus query={goals}>
         {top.length === 0 ? (
-          <p className="text-muted">{tr('Nenhuma caixinha aberta.', 'No open goals.')}</p>
+          <EmptyState compact icon="piggy" title={tr('Nenhuma caixinha aberta.', 'No open goals.')}>
+            <Link to="/caixinhas" className={buttonClass('soft', true)}>
+              {tr('Criar caixinha', 'Create a goal')}
+            </Link>
+          </EmptyState>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          <ul className="grid grid-cols-2 gap-3">
             {top.map((g) => (
-              <li key={g.id} className="flex flex-col gap-2 p-4">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <Link to={`/caixinhas/${g.id}`} className="font-medium underline">
-                    {g.name}
-                  </Link>
-                  <span className="text-sm">
+              <li key={g.id}>
+                <Link
+                  to={`/caixinhas/${g.id}`}
+                  className="flex h-full flex-col items-center gap-2 rounded-2xl bg-fill/60 p-4 text-center hover:bg-fill"
+                >
+                  <Ring
+                    percent={goalPercent(g)}
+                    label={tr(`Progresso de ${g.name}`, `Progress of ${g.name}`)}
+                  >
+                    <span className="text-sm font-semibold tabular-nums">{goalPercent(g)}%</span>
+                  </Ring>
+                  <span className="font-medium">{g.name}</span>
+                  <span className="text-sm text-muted">
                     {tr(
-                      `${formatBRL(g.balance_cents)} de ${formatBRL(g.target_cents)}`,
-                      `${formatBRL(g.balance_cents)} of ${formatBRL(g.target_cents)}`,
+                      `${formatMoney(g.balance_cents)} de ${formatMoney(g.target_cents)}`,
+                      `${formatMoney(g.balance_cents)} of ${formatMoney(g.target_cents)}`,
                     )}
                   </span>
-                </div>
-                <GoalBar goal={g} />
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </QueryStatus>
-    </section>
+    </Card>
   );
 }

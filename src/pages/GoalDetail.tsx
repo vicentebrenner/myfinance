@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { CardTitle } from '../components/CardTitle';
+import { Ring } from '../components/charts';
 import { Dialog } from '../components/Dialog';
+import { EmptyState } from '../components/EmptyState';
+import { Icon } from '../components/Icon';
+import { IconButton } from '../components/IconButton';
+import { Menu, type MenuItem } from '../components/Menu';
+import { Page } from '../components/Page';
 import { QueryStatus } from '../components/QueryStatus';
 import { useToast } from '../components/useToast';
+import { colorLook } from '../features/categories/look';
 import {
   useCloseGoal,
   useDeleteGoal,
@@ -15,21 +24,25 @@ import {
   type Goal,
   type Movement,
 } from '../features/goals/api';
-import { GoalBar } from '../features/goals/GoalBar';
+import { BalanceChart } from '../features/goals/BalanceChart';
+import { EditMovementForm } from '../features/goals/EditMovementForm';
 import { GoalForm } from '../features/goals/GoalForm';
+import { goalLook } from '../features/goals/goalLook';
+import { goalPercent } from '../features/goals/goalPercent';
 import { goalPaceText } from '../features/goals/goalText';
 import { MovementForm } from '../features/goals/MovementForm';
-import { errorMessage } from '../lib/errors';
-import { formatBRL } from '../lib/money';
 import { formatDate } from '../lib/dates';
+import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
+import { formatMoney } from '../lib/money';
 
-type Open = 'deposit' | 'withdrawal' | 'edit' | 'close';
+type Open = 'deposit' | 'withdrawal' | 'edit' | 'close' | 'sure';
 
 function Movements({ goal }: { goal: Goal }) {
   const movements = useGoalMovements(goal.id);
   const remove = useDeleteMovement();
   const restore = useMoveGoal();
+  const [editing, setEditing] = useState<Movement>();
   const toast = useToast();
 
   /** Apaga na hora; o "Desfazer" recria a mesma movimentação, com o mesmo id. */
@@ -44,54 +57,86 @@ function Movements({ goal }: { goal: Goal }) {
     });
   }
 
+  const describe = (m: Movement) =>
+    tr(
+      `${m.kind === 'deposit' ? 'Guardado' : 'Resgatado'} ${formatMoney(m.amount_cents)} em ${formatDate(m.occurred_on)}`,
+      `${m.kind === 'deposit' ? 'Saved' : 'Withdrawn'} ${formatMoney(m.amount_cents)} on ${formatDate(m.occurred_on)}`,
+    );
+
   return (
-    <section aria-labelledby="movements-title" className="flex flex-col gap-2">
-      <h2 id="movements-title" className="text-lg font-semibold">
-        {tr('Movimentações', 'Movements')}
-      </h2>
-      <QueryStatus query={movements}>
-        {movements.data?.length === 0 ? (
-          <p className="text-muted">{tr('Nada guardado ainda.', 'Nothing saved yet.')}</p>
-        ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {movements.data?.map((m) => {
-              const label =
-                m.kind === 'deposit' ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn');
-              return (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
-                  <span>
-                    {formatDate(m.occurred_on)} · {label}
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className="font-medium">
-                      {m.kind === 'deposit' ? '' : '− '}
-                      {formatBRL(m.amount_cents)}
+    <div className="flex min-w-0 flex-col gap-5">
+      {movements.data && <BalanceChart goal={goal} movements={movements.data} />}
+      <Card aria-labelledby="movements-title">
+        <CardTitle id="movements-title">{tr('Movimentações', 'Movements')}</CardTitle>
+        <QueryStatus query={movements}>
+          {movements.data?.length === 0 ? (
+            <EmptyState
+              compact
+              icon="piggy"
+              title={tr('Nada guardado ainda.', 'Nothing saved yet.')}
+            />
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {movements.data?.map((m) => {
+                const deposit = m.kind === 'deposit';
+                return (
+                  <li key={m.id} className="flex items-center gap-3 py-2">
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-9 items-center justify-center rounded-full ${deposit ? 'bg-primary-soft text-primary' : 'bg-fill text-muted'}`}
+                    >
+                      <Icon name={deposit ? 'arrow-up' : 'arrow-down'} className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        {deposit ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn')}
+                      </span>
+                      <span className="block text-sm text-muted">{formatDate(m.occurred_on)}</span>
+                    </span>
+                    <span className={`font-semibold tabular-nums ${deposit ? 'text-primary' : ''}`}>
+                      {deposit ? '+' : '−'}
+                      {formatMoney(m.amount_cents)}
                     </span>
                     {!goal.archived_at && (
-                      <button
-                        type="button"
-                        aria-label={tr(
-                          `Apagar: ${label} ${formatBRL(m.amount_cents)} em ${formatDate(m.occurred_on)}`,
-                          `Delete: ${label} ${formatBRL(m.amount_cents)} on ${formatDate(m.occurred_on)}`,
-                        )}
-                        onClick={() => removeWithUndo(m)}
-                        className="min-h-11 px-2 text-sm text-primary underline"
-                      >
-                        {tr('Apagar', 'Delete')}
-                      </button>
+                      <span className="-mr-2 flex">
+                        <IconButton
+                          icon="pencil"
+                          label={tr(`Editar: ${describe(m)}`, `Edit: ${describe(m)}`)}
+                          onClick={() => setEditing(m)}
+                        />
+                        <IconButton
+                          icon="trash"
+                          label={tr(`Apagar: ${describe(m)}`, `Delete: ${describe(m)}`)}
+                          onClick={() => removeWithUndo(m)}
+                        />
+                      </span>
                     )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </QueryStatus>
-    </section>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </QueryStatus>
+      </Card>
+      {editing && (
+        <Dialog
+          title={tr('Corrigir valor', 'Fix the amount')}
+          onClose={() => setEditing(undefined)}
+        >
+          <EditMovementForm
+            movement={editing}
+            onDone={() => {
+              setEditing(undefined);
+              toast.show(tr('Valor corrigido.', 'Amount fixed.'));
+            }}
+          />
+        </Dialog>
+      )}
+    </div>
   );
 }
 
-/** Uma caixinha: saldo, ritmo, guardar, resgatar, editar, encerrar e as movimentações. */
+/** Uma caixinha: progresso, guardar e resgatar; editar e encerrar ficam no menu. */
 export function GoalDetail() {
   const { id } = useParams();
   const goals = useGoals();
@@ -117,6 +162,7 @@ export function GoalDetail() {
 
   /** Sem movimentação: apaga na hora; o "Desfazer" recria com o mesmo id. */
   function removeWithUndo(g: Goal) {
+    const { name, target_cents, deadline_month } = g;
     remove.mutate(g.id, {
       onError: (e) => toast.show(errorMessage(e)),
       onSuccess: () => {
@@ -125,15 +171,7 @@ export function GoalDetail() {
           label: tr('Desfazer', 'Undo'),
           onAction: () =>
             restore.mutate(
-              {
-                id: g.id,
-                isNew: true,
-                input: {
-                  name: g.name,
-                  target_cents: g.target_cents,
-                  deadline_month: g.deadline_month,
-                },
-              },
+              { id: g.id, isNew: true, input: { name, target_cents, deadline_month } },
               { onError: (e) => toast.show(errorMessage(e)) },
             ),
         });
@@ -141,131 +179,156 @@ export function GoalDetail() {
     });
   }
 
+  const back = { to: '/caixinhas', label: tr('Voltar para Caixinhas', 'Back to Goals') };
+  if (!goal)
+    return (
+      <Page title={tr('Caixinha', 'Goal')} back={back}>
+        <QueryStatus query={goals}>
+          <Card>
+            <EmptyState
+              icon="piggy"
+              title={tr('Caixinha não encontrada.', 'Goal not found.')}
+              text={tr('Ela pode ter sido apagada.', 'It may have been deleted.')}
+            />
+          </Card>
+        </QueryStatus>
+      </Page>
+    );
+
+  const look = goalLook(goal.name);
+  const last: MenuItem =
+    goal.movement_count === 0
+      ? {
+          label: tr('Apagar caixinha', 'Delete goal'),
+          icon: 'trash',
+          danger: true,
+          onSelect: () => removeWithUndo(goal),
+        }
+      : {
+          label: tr('Encerrar caixinha', 'Close goal'),
+          icon: 'archive',
+          onSelect: () => setOpen('close'),
+        };
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-5 py-8">
-      <Link to="/caixinhas" className="self-start text-primary underline">
-        {tr('‹ Caixinhas', '‹ Goals')}
-      </Link>
-      <QueryStatus query={goals}>
-        {!goal ? (
-          <p className="rounded-lg border border-border bg-surface p-5">
-            {tr(
-              'Caixinha não encontrada. Ela pode ter sido apagada.',
-              'Goal not found. It may have been deleted.',
-            )}
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-semibold">{goal.name}</h1>
-              {goal.archived_at && (
-                <p className="text-sm font-medium text-muted">{tr('Encerrada', 'Closed')}</p>
-              )}
-            </div>
-            <section
-              aria-label={tr('Saldo', 'Balance')}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
-            >
-              <p className="text-4xl font-semibold">{formatBRL(goal.balance_cents)}</p>
-              <p>
-                {tr(`de ${formatBRL(goal.target_cents)}`, `of ${formatBRL(goal.target_cents)}`)}
-              </p>
-              {!goal.archived_at && (
-                <>
-                  <GoalBar goal={goal} />
-                  <p className="text-sm text-muted">{goalPaceText(goal)}</p>
-                </>
-              )}
-            </section>
-            {!goal.archived_at && (
-              <div className="flex flex-wrap gap-2">
+    <Page
+      title={goal.name}
+      description={goal.archived_at ? tr('Encerrada', 'Closed') : undefined}
+      back={back}
+      actions={
+        !goal.archived_at && (
+          <Menu
+            label={tr('Opções da caixinha', 'Goal options')}
+            items={[
+              {
+                label: tr('Editar', 'Edit'),
+                icon: 'pencil',
+                onSelect: () => setOpen('edit'),
+              },
+              last,
+            ]}
+          />
+        )
+      }
+    >
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Card
+          aria-label={tr('Saldo', 'Balance')}
+          className="flex flex-col items-center gap-4 text-center"
+        >
+          <Ring
+            percent={goalPercent(goal)}
+            label={tr(`Progresso de ${goal.name}`, `Progress of ${goal.name}`)}
+            className={colorLook(look.color).stroke}
+            size="size-52"
+          >
+            <span className="flex flex-col items-center gap-1">
+              <Icon name={look.icon} className="size-9 text-muted" />
+              <span className="text-3xl font-bold tabular-nums">{goalPercent(goal)}%</span>
+            </span>
+          </Ring>
+          <div>
+            <p className="text-3xl font-bold tabular-nums">{formatMoney(goal.balance_cents)}</p>
+            <p className="text-muted">
+              {tr(`de ${formatMoney(goal.target_cents)}`, `of ${formatMoney(goal.target_cents)}`)}
+            </p>
+          </div>
+          {!goal.archived_at && (
+            <>
+              <p className="text-sm text-muted">{goalPaceText(goal)}</p>
+              <div className="flex w-full gap-2 [&>*]:flex-1">
                 <Button onClick={() => setOpen('deposit')}>{tr('Guardar', 'Save money')}</Button>
                 <Button variant="secondary" onClick={() => setOpen('withdrawal')}>
                   {tr('Resgatar', 'Withdraw')}
                 </Button>
-                <Button variant="secondary" onClick={() => setOpen('edit')}>
-                  {tr('Editar', 'Edit')}
-                </Button>
-                {goal.movement_count === 0 ? (
-                  <Button
-                    variant="secondary"
-                    busy={remove.isPending}
-                    onClick={() => removeWithUndo(goal)}
-                  >
-                    {tr('Apagar', 'Delete')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    busy={close.isPending}
-                    onClick={() => (goal.balance_cents > 0 ? setOpen('close') : closeGoal(goal))}
-                  >
-                    {tr('Encerrar', 'Close goal')}
-                  </Button>
-                )}
               </div>
-            )}
-            <Movements goal={goal} />
+            </>
+          )}
+        </Card>
+        <Movements goal={goal} />
+      </div>
 
-            {(open === 'deposit' || open === 'withdrawal') && (
-              <Dialog
-                title={
-                  open === 'deposit' ? tr('Guardar', 'Save money') : tr('Resgatar', 'Withdraw')
-                }
-                onClose={() => setOpen(undefined)}
-              >
-                <MovementForm
-                  goal={goal}
-                  kind={open}
-                  onDone={() =>
-                    done(
-                      open === 'deposit'
-                        ? tr('Valor guardado.', 'Amount saved.')
-                        : tr('Valor resgatado.', 'Amount withdrawn.'),
-                    )
-                  }
-                />
-              </Dialog>
-            )}
-            {open === 'edit' && (
-              <Dialog title={tr('Editar caixinha', 'Edit goal')} onClose={() => setOpen(undefined)}>
-                <GoalForm goal={goal} onDone={() => done(tr('Caixinha salva.', 'Goal saved.'))} />
-              </Dialog>
-            )}
-            {open === 'close' && (
-              <Dialog
-                title={tr(
-                  `Resgatar ${formatBRL(goal.balance_cents)} e encerrar?`,
-                  `Withdraw ${formatBRL(goal.balance_cents)} and close?`,
-                )}
-                onClose={() => setOpen(undefined)}
-              >
-                <div className="flex flex-col gap-4">
-                  <p>
-                    {tr(
-                      'O saldo volta para a sobra deste mês e ',
-                      "The balance goes back to this month's surplus and ",
-                    )}
-                    <strong>{goal.name}</strong>
-                    {tr(
-                      ' fica nas encerradas, com o histórico.',
-                      ' stays under closed goals, with its history.',
-                    )}
-                  </p>
-                  <div className="flex gap-2 [&>*]:flex-1">
-                    <Button variant="secondary" onClick={() => setOpen(undefined)}>
-                      {tr('Cancelar', 'Cancel')}
-                    </Button>
-                    <Button variant="danger" busy={close.isPending} onClick={() => closeGoal(goal)}>
-                      {tr('Resgatar e encerrar', 'Withdraw and close')}
-                    </Button>
-                  </div>
-                </div>
-              </Dialog>
-            )}
-          </>
-        )}
-      </QueryStatus>
-    </main>
+      {(open === 'deposit' || open === 'withdrawal') && (
+        <Dialog
+          title={open === 'deposit' ? tr('Guardar', 'Save money') : tr('Resgatar', 'Withdraw')}
+          onClose={() => setOpen(undefined)}
+        >
+          <MovementForm
+            goal={goal}
+            kind={open}
+            onDone={() =>
+              done(
+                open === 'deposit'
+                  ? tr('Valor guardado.', 'Amount saved.')
+                  : tr('Valor resgatado.', 'Amount withdrawn.'),
+              )
+            }
+          />
+        </Dialog>
+      )}
+      {open === 'edit' && (
+        <Dialog title={tr('Editar caixinha', 'Edit goal')} onClose={() => setOpen(undefined)}>
+          <GoalForm goal={goal} onDone={() => done(tr('Caixinha salva.', 'Goal saved.'))} />
+        </Dialog>
+      )}
+      {open === 'close' && (
+        <Dialog title={tr('Encerrar caixinha', 'Close goal')} onClose={() => setOpen(undefined)}>
+          <div className="flex flex-col gap-4">
+            <p>
+              {goal.balance_cents > 0
+                ? tr(
+                    `Os ${formatMoney(goal.balance_cents)} voltam para a sobra deste mês. A caixinha fica nas encerradas, com o histórico, e não recebe mais dinheiro.`,
+                    `The ${formatMoney(goal.balance_cents)} goes back to this month's surplus. The goal stays under closed goals, with its history, and can't receive more money.`,
+                  )
+                : tr(
+                    'A caixinha fica nas encerradas, com o histórico, e não recebe mais dinheiro.',
+                    "The goal stays under closed goals, with its history, and can't receive more money.",
+                  )}
+            </p>
+            <div className="flex gap-2 [&>*]:flex-1">
+              <Button variant="secondary" onClick={() => setOpen(undefined)}>
+                {tr('Cancelar', 'Cancel')}
+              </Button>
+              <Button onClick={() => setOpen('sure')}>
+                {goal.balance_cents > 0
+                  ? tr('Resgatar e encerrar', 'Withdraw and close')
+                  : tr('Encerrar', 'Close goal')}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {open === 'sure' && (
+        <Dialog title={tr('Tem certeza?', 'Are you sure?')} onClose={() => setOpen(undefined)}>
+          <div className="flex gap-2 [&>*]:flex-1">
+            <Button variant="secondary" onClick={() => setOpen(undefined)}>
+              {tr('Não', 'No')}
+            </Button>
+            <Button variant="danger" busy={close.isPending} onClick={() => closeGoal(goal)}>
+              {tr('Sim, encerrar', 'Yes, close it')}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </Page>
   );
 }

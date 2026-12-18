@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import { monthInputToMonth } from '../../lib/dates';
 import { amountSchema } from '../recurring/schema';
 import { isRealDate } from '../transactions/schema';
 import { tr } from '../../lib/i18n';
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])-01$/;
 
 /** Formulário da caixinha → colunas de `savings_goals` (sem id). */
 export const goalSchema = z
@@ -26,7 +25,7 @@ export const goalSchema = z
   .transform((v) => ({
     name: v.name,
     target_cents: v.target,
-    deadline_month: v.deadline === '' ? null : monthInputToMonth(v.deadline),
+    deadline_month: v.deadline === '' ? null : v.deadline,
   }));
 
 export const movementSchema = z.object({

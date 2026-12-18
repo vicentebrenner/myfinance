@@ -125,3 +125,15 @@ export function useDeleteMovement() {
     if (error) throw error;
   });
 }
+
+/** Corrige o valor de uma movimentação; o banco recusa se o saldo ficar negativo em algum dia. */
+export function useUpdateMovement() {
+  return useGoalMutation(async ({ id, amount_cents }: { id: string; amount_cents: number }) => {
+    const supabase = await loadSupabase();
+    const { error } = await supabase.rpc('update_goal_movement', {
+      p_id: id,
+      p_amount_cents: amount_cents,
+    });
+    if (error) throw error;
+  });
+}

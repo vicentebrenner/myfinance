@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
+import { addMonths, monthOf, todaySP } from '../../lib/dates';
 import type { Database } from '../../types/database';
 import { loadSupabase } from '../auth/client';
 
@@ -96,4 +97,10 @@ export function useReopenMonth() {
     const { error } = await supabase.rpc('reopen_month', { p_month: month });
     if (error) throw error;
   });
+}
+
+/** Já existe algum mês anterior com dados? `undefined` enquanto não sabe. */
+export function useHasHistory(): boolean | undefined {
+  const history = useHistory(addMonths(monthOf(todaySP()), -1));
+  return history.data && history.data.length > 0;
 }

@@ -1,5 +1,5 @@
 import { formatDayMonth, formatMonth } from '../../lib/dates';
-import { formatBRL } from '../../lib/money';
+import { formatMoney } from '../../lib/money';
 import { tr } from '../../lib/i18n';
 
 interface Base {
@@ -37,8 +37,8 @@ export function notificationText(n: Notification): { title: string; detail: stri
             ? tr(`${n.name} está atrasado`, `${n.name} is late`)
             : tr(`${n.name} vence em breve`, `${n.name} is due soon`),
         detail: tr(
-          `${formatBRL(n.amount_cents)} · ${n.kind === 'late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
-          `${formatBRL(n.amount_cents)} · ${n.kind === 'late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
+          `${formatMoney(n.amount_cents)} · ${n.kind === 'late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
+          `${formatMoney(n.amount_cents)} · ${n.kind === 'late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
         ),
         to: `/fixos?mes=${n.month.slice(0, 7)}`,
       };
@@ -50,8 +50,8 @@ export function notificationText(n: Notification): { title: string; detail: stri
             ? tr(`${n.name} passou do orçamento`, `${n.name} went over budget`)
             : tr(`${n.name} já usou 80% do orçamento`, `${n.name} has used 80% of its budget`),
         detail: tr(
-          `Gasto de ${formatBRL(n.amount_cents)} em ${formatMonth(n.month).toLowerCase()}`,
-          `Spent ${formatBRL(n.amount_cents)} in ${formatMonth(n.month)}`,
+          `Gasto de ${formatMoney(n.amount_cents)} em ${formatMonth(n.month).toLowerCase()}`,
+          `Spent ${formatMoney(n.amount_cents)} in ${formatMonth(n.month)}`,
         ),
         to: `/orcamento?mes=${n.month.slice(0, 7)}`,
       };
@@ -59,17 +59,17 @@ export function notificationText(n: Notification): { title: string; detail: stri
       return {
         title: tr(`${n.name} está atrás do ritmo`, `${n.name} is behind schedule`),
         detail: tr(
-          `Faltam ${formatBRL(n.amount_cents)} para o alvo`,
-          `${formatBRL(n.amount_cents)} to go to reach the target`,
+          `Faltam ${formatMoney(n.amount_cents)} para a meta`,
+          `${formatMoney(n.amount_cents)} to go to reach the target`,
         ),
         to: `/caixinhas/${n.ref_id}`,
       };
     case 'goal_reached':
       return {
-        title: tr(`${n.name} atingiu o alvo`, `${n.name} reached its target`),
+        title: tr(`${n.name} atingiu a meta`, `${n.name} reached its target`),
         detail: tr(
-          `Alvo de ${formatBRL(n.amount_cents)}`,
-          `Target of ${formatBRL(n.amount_cents)}`,
+          `Meta de ${formatMoney(n.amount_cents)}`,
+          `Target of ${formatMoney(n.amount_cents)}`,
         ),
         to: `/caixinhas/${n.ref_id}`,
       };

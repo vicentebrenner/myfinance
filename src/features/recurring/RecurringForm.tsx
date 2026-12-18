@@ -2,15 +2,16 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
+import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
-import { monthToMonthInput } from '../../lib/dates';
+import { MoneyField } from '../../components/MoneyField';
+import { NumberField } from '../../components/NumberField';
 import { errorMessage } from '../../lib/errors';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
 import { recurringCreateSchema } from './schema';
 import { tr } from '../../lib/i18n';
-import { AMOUNT_PLACEHOLDER } from '../../lib/money';
 
 type Schedule = 'open_ended' | 'fixed_term' | 'installment';
 
@@ -20,14 +21,17 @@ const SCHEDULES: { value: Schedule; label: string }[] = [
   { value: 'installment', label: tr('Parcelado', 'Installments') },
 ];
 
-/** Cadastro de gasto fixo ou receita. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
+/** Cadastro de gasto fixo ou renda. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
 export function RecurringForm({
   kind,
   month,
+  name,
   onDone,
 }: {
   kind: 'expense' | 'income';
   month: string;
+  /** Nome já preenchido (exemplos prontos). */
+  name?: string | undefined;
   onDone: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
@@ -68,26 +72,27 @@ export function RecurringForm({
         name="name"
         maxLength={60}
         autoComplete="off"
+        data-autofocus
+        defaultValue={name}
         error={errors.name}
       />
-      <Field
+      <MoneyField
         label={
           schedule === 'installment'
             ? tr('Valor da parcela', 'Installment amount')
             : tr('Valor', 'Amount')
         }
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={AMOUNT_PLACEHOLDER}
         error={errors.amount}
       />
-      {kind === 'expense' && <CategoryChoice idPrefix={id} error={errors.category_id} />}
-      <Field
-        label={tr('Dia de vencimento (opcional)', 'Due day (optional)')}
+      {kind === 'expense' && <CategoryChoice error={errors.category_id} />}
+      <NumberField
+        label={
+          kind === 'income'
+            ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
+            : tr('Dia de vencimento (opcional)', 'Due day (optional)')
+        }
         name="due_day"
-        inputMode="numeric"
-        autoComplete="off"
         error={errors.due_day}
       />
 
@@ -110,31 +115,27 @@ export function RecurringForm({
         </div>
       </fieldset>
 
-      <Field
+      <MonthField
         label={
           schedule === 'installment'
             ? tr('Mês da primeira parcela', 'Month of the first installment')
             : tr('Mês de início', 'Start month')
         }
         name="start_month"
-        type="month"
-        defaultValue={monthToMonthInput(month)}
+        defaultValue={month}
         error={errors.start_month}
       />
       {schedule === 'fixed_term' && (
-        <Field
+        <MonthField
           label={tr('Mês de fim', 'End month')}
           name="end_month"
-          type="month"
           error={errors.end_month}
         />
       )}
       {schedule === 'installment' && (
-        <Field
+        <NumberField
           label={tr('Número de parcelas', 'Number of installments')}
           name="installments"
-          inputMode="numeric"
-          autoComplete="off"
           error={errors.installments}
         />
       )}

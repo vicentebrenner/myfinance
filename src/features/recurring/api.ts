@@ -24,15 +24,18 @@ export function useRecurringStatus(month: string) {
   });
 }
 
-/** Total comprometido nos 12 meses a partir de `month`, por item. */
-export function useCommitments(month: string) {
+/** Total comprometido de `month` até `to` (sem ele, 12 meses), por item. */
+export function useCommitments(month: string, to?: string) {
   const userId = useSession().session?.user.id;
   return useQuery({
-    queryKey: ['commitments', userId, month],
+    queryKey: ['commitments', userId, month, to],
     enabled: !!userId,
     queryFn: async (): Promise<CommitmentRow[]> => {
       const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('recurring_commitments', { p_month: month });
+      const { data, error } = await supabase.rpc('recurring_commitments', {
+        p_month: month,
+        ...(to && { p_to: to }),
+      });
       if (error) throw error;
       return data;
     },

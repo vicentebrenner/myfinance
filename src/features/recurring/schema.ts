@@ -1,26 +1,22 @@
 import { z } from 'zod';
-import { monthInputToMonth } from '../../lib/dates';
-import { parseBRL } from '../../lib/money';
+import { formatMoney, MAX_CENTS, parseMoney } from '../../lib/money';
 import { tr } from '../../lib/i18n';
 
-const AMOUNT = tr(
-  'Digite um valor entre R$ 0,01 e R$ 10.000.000,00.',
-  'Enter an amount between R$0.01 and R$10,000,000.00.',
-);
-const AMOUNT_OR_ZERO = tr(
-  'Digite um valor entre R$ 0,00 e R$ 10.000.000,00.',
-  'Enter an amount between R$0.00 and R$10,000,000.00.',
-);
-const ZERO = /^0+(,0{1,2})?$/;
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const range = (min: number) =>
+  tr(
+    `Digite um valor entre ${formatMoney(min)} e ${formatMoney(MAX_CENTS)}.`,
+    `Enter an amount between ${formatMoney(min)} and ${formatMoney(MAX_CENTS)}.`,
+  );
+const ZERO = /^0+([.,]0{1,2})?$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])-01$/;
 
 /** Valor digitado → centavos. Com `allowZero`, aceita "0" (ajuste "só este mês", como férias). */
 export function amountSchema(allowZero: boolean) {
   return z.string().transform((text, ctx) => {
-    if (allowZero && ZERO.test(text.replace(/R\$|\s/g, ''))) return 0;
-    const cents = parseBRL(text);
+    if (allowZero && ZERO.test(text.trim())) return 0;
+    const cents = parseMoney(text);
     if (cents === null) {
-      ctx.addIssue({ code: 'custom', message: allowZero ? AMOUNT_OR_ZERO : AMOUNT });
+      ctx.addIssue({ code: 'custom', message: range(allowZero ? 0 : 1) });
       return z.NEVER;
     }
     return cents;
@@ -70,10 +66,7 @@ export const recurringCreateSchema = z
       if (v.kind === 'income')
         ctx.addIssue({
           code: 'custom',
-          message: tr(
-            'Receita não pode ser parcelada.',
-            "Income can't be split into installments.",
-          ),
+          message: tr('Renda não pode ser parcelada.', "Income can't be split into installments."),
           path: ['schedule'],
         });
       const n = Number(v.installments);
@@ -104,10 +97,10 @@ export const recurringCreateSchema = z
     p_schedule: v.schedule,
     p_name: v.name,
     p_amount_cents: v.amount,
-    p_start_month: monthInputToMonth(v.start_month),
+    p_start_month: v.start_month,
     ...(v.kind === 'expense' && { p_category_id: v.category_id! }),
     ...(v.due_day !== undefined && { p_due_day: v.due_day }),
-    ...(v.schedule === 'fixed_term' && { p_end_month: monthInputToMonth(v.end_month) }),
+    ...(v.schedule === 'fixed_term' && { p_end_month: v.end_month }),
     ...(v.schedule === 'installment' && { p_installments_total: Number(v.installments) }),
   }));
 

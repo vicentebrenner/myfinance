@@ -1,10 +1,13 @@
-import { addMonths, formatMonth } from '../lib/dates';
+import { useState } from 'react';
+import { addMonths, formatMonth, monthOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { MonthGrid } from './MonthGrid';
+import { usePopover } from './usePopover';
 
-const arrow =
-  'flex size-11 items-center justify-center rounded-md text-xl text-text hover:bg-track';
-
-/** "‹ Janeiro de 2027 ›": muda o mês das telas que dependem dele. */
+/** Cápsula com setas; o nome do mês abre a lista de meses. */
 export function MonthPicker({
   month,
   onChange,
@@ -12,27 +15,50 @@ export function MonthPicker({
   month: string;
   onChange: (month: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const root = usePopover<HTMLDivElement>(open, () => setOpen(false));
+  const current = monthOf(todaySP());
+  const pick = (m: string) => {
+    setOpen(false);
+    onChange(m);
+  };
   return (
-    <div className="flex items-center gap-1">
-      <button
-        type="button"
-        aria-label={tr('Mês anterior', 'Previous month')}
-        className={arrow}
-        onClick={() => onChange(addMonths(month, -1))}
-      >
-        ‹
-      </button>
-      <span className="min-w-40 text-center font-medium" aria-live="polite">
-        {formatMonth(month)}
-      </span>
-      <button
-        type="button"
-        aria-label={tr('Próximo mês', 'Next month')}
-        className={arrow}
-        onClick={() => onChange(addMonths(month, 1))}
-      >
-        ›
-      </button>
+    <div ref={root} className="relative">
+      <div className="flex items-center rounded-full bg-surface shadow-card">
+        <IconButton
+          icon="left"
+          label={tr('Mês anterior', 'Previous month')}
+          onClick={() => onChange(addMonths(month, -1))}
+        />
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-11 min-w-44 items-center justify-center gap-1.5 rounded-full px-2 font-semibold hover:bg-fill"
+        >
+          <span aria-live="polite">{formatMonth(month)}</span>
+          <Icon name="down" className="size-4 text-muted" />
+        </button>
+        <IconButton
+          icon="right"
+          label={tr('Próximo mês', 'Next month')}
+          onClick={() => onChange(addMonths(month, 1))}
+        />
+      </div>
+      {open && (
+        <div
+          role="group"
+          aria-label={tr('Escolher mês', 'Choose month')}
+          className="absolute right-0 left-0 z-30 mt-2 min-w-72 animate-pop rounded-3xl bg-surface p-3 shadow-float ring-1 ring-border sm:left-auto"
+        >
+          <MonthGrid value={month} start={month} onPick={pick} />
+          {month !== current && (
+            <Button variant="plain" className="mt-1 w-full" onClick={() => pick(current)}>
+              {tr('Voltar ao mês atual', 'Back to this month')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

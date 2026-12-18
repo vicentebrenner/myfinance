@@ -1,49 +1,69 @@
 import { Link } from 'react-router';
+import { buttonClass } from '../../components/buttonClass';
+import { Card } from '../../components/Card';
+import { CardTitle } from '../../components/CardTitle';
+import { EmptyState } from '../../components/EmptyState';
 import { QueryStatus } from '../../components/QueryStatus';
-import { formatBRL } from '../../lib/money';
+import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
 import { useBudgetStatus } from '../budget/api';
 import { BudgetBar } from '../budget/BudgetBar';
 import { budgetStatusText } from '../budget/statusText';
-import { tr } from '../../lib/i18n';
+import { useCategoryMap } from '../categories/api';
+import { CategoryBadge } from '../categories/CategoryBadge';
 
-/** Categorias com teto no mês, com a barra e o estado em texto. */
+/** Categorias com limite no mês, com a barra e o estado em texto. */
 export function BudgetBars({ month }: { month: string }) {
   const status = useBudgetStatus(month);
+  const categories = useCategoryMap();
   const rows = (status.data ?? []).filter((r) => r.budget_cents !== null);
-  const link = `/orcamento?mes=${month.slice(0, 7)}`;
+  const to = `/orcamento?mes=${month.slice(0, 7)}`;
   return (
-    <section aria-labelledby="budget-title" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 id="budget-title" className="text-lg font-semibold">
-          {tr('Orçamento do mês', 'Budget this month')}
-        </h2>
-        <Link to={link} className="text-primary underline">
-          {tr('Ver orçamento', 'See budget')}
-        </Link>
-      </div>
+    <Card aria-labelledby="budget-title">
+      <CardTitle id="budget-title" link={{ to, label: tr('Ver orçamento', 'See budget') }}>
+        {tr('Orçamento do mês', 'Budget this month')}
+      </CardTitle>
       <QueryStatus query={status}>
         {rows.length === 0 ? (
-          <p className="text-muted">{tr('Nenhum orçamento neste mês.', 'No budget this month.')}</p>
+          <EmptyState
+            compact
+            icon="plan"
+            title={tr('Nenhum orçamento neste mês.', 'No budget this month.')}
+          >
+            <Link to={to} className={buttonClass('soft', true)}>
+              {tr('Definir orçamento', 'Set a budget')}
+            </Link>
+          </EmptyState>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {rows.map((r) => (
-              <li key={r.category_id} className="flex flex-col gap-2 p-4">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="font-medium">{r.name}</span>
-                  <span className="text-sm">
-                    {tr(
-                      `${formatBRL(r.spent_cents)} de ${formatBRL(r.budget_cents!)} · `,
-                      `${formatBRL(r.spent_cents)} of ${formatBRL(r.budget_cents!)} · `,
-                    )}
-                    <span className="font-medium">{budgetStatusText(r)}</span>
-                  </span>
-                </div>
-                <BudgetBar row={r} />
-              </li>
-            ))}
+          <ul className="flex flex-col gap-4">
+            {rows.map((r) => {
+              const category = categories.get(r.category_id);
+              return (
+                <li key={r.category_id} className="flex items-center gap-3">
+                  <CategoryBadge color={category?.color} icon={category?.icon} />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="font-medium">{r.name}</span>
+                      <span className="text-sm text-muted">
+                        {tr(
+                          `${formatMoney(r.spent_cents)} de ${formatMoney(r.budget_cents!)} · `,
+                          `${formatMoney(r.spent_cents)} of ${formatMoney(r.budget_cents!)} · `,
+                        )}
+                        <span
+                          className={`font-semibold ${r.status === 'over' ? 'text-danger' : r.status === 'warning' ? 'text-alert-text' : 'text-text'}`}
+                        >
+                          {budgetStatusText(r)}
+                        </span>
+                      </span>
+                    </div>
+                    <BudgetBar row={r} color={category?.color} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </QueryStatus>
-    </section>
+    </Card>
   );
 }

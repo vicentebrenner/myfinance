@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { Card } from '../components/Card';
+import { CardTitle } from '../components/CardTitle';
+import { EmptyState } from '../components/EmptyState';
+import { Menu } from '../components/Menu';
 import { MonthPicker } from '../components/MonthPicker';
+import { Page } from '../components/Page';
 import { QueryStatus } from '../components/QueryStatus';
-import { Select } from '../components/Select';
+import { Stat } from '../components/Stat';
 import { useMonthParam } from '../components/useMonthParam';
-import { useCategories } from '../features/categories/api';
+import { useCategoryMap } from '../features/categories/api';
+import { CategoryDonut } from '../features/categories/CategoryDonut';
 import { afterClosing } from '../features/closing/afterClosing';
 import { useClosings } from '../features/closing/api';
+import { FilterBar, type ListFilters } from '../features/transactions/FilterBar';
 import { TransactionRow } from '../features/transactions/TransactionRow';
 import { useLaunch } from '../features/transactions/useLaunch';
 import {
   useTransactionList,
-  type Sort,
-  type TransactionFilters,
+  type ListedTransaction,
 } from '../features/transactions/useTransactionList';
-import { lastDayOf } from '../lib/dates';
+import { useTransactionTotals } from '../features/transactions/useTransactionTotals';
+import { formatDayHeading, lastDayOf, todaySP } from '../lib/dates';
 import { tr } from '../lib/i18n';
-
-const SORTS: { value: Sort; label: string }[] = [
-  { value: 'date_desc', label: tr('Mais recentes', 'Newest') },
-  { value: 'date_asc', label: tr('Mais antigos', 'Oldest') },
-  { value: 'amount_desc', label: tr('Maior valor', 'Highest amount') },
-  { value: 'amount_asc', label: tr('Menor valor', 'Lowest amount') },
-];
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -34,182 +34,208 @@ function useDebounced(value: string, ms: number) {
   return debounced;
 }
 
+/** Junta as linhas seguidas do mesmo dia. */
+function groupByDay(rows: ListedTransaction[]) {
+  const days: { day: string; rows: ListedTransaction[] }[] = [];
+  for (const row of rows) {
+    const last = days.at(-1);
+    if (last?.day === row.occurred_on) last.rows.push(row);
+    else days.push({ day: row.occurred_on, rows: [row] });
+  }
+  return days;
+}
+
+type Filters = Omit<ListFilters, 'categoryId'>;
+const NO_FILTERS: Filters = { search: '', kind: 'all', range: null, sort: 'date_desc' };
+
 export function Transactions() {
   const [month, setMonth] = useMonthParam();
-  const [period, setPeriod] = useState<'month' | 'range'>('month');
-  const [range, setRange] = useState({ from: '', to: '' });
-  const [kind, setKind] = useState<'' | 'expense' | 'income'>('');
-  const [categoryId, setCategoryId] = useState('');
-  const [searchText, setSearchText] = useState('');
-  const [sort, setSort] = useState<Sort>('date_desc');
-  const search = useDebounced(searchText.trim(), 300);
+  const [params, setParams] = useSearchParams();
+  const [state, setState] = useState(NO_FILTERS);
+  // A categoria fica no endereço: a rosca e o Início abrem a lista já filtrada.
+  const filters: ListFilters = { ...state, categoryId: params.get('categoria') ?? '' };
+  const search = useDebounced(state.search.trim(), 300);
   const launch = useLaunch();
-  const categories = useCategories();
-
-  const rangeError =
-    period !== 'range'
-      ? undefined
-      : !range.from || !range.to
-        ? tr('Preencha as duas datas.', 'Fill in both dates.')
-        : range.from > range.to
-          ? tr(
-              'A data inicial precisa vir antes da final.',
-              'The start date must come before the end date.',
-            )
-          : undefined;
-  const useRange = period === 'range' && !rangeError;
-  const filters: TransactionFilters = {
-    from: useRange ? range.from : month,
-    to: useRange ? range.to : lastDayOf(month),
-    kind: kind || null,
-    categoryId: categoryId || null,
-    search,
-    sort,
-  };
-  const list = useTransactionList(filters);
-  const rows = list.data?.pages.flat() ?? [];
-  const filtered = !!(kind || categoryId || search || period === 'range');
+  const navigate = useNavigate();
+  const categories = useCategoryMap();
   const closings = useClosings().data ?? [];
-  const names = new Map(categories.data?.map((c) => [c.id, c.name]));
+  const monthRange = { from: month, to: lastDayOf(month) };
 
-  function clearFilters() {
-    setKind('');
-    setCategoryId('');
-    setSearchText('');
-    setPeriod('month');
+  function change({ categoryId, ...rest }: Partial<ListFilters>) {
+    if (Object.keys(rest).length > 0) setState((s) => ({ ...s, ...rest }));
+    if (categoryId === undefined) return;
+    const next = new URLSearchParams(params);
+    if (categoryId) next.set('categoria', categoryId);
+    else next.delete('categoria');
+    setParams(next, { replace: true });
   }
 
+  const rangeError =
+    state.range && state.range.from > state.range.to
+      ? tr(
+          'A data inicial precisa vir antes da final.',
+          'The start date must come before the end date.',
+        )
+      : undefined;
+  const period = state.range && !rangeError ? state.range : monthRange;
+  const list = useTransactionList({
+    ...period,
+    kind: state.kind === 'all' ? null : state.kind,
+    categoryId: filters.categoryId || null,
+    search,
+    sort: state.sort,
+  });
+  const totals = useTransactionTotals(period.from, period.to).data;
+  const rows = list.data?.pages.flat() ?? [];
+  const filtered = !!(filters.categoryId || search || state.kind !== 'all' || state.range);
+  const emptyMonth = list.isSuccess && rows.length === 0 && !filtered;
+  const byDate = state.sort.startsWith('date');
+  const today = todaySP();
+
+  const renderRow = (t: ListedTransaction) => (
+    <TransactionRow
+      key={t.id}
+      transaction={t}
+      category={t.category_id ? categories.get(t.category_id) : undefined}
+      showDate={!byDate}
+      afterClosing={afterClosing(t, closings)}
+      onOpen={() => launch.open(t)}
+    />
+  );
+  const listClass = 'divide-y divide-border/70 overflow-hidden rounded-card bg-surface shadow-card';
+
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{tr('Lançamentos', 'Transactions')}</h1>
-        {period === 'month' && <MonthPicker month={month} onChange={setMonth} />}
-      </div>
-
-      <section
-        aria-label={tr('Filtros', 'Filters')}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        <Field
-          label={tr('Pesquisar', 'Search')}
-          name="search"
-          type="search"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-        />
-        <Select
-          label={tr('Tipo', 'Type')}
-          value={kind}
-          onChange={(e) => setKind(e.target.value as typeof kind)}
-        >
-          <option value="">{tr('Todos', 'All')}</option>
-          <option value="expense">{tr('Gastos', 'Expenses')}</option>
-          <option value="income">{tr('Entradas', 'Income')}</option>
-        </Select>
-        <Select
-          label={tr('Categoria', 'Category')}
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-        >
-          <option value="">{tr('Todas', 'All')}</option>
-          {categories.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.archived_at ? tr(`${c.name} (arquivada)`, `${c.name} (archived)`) : c.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label={tr('Período', 'Period')}
-          value={period}
-          onChange={(e) => {
-            setPeriod(e.target.value as typeof period);
-            setRange({ from: month, to: lastDayOf(month) });
-          }}
-        >
-          <option value="month">{tr('Mês', 'Month')}</option>
-          <option value="range">{tr('Intervalo', 'Range')}</option>
-        </Select>
-        {period === 'range' && (
-          <>
-            <Field
-              label={tr('De', 'From')}
-              name="from"
-              type="date"
-              value={range.from}
-              onChange={(e) => setRange({ ...range, from: e.target.value })}
-            />
-            <Field
-              label={tr('Até', 'To')}
-              name="to"
-              type="date"
-              value={range.to}
-              onChange={(e) => setRange({ ...range, to: e.target.value })}
-              error={rangeError}
-            />
-          </>
-        )}
-        <Select
-          label={tr('Ordenar', 'Sort')}
-          value={sort}
-          onChange={(e) => setSort(e.target.value as Sort)}
-        >
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
-      </section>
-
-      {!rangeError && (
-        <QueryStatus query={list}>
-          {rows.length === 0 ? (
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5">
-              {filtered ? (
-                <>
-                  <p>
-                    {tr('Nada encontrado com esses filtros.', 'Nothing found with these filters.')}
-                  </p>
-                  <Button variant="secondary" onClick={clearFilters}>
-                    {tr('Limpar filtros', 'Clear filters')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <p>{tr('Nenhum lançamento neste mês.', 'No transactions this month.')}</p>
-                  <Button onClick={() => launch.open()}>{tr('Lançar', 'Add')}</Button>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              <ul
-                aria-label={tr('Lançamentos', 'Transactions')}
-                className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
-              >
-                {rows.map((t) => (
-                  <TransactionRow
-                    key={t.id}
-                    transaction={t}
-                    categoryName={t.category_id ? names.get(t.category_id) : undefined}
-                    afterClosing={afterClosing(t, closings)}
-                    onOpen={() => launch.open(t)}
-                  />
-                ))}
-              </ul>
-              {list.hasNextPage && (
-                <Button
-                  variant="secondary"
-                  busy={list.isFetchingNextPage}
-                  onClick={() => void list.fetchNextPage()}
-                >
-                  {tr('Carregar mais', 'Load more')}
-                </Button>
-              )}
-            </>
+    <Page
+      title={tr('Lançamentos', 'Transactions')}
+      description={tr('Tudo que entrou e saiu no mês.', 'Everything that came in and went out.')}
+      actions={
+        <>
+          {!state.range && <MonthPicker month={month} onChange={setMonth} />}
+          <Button icon="plus" onClick={() => launch.open()}>
+            {tr('Novo lançamento', 'New transaction')}
+          </Button>
+          <Menu
+            label={tr('Mais opções', 'More options')}
+            items={[
+              {
+                label: tr('Importar planilha', 'Import a spreadsheet'),
+                icon: 'upload',
+                onSelect: () => void navigate('/configuracoes?importar#dados'),
+              },
+              {
+                label: tr('Exportar dados', 'Export data'),
+                icon: 'download',
+                onSelect: () => void navigate('/configuracoes?exportar#dados'),
+              },
+            ]}
+          />
+        </>
+      }
+    >
+      {emptyMonth ? (
+        <Card>
+          <EmptyState
+            icon="receipt"
+            title={tr('Nenhum lançamento neste mês.', 'No transactions this month.')}
+            text={tr(
+              'Anote um gasto ou uma entrada e acompanhe para onde vai o seu dinheiro.',
+              'Add an expense or some income and follow where your money goes.',
+            )}
+          >
+            <Button icon="plus" onClick={() => launch.open()}>
+              {tr('Fazer um lançamento', 'Add a transaction')}
+            </Button>
+          </EmptyState>
+        </Card>
+      ) : (
+        <>
+          {totals && (
+            <Card as="div" className="p-3! sm:p-5!">
+              <dl className="grid gap-2 sm:grid-cols-3">
+                <Stat label={tr('Entrou', 'In')} cents={totals.income} className="text-primary" />
+                <Stat label={tr('Saiu', 'Out')} cents={totals.expense} />
+                <Stat
+                  label={tr('Saldo dos lançamentos', 'Balance')}
+                  cents={totals.income - totals.expense}
+                  className={totals.income < totals.expense ? 'text-danger' : ''}
+                />
+              </dl>
+            </Card>
           )}
-        </QueryStatus>
+          <FilterBar
+            filters={filters}
+            onChange={change}
+            defaultRange={monthRange}
+            rangeError={rangeError}
+          />
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <QueryStatus query={list}>
+              {rows.length === 0 ? (
+                <Card>
+                  <EmptyState
+                    compact
+                    icon="search"
+                    title={tr(
+                      'Nada encontrado com esses filtros.',
+                      'Nothing found with these filters.',
+                    )}
+                  >
+                    <Button
+                      small
+                      variant="soft"
+                      onClick={() => change({ ...NO_FILTERS, categoryId: '' })}
+                    >
+                      {tr('Limpar filtros', 'Clear filters')}
+                    </Button>
+                  </EmptyState>
+                </Card>
+              ) : (
+                <div className="flex min-w-0 flex-col gap-5">
+                  {byDate ? (
+                    groupByDay(rows).map(({ day, rows: ofDay }) => (
+                      <section key={day} aria-labelledby={`day-${day}`}>
+                        <h2
+                          id={`day-${day}`}
+                          className="mb-2 px-1 text-sm font-semibold text-muted"
+                        >
+                          {formatDayHeading(day, today)}
+                        </h2>
+                        <ul aria-labelledby={`day-${day}`} className={listClass}>
+                          {ofDay.map(renderRow)}
+                        </ul>
+                      </section>
+                    ))
+                  ) : (
+                    <ul aria-label={tr('Lançamentos', 'Transactions')} className={listClass}>
+                      {rows.map(renderRow)}
+                    </ul>
+                  )}
+                  {list.hasNextPage && (
+                    <Button
+                      variant="secondary"
+                      busy={list.isFetchingNextPage}
+                      onClick={() => void list.fetchNextPage()}
+                    >
+                      {tr('Carregar mais', 'Load more')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </QueryStatus>
+            {totals && totals.categories.length > 0 && (
+              <Card aria-labelledby="by-category">
+                <CardTitle id="by-category">
+                  {tr('Gastos por categoria', 'Spending by category')}
+                </CardTitle>
+                <CategoryDonut
+                  rows={totals.categories}
+                  link={(id) => `/lancamentos?mes=${month.slice(0, 7)}&categoria=${id}`}
+                />
+              </Card>
+            )}
+          </div>
+        </>
       )}
-    </main>
+    </Page>
   );
 }

@@ -22,12 +22,12 @@ describe('in English', () => {
   });
 
   it('reads and writes amounts with a decimal point', async () => {
-    const { centsToInput, formatBRL, parseBRL } = await import('./money');
-    expect(formatBRL(123456)).toBe('R$1,234.56');
+    const { centsToInput, formatMoney, parseMoney } = await import('./money');
+    expect(formatMoney(123456)).toBe('R$1,234.56');
     expect(centsToInput(123456)).toBe('1,234.56');
-    expect(parseBRL('1,234.56')).toBe(123456);
-    expect(parseBRL('12.5')).toBe(1250);
-    expect(parseBRL('12,50')).toBeNull();
+    expect(parseMoney('1,234.56')).toBe(123456);
+    expect(parseMoney('12.5')).toBe(1250);
+    expect(parseMoney('12,50')).toBeNull();
   });
 
   it('writes dates and months in English', async () => {

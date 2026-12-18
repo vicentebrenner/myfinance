@@ -1,25 +1,33 @@
 import type { ButtonHTMLAttributes } from 'react';
+import { buttonClass, type ButtonVariant } from './buttonClass';
+import { Icon, type IconName } from './Icon';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: ButtonVariant;
+  small?: boolean;
+  icon?: IconName;
 }
 
-const VARIANTS = {
-  primary: 'bg-primary-btn text-on-primary',
-  secondary: 'border border-border bg-surface text-text',
-  danger: 'bg-danger-btn text-on-primary',
-};
-
-export function Button({ busy, variant = 'primary', disabled, children, ...rest }: ButtonProps) {
+export function Button({
+  busy,
+  variant = 'primary',
+  small = false,
+  icon,
+  disabled,
+  children,
+  className = '',
+  ...rest
+}: ButtonProps) {
   return (
     <button
       type="button"
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`rounded-md px-4 py-2 font-medium disabled:opacity-60 ${VARIANTS[variant]}`}
+      className={`${buttonClass(variant, small)} ${className}`}
       {...rest}
     >
+      {icon && <Icon name={icon} className="size-4.5" />}
       {children}
     </button>
   );

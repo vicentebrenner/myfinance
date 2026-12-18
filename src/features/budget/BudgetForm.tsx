@@ -1,14 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
-import { Field } from '../../components/Field';
+import { MoneyField } from '../../components/MoneyField';
 import { errorMessage } from '../../lib/errors';
-import { AMOUNT_PLACEHOLDER, centsToInput } from '../../lib/money';
+import { centsToInput } from '../../lib/money';
 import { amountSchema } from '../recurring/schema';
 import { useSetBudget, type BudgetRow } from './api';
 import { tr } from '../../lib/i18n';
 
-/** Teto da categoria no mês (aceita 0). "Remover" só aparece quando já tem teto. */
+/** Limite da categoria no mês (aceita 0). "Remover" só aparece quando já tem limite. */
 export function BudgetForm({
   row,
   month,
@@ -56,13 +56,11 @@ export function BudgetForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {failure && <Alert tone="error">{failure}</Alert>}
-      <p className="font-medium">{row.name}</p>
-      <Field
-        label={tr('Teto', 'Limit')}
+      <MoneyField
+        data-autofocus
+        label={tr('Limite do mês', 'Monthly limit')}
+        hint={tr('Os gastos fixos não entram nesta conta.', "Fixed expenses aren't counted here.")}
         name="amount"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={AMOUNT_PLACEHOLDER}
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={error}

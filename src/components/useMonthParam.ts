@@ -6,5 +6,10 @@ export function useMonthParam(): [string, (month: string) => void] {
   const [params, setParams] = useSearchParams();
   const param = params.get('mes') ?? '';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param) ? `${param}-01` : monthOf(todaySP());
-  return [month, (m) => setParams({ mes: m.slice(0, 7) }, { replace: true })];
+  function setMonth(next: string) {
+    const changed = new URLSearchParams(params);
+    changed.set('mes', next.slice(0, 7));
+    setParams(changed, { replace: true });
+  }
+  return [month, setMonth];
 }

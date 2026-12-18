@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { loadSupabase } from '../auth/client';
@@ -7,6 +8,9 @@ export interface Category {
   name: string;
   sort_order: number;
   archived_at: string | null;
+  color: string;
+  icon: string;
+  created_at: string;
 }
 
 /** Todas as categorias (ativas e arquivadas), na ordem escolhida. */
@@ -19,13 +23,19 @@ export function useCategories() {
       const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from('categories')
-        .select('id, name, sort_order, archived_at')
+        .select('id, name, sort_order, archived_at, color, icon, created_at')
         .order('sort_order')
         .order('name');
       if (error) throw error;
       return data;
     },
   });
+}
+
+/** Categorias por id, para mostrar cor e ícone. */
+export function useCategoryMap() {
+  const data = useCategories().data;
+  return useMemo(() => new Map(data?.map((c) => [c.id, c])), [data]);
 }
 
 /** Até 3 categorias dos gastos lançados por último, sem repetir. */
@@ -64,15 +74,21 @@ function useCategoryMutation<T>(run: (input: T) => Promise<{ error: unknown }>) 
   });
 }
 
+export interface CategoryLook {
+  name: string;
+  color: string;
+  icon: string;
+}
+
 export function useCreateCategory() {
-  return useCategoryMutation(async ({ name, sort_order }: { name: string; sort_order: number }) =>
-    (await loadSupabase()).from('categories').insert({ name, sort_order }),
+  return useCategoryMutation(async (row: CategoryLook & { sort_order: number }) =>
+    (await loadSupabase()).from('categories').insert(row),
   );
 }
 
-export function useRenameCategory() {
-  return useCategoryMutation(async ({ id, name }: { id: string; name: string }) =>
-    (await loadSupabase()).from('categories').update({ name }).eq('id', id),
+export function useUpdateCategory() {
+  return useCategoryMutation(async ({ id, ...changes }: CategoryLook & { id: string }) =>
+    (await loadSupabase()).from('categories').update(changes).eq('id', id),
   );
 }
 

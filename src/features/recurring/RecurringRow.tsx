@@ -1,19 +1,19 @@
-import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { formatDayMonth } from '../../lib/dates';
-import { formatBRL } from '../../lib/money';
-import type { RecurringStatusRow } from './api';
 import { tr } from '../../lib/i18n';
+import { formatMoney } from '../../lib/money';
+import type { Category } from '../categories/api';
+import { CategoryBadge } from '../categories/CategoryBadge';
+import type { RecurringStatusRow } from './api';
 
-const STATUS: Record<string, string> = {
-  pending: tr('Pendente', 'Pending'),
-  late: tr('Atrasado', 'Late'),
-};
-
-/** Estado sempre em texto: "Pago em 05/01", "Pendente" ou "Atrasado". */
+/** Estado sempre em texto, nunca só pela cor. */
 function statusText(row: RecurringStatusRow) {
-  if (row.status === 'paid')
-    return tr(`Pago em ${formatDayMonth(row.paid_on)}`, `Paid on ${formatDayMonth(row.paid_on)}`);
-  return STATUS[row.status] ?? '';
+  if (row.status === 'late') return tr('Atrasado', 'Late');
+  if (row.status !== 'paid') return tr('Pendente', 'Pending');
+  const day = formatDayMonth(row.paid_on);
+  return row.kind === 'income'
+    ? tr(`Recebido em ${day}`, `Received on ${day}`)
+    : tr(`Pago em ${day}`, `Paid on ${day}`);
 }
 
 function details(row: RecurringStatusRow, month: string) {
@@ -34,49 +34,68 @@ function details(row: RecurringStatusRow, month: string) {
   return parts.join(' · ');
 }
 
+/** Bolinha de check à esquerda (marca e desmarca); tocar no resto da linha abre a edição. */
 export function RecurringRow({
   row,
   month,
+  category,
+  busy,
   onOpen,
-  onPay,
-  onUnmark,
+  onToggle,
 }: {
   row: RecurringStatusRow;
   month: string;
+  category: Category | undefined;
+  busy: boolean;
   onOpen: () => void;
-  onPay: () => void;
-  onUnmark: () => void;
+  onToggle: () => void;
 }) {
+  const income = row.kind === 'income';
+  const paid = row.status === 'paid';
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 p-4">
-      <div>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="min-h-11 text-left font-medium underline-offset-2 hover:underline"
+    <li className="flex items-center hover:bg-fill/60">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={paid}
+        aria-label={
+          income
+            ? tr(`Recebido: ${row.name}`, `Received: ${row.name}`)
+            : tr(`Pago: ${row.name}`, `Paid: ${row.name}`)
+        }
+        title={income ? tr('Recebido', 'Received') : tr('Pago', 'Paid')}
+        disabled={busy}
+        onClick={onToggle}
+        className="group flex size-14 shrink-0 items-center justify-center"
+      >
+        <span
+          className={`flex size-7 items-center justify-center rounded-full border-2 transition ${paid ? 'border-primary-btn bg-primary-btn text-on-primary' : 'border-muted/60 text-transparent group-hover:border-primary group-hover:text-primary'}`}
         >
-          {row.name}
-        </button>
-        <p className="text-sm text-muted">{details(row, month)}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="text-right">
-          <p className="font-medium">{formatBRL(row.amount_cents)}</p>
-          {row.kind === 'expense' && <p className="text-sm">{statusText(row)}</p>}
-        </div>
-        {row.kind === 'expense' &&
-          (row.status === 'paid' ? (
-            <Button variant="secondary" onClick={onUnmark}>
-              {tr('Desmarcar', 'Unmark')}
-              <span className="sr-only"> {row.name}</span>
-            </Button>
-          ) : (
-            <Button variant="secondary" onClick={onPay}>
-              {tr('Marcar como pago', 'Mark as paid')}
-              <span className="sr-only"> {row.name}</span>
-            </Button>
-          ))}
-      </div>
+          <Icon name="check" className="size-4.5" />
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-h-17 min-w-0 flex-1 items-center gap-3 py-2.5 pr-4 text-left"
+      >
+        <CategoryBadge
+          color={income ? 'green' : category?.color}
+          icon={income ? 'wallet' : category?.icon}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{row.name}</span>
+          <span className="block text-sm text-muted">{details(row, month)}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-semibold tabular-nums">{formatMoney(row.amount_cents)}</span>
+          <span
+            className={`block text-sm ${row.status === 'late' ? 'font-semibold text-danger' : paid ? 'text-primary' : 'text-muted'}`}
+          >
+            {statusText(row)}
+          </span>
+        </span>
+      </button>
     </li>
   );
 }
