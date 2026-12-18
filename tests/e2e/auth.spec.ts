@@ -44,6 +44,21 @@ test('a confirmation link used twice shows the expired message', async ({ page }
   await expect(page.getByText('Este link expirou ou já foi usado.')).toBeVisible();
 });
 
+test('a confirmation link opened in another browser confirms and asks to sign in', async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail();
+  await signUp(page, email);
+  const other = await browser.newContext({ locale: 'pt-BR' });
+  const otherPage = await other.newPage();
+  await otherPage.goto(await latestLinkFor(email));
+  await expect(otherPage.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
+  await other.close();
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/myfinance\/primeiro-acesso$/);
+});
+
 test('password recovery sets a new password', async ({ page }) => {
   const email = newEmail();
   await signUp(page, email);

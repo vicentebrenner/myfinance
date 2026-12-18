@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadSupabase } from './client';
 
-export type ExchangeState = 'working' | 'ok' | 'invalid' | 'cancelled';
+export type ExchangeState = 'working' | 'ok' | 'invalid' | 'cancelled' | 'elsewhere' | 'half';
 
-/** Troca o `?code=` do e-mail ou do Google por uma sessão. `cancelled`: a pessoa desistiu no Google. */
+/** Troca o `?code=` do e-mail ou do Google por uma sessão. `cancelled`: desistiu no Google. `elsewhere`: abriu em outro navegador. `half`: falta o segundo link da troca de e-mail. */
 export function useCodeExchange(): ExchangeState {
   const [state, setState] = useState<ExchangeState>('working');
   const started = useRef(false);
@@ -20,13 +20,21 @@ export function useCodeExchange(): ExchangeState {
       queueMicrotask(() => setState('cancelled'));
       return;
     }
+    if (!code && !error && params.has('message')) {
+      queueMicrotask(() => setState('half'));
+      return;
+    }
     if (!code || error) {
       queueMicrotask(() => setState('invalid'));
       return;
     }
     loadSupabase()
       .then((supabase) => supabase.auth.exchangeCodeForSession(code))
-      .then(({ error }) => setState(error ? 'invalid' : 'ok'))
+      .then(({ error }) =>
+        setState(
+          !error ? 'ok' : error.code === 'pkce_code_verifier_not_found' ? 'elsewhere' : 'invalid',
+        ),
+      )
       .catch(() => setState('invalid'));
   }, []);
 

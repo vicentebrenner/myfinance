@@ -105,6 +105,7 @@ test('the email only changes after both links', async ({ page }) => {
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText(/confirme pelos links que enviamos/)).toBeVisible();
   await page.goto(await latestLinkFor(email, before));
+  await expect(page.getByRole('heading', { name: 'Falta um link' })).toBeVisible();
   await page.goto(await latestLinkFor(next));
   await signOut(page);
   await signIn(page, next);

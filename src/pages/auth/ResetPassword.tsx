@@ -70,6 +70,24 @@ export function ResetPassword() {
       </AuthCard>
     );
 
+  if (exchange === 'elsewhere')
+    return (
+      <AuthCard
+        icon="mail"
+        title={tr('Link aberto em outro navegador', 'Link opened in another browser')}
+      >
+        <p className="text-muted">
+          {tr(
+            'Por segurança, o link só funciona no mesmo navegador em que você pediu. Peça outro e abra nele.',
+            'For your security, the link only works in the same browser you requested it from. Request another one and open it there.',
+          )}
+        </p>
+        <Link to="/entrar?recuperar" className={buttonClass()}>
+          {tr('Pedir outro link', 'Request another link')}
+        </Link>
+      </AuthCard>
+    );
+
   if (exchange === 'invalid' || exchange === 'cancelled')
     return (
       <AuthCard
