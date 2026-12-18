@@ -29,10 +29,11 @@ for (const [locale, device, viewport] of RUNS) {
     await page.goto(BASE);
     await page.getByRole('link', { name: /Testar sem conta|Try without/ }).click();
     await page.waitForURL(/\/inicio$/, { timeout: 20_000 });
+    await page.getByRole('button', { name: /Começar|Start/ }).click();
     if (scheme === 'dark') {
-      await page.goto(new URL('mais', BASE).href);
+      await page.goto(new URL('configuracoes', BASE).href);
       await page.getByRole('button', { name: /Escuro|Dark/ }).click();
-      await page.getByText(/Tema salvo|Theme saved/).waitFor();
+      await page.waitForLoadState('networkidle');
     }
     for (const [name, path] of Object.entries(PAGES)) {
       await page.goto(new URL(path, BASE).href);

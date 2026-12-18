@@ -20,9 +20,9 @@ erDiagram
   recurring_items ||--o{ recurring_overrides : "só este mês"
   recurring_items ||--o{ recurring_payments : pago
 
-  profiles { uuid user_id PK text display_name text theme text language bool onboarding_done }
-  categories { uuid id PK text name int sort_order timestamptz archived_at }
-  transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description }
+  profiles { uuid user_id PK text display_name text theme text language text currency text news_seen bool onboarding_done }
+  categories { uuid id PK text name text color text icon int sort_order timestamptz archived_at }
+  transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description uuid import_id }
   recurring_items { uuid id PK text kind text schedule text name uuid category_id smallint due_day date start_month date end_month smallint installments_total }
   recurring_amounts { uuid id PK uuid item_id date effective_month bigint amount_cents }
   recurring_overrides { uuid item_id PK date month PK bigint amount_cents }
@@ -35,4 +35,4 @@ erDiagram
   closing_adjustments { date month PK uuid category_id PK bigint informed_total_cents bigint launched_at_closing_cents }
 ```
 
-Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou teto só aponte para categoria (ou item) do mesmo dono.
+Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou limite só aponte para categoria (ou item) do mesmo dono.

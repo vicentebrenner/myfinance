@@ -9,11 +9,13 @@ const url = process.env.VITE_SUPABASE_URL;
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
 
 /** Cadastra, confirma o e-mail pelo Mailpit local e devolve o cliente já logado. */
-export async function createTestUser(email: string): Promise<SupabaseClient<Database>> {
+export async function createTestUser(
+  email: string,
+  password: string = crypto.randomUUID(),
+): Promise<SupabaseClient<Database>> {
   if (!url || !anonKey)
     throw new Error('Faltam VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env.local');
   const client = createClient<Database>(url, anonKey, { auth: { persistSession: false } });
-  const password = crypto.randomUUID();
   const { error } = await client.auth.signUp({ email, password });
   if (error) throw error;
   const verify = await fetch(await latestLinkFor(email), { redirect: 'manual' });

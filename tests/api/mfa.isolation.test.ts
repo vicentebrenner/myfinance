@@ -6,9 +6,8 @@ import { createTestUser } from './helpers';
 
 it('with two-step on, the password alone reads and writes nothing through the API', async () => {
   const email = `mfa-${crypto.randomUUID()}@test.local`;
-  const a = await createTestUser(email);
   const password = crypto.randomUUID();
-  expect((await a.auth.updateUser({ password })).error).toBeNull();
+  const a = await createTestUser(email, password);
 
   const enrolled = await a.auth.mfa.enroll({ factorType: 'totp' });
   if (enrolled.error || enrolled.data.type !== 'totp') throw enrolled.error;
@@ -32,7 +31,8 @@ it('with two-step on, the password alone reads and writes nothing through the AP
   const rpc = await thief.rpc('month_summary', { p_month: '2026-01-01' });
   expect(rpc.error?.message).toBe('mfa_required');
   expect((await thief.rpc('delete_my_account')).error?.message).toBe('mfa_required');
-  expect((await thief.auth.updateUser({ password: 'outra1234' })).error).not.toBeNull();
+  const change = { password: 'outra1234', current_password: password };
+  expect((await thief.auth.updateUser(change)).error).not.toBeNull();
   expect((await thief.auth.mfa.unenroll({ factorId })).error).not.toBeNull();
 
   const ok = await thief.auth.mfa.challengeAndVerify({ factorId, code: totp(key.secret) });

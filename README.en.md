@@ -18,10 +18,10 @@ Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). T
 
 - **Home:** what is left this month, budget and bills due in the next 7 days.
 - **Transactions:** quick entry, search and filters.
-- **Fixed costs and income:** recurring bills and installments, with paid, pending and overdue.
+- **Fixed costs and income:** recurring bills and installments, with one tap to mark as paid.
 - **Budget and savings goals:** a cap per category and goals to save towards.
 - **Closing and forecast:** close the month, see the history and the months ahead.
-- **Account:** e-mail or Google sign-in, two-step verification, light and dark themes, Portuguese and English, data export.
+- **Account:** e-mail or Google sign-in, two-step verification, light and dark themes, Portuguese and English, four currencies, spreadsheet import (CSV or Excel) and data export.
 
 ## Architecture
 

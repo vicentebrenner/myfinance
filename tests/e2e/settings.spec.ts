@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { greeting, PASSWORD, newEmail, signIn, signOut, signUpConfirmed } from './helpers';
-import { countMessagesFor, latestLinkFor } from './mailpit';
+import { countMessagesFor, latestLinkFor, latestMessageFor } from './mailpit';
 
 test('changing the name shows on the home', async ({ page }) => {
   await signUpConfirmed(page);
@@ -72,6 +72,9 @@ test('changing the password asks for the current one and the new one works', asy
   await dialog.getByLabel('Nova senha').fill('nova12345');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText(/^Senha salva/)).toBeVisible();
+  await expect
+    .poll(async () => (await latestMessageFor(email)).Subject)
+    .toBe('Sua senha do MyFinance foi trocada');
   await signOut(page);
   await signIn(page, email, 'nova12345');
   await expect(greeting(page)).toBeVisible();

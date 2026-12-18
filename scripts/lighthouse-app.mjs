@@ -41,6 +41,7 @@ try {
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(`${BASE}demonstracao`);
   await page.waitForURL(/\/inicio$/, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByText('Sobra prevista').waitFor();
 
   const runs = [];

@@ -300,14 +300,13 @@
           "content_path": "./docs/email-templates/change-email.html",
         },
       },
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"en\" }}Your MyFinance password was changed{{ else }}Sua senha do MyFinance foi trocada{{ end }}",
+          "content_path": "./docs/email-templates/password-changed.html",
+        },
+      },
     },
 
     "sms": {
