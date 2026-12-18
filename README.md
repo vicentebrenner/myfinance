@@ -16,11 +16,12 @@ No ar em [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). 
 
 ## O que faz
 
-- **Início:** sobra prevista e realizada, entra e sai, comparação com o mês anterior, orçamento do mês e o que vence nos próximos 7 dias.
-- **Lançamentos:** lançar em poucos toques, pesquisar, filtrar e ordenar; apagar com "Desfazer".
-- **Fixos e receitas:** sem fim, com fim e parcelados ("3 de 10"), mudança de valor "só este mês" ou "daqui pra frente", pago, pendente e atrasado.
-- **Orçamento:** teto por categoria, copiar do mês anterior, estado em texto (Ok, Atenção, Passou).
-- **Conta:** e-mail e senha ou Google, primeiro acesso em 3 passos, tema claro e escuro, português e inglês, verificação em duas etapas, exportar CSV, ZIP e JSON, excluir conta.
+- **Início:** sobra do mês, orçamento e o que vence nos próximos 7 dias.
+- **Lançamentos:** lançar em poucos toques, pesquisar e filtrar.
+- **Fixos e receitas:** contas recorrentes e parceladas, com pago, pendente e atrasado.
+- **Orçamento e caixinhas:** teto por categoria e metas para guardar dinheiro.
+- **Fechamento e previsão:** fechar o mês, ver o histórico e os próximos meses.
+- **Conta:** login com e-mail ou Google, verificação em duas etapas, tema claro e escuro, português e inglês, exportação dos dados.
 
 ## Arquitetura
 
@@ -34,15 +35,15 @@ flowchart LR
   GH --> R
 ```
 
-SPA estática sem API própria: o Postgres guarda as regras financeiras e o RLS isola cada usuário. Mais em [docs/architecture.md](docs/architecture.md).
+SPA estática sem API própria: o Postgres guarda as regras financeiras e o RLS isola cada usuário.
 
 ## Stack
 
 React 19, Vite e TypeScript · Tailwind 4 · TanStack Query · Supabase (Postgres, Auth, RLS, pg_cron) · Render · Cloudflare Workers · Vitest, Playwright, axe e pgTAP · GitHub Actions, CodeQL, Dependabot e Lighthouse CI
 
-## Rodar localmente (Windows, PowerShell)
+## Rodar localmente
 
-Precisa de Node.js LTS, Git e Docker Desktop aberto.
+Precisa de Node.js LTS, Git e Docker aberto.
 
 ```powershell
 git clone https://github.com/vicentebrenner/myfinance.git
@@ -53,25 +54,13 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Preencha o `.env.local` com a `API URL` e a chave publishable que o `supabase start` mostra. Abra http://localhost:5173/myfinance/. Detalhes em [docs/setup.md](docs/setup.md).
+Preencha o `.env.local` com a `API URL` e a chave publishable que o `supabase start` mostra e abra http://localhost:5173/myfinance/.
 
-## Testes
-
-`npm run lint`, `typecheck` e `format:check` · `npm test` (unitários) · `npm run db:test` (pgTAP: RLS, regras financeiras, demonstração) · `npm run test:api` (isolamento entre usuários pela API) · `npm run test:e2e` (Playwright e axe, celular e computador) · `npm run lighthouse` (desempenho e acessibilidade ≥ 90). Como cada camada funciona: [docs/testing.md](docs/testing.md).
-
-## Decisões principais
-
-- [SPA estática + Supabase, sem API própria](docs/adr/0001-static-spa-supabase.md)
-- [Regras financeiras no Postgres](docs/adr/0002-financial-rules-in-postgres.md)
-- [Dinheiro em centavos inteiros](docs/adr/0003-money-in-integer-cents.md)
-- [Subcaminho pelo Cloudflare](docs/adr/0004-subpath-routing-cloudflare.md)
-- [Supabase local para desenvolvimento e CI](docs/adr/0005-local-supabase-single-production.md)
-- [Keep-alive pelo Cron do Cloudflare](docs/adr/0007-keepalive-cloudflare-cron.md)
-- [Versões de valor para gastos fixos](docs/adr/0008-recurring-amount-versions.md)
+Testes: `npm test` (unitários), `npm run db:test` (banco), `npm run test:api` (isolamento entre usuários) e `npm run test:e2e` (telas, no celular e no computador).
 
 ## Documentação
 
-[Arquitetura](docs/architecture.md) · [Banco de dados](docs/database.md) · [Regras financeiras](docs/financial-rules.md) · [Segurança](docs/security.md) · [Testes](docs/testing.md) · [Rodar localmente](docs/setup.md) · [Deploy](docs/deploy.md) · [Especificação](docs/superpowers/specs/2026-12-16-myfinance-design.md)
+[Arquitetura](docs/architecture.md) · [Banco de dados](docs/database.md) · [Regras financeiras](docs/financial-rules.md)
 
 ## Licença
 
