@@ -57,13 +57,13 @@ afterEach(() => {
 describe('recurring page', () => {
   it('lists the items while the categories are still loading', async () => {
     renderAt('/fixos?mes=2026-12', fakeSession);
-    expect(await screen.findByRole('button', { name: 'Aluguel' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Aluguel/ })).toBeInTheDocument();
   });
 
   it('lists the items when the categories fail to load', async () => {
     categoriesResult = Promise.resolve({ data: null, error: { message: 'boom', code: 'X' } });
     renderAt('/fixos?mes=2026-12', fakeSession);
-    expect(await screen.findByRole('button', { name: 'Aluguel' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Aluguel/ })).toBeInTheDocument();
   });
 
   it('does not show the previous delete error when opening the confirmation again', async () => {
@@ -74,7 +74,7 @@ describe('recurring page', () => {
     remove.mockResolvedValue({ error: { message: 'TypeError: Failed to fetch', code: '' } });
     renderAt('/fixos?mes=2026-12', fakeSession);
     async function openDelete() {
-      fireEvent.click(await screen.findByRole('button', { name: 'Aluguel' }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Aluguel/ }));
       fireEvent.click(await screen.findByRole('button', { name: 'Apagar' }));
       return screen.findByRole('dialog', { name: 'Apagar de todos os meses?' });
     }
@@ -97,7 +97,7 @@ describe('recurring page', () => {
           : { data: [], error: null },
     );
     renderAt('/fixos?mes=2026-12', fakeSession);
-    fireEvent.click(await screen.findByRole('button', { name: 'Aluguel' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Aluguel/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Encerrar' }));
     const dialog = await screen.findByRole('dialog', { name: 'Encerrar' });
     const submit = within(dialog).getByRole('button', { name: 'Encerrar' });

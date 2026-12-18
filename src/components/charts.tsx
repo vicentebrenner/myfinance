@@ -14,15 +14,15 @@ const GAP = 1.5;
 export function Donut({ slices, children }: { slices: Slice[]; children?: ReactNode }) {
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   const visible = slices.filter((s) => s.value > 0);
-  let start = 0;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-56">
       <svg viewBox="0 0 100 100" aria-hidden="true" className="-rotate-90">
         <circle cx="50" cy="50" r={R} fill="none" strokeWidth="12" className="stroke-track" />
-        {visible.map((s) => {
+        {visible.map((s, i) => {
+          const start = (visible.slice(0, i).reduce((sum, v) => sum + v.value, 0) / total) * 100;
           const size = (s.value / total) * 100;
           const gap = visible.length > 1 ? Math.min(GAP, size / 2) : 0;
-          const arc = (
+          return (
             <circle
               key={s.key}
               cx="50"
@@ -36,8 +36,6 @@ export function Donut({ slices, children }: { slices: Slice[]; children?: ReactN
               className={`transition-all duration-500 ${s.className}`}
             />
           );
-          start += size;
-          return arc;
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">

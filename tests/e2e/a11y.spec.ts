@@ -9,12 +9,12 @@ const PAGES = [
   'historico',
   'fechamento',
   'proximos-meses',
-  'notificacoes',
+  'planejamento',
   'fixos',
   'receitas',
   'orcamento',
-  'mais',
-  'mais/categorias',
+  'configuracoes',
+  'configuracoes/categorias',
 ];
 
 async function axe(page: Page) {
@@ -26,11 +26,13 @@ async function axe(page: Page) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`every app page passes axe in the ${scheme} theme`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await startDemo(page);
     if (scheme === 'dark') {
-      await page.goto('./mais');
+      await page.goto('./configuracoes');
       await page.getByRole('button', { name: 'Escuro' }).click();
-      await expect(page.getByText('Tema salvo.')).toBeVisible();
+      await expect(page.locator('html')).toHaveClass(/dark/);
+      await page.waitForLoadState('networkidle');
     }
     for (const path of PAGES) {
       await page.goto(`./${path}`);
@@ -44,12 +46,9 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('demo banner and navigation targets are at least 44 px tall', async ({ page }) => {
+test('demo and navigation targets are at least 44 px tall', async ({ page }) => {
   await startDemo(page);
-  const targets = [
-    page.getByRole('button', { name: 'Criar minha conta' }),
-    page.getByRole('button', { name: 'Lançar' }).first(),
-  ];
+  const targets = [page.getByRole('button', { name: 'Lançar' }).first()];
   for (const link of await page
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link')

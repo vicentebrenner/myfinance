@@ -1,4 +1,4 @@
-import { isIconName, type IconName } from '../../components/Icon';
+import { isIconName, type IconName } from '../../components/iconPaths';
 import { tr } from '../../lib/i18n';
 
 // Classes escritas por inteiro: o Tailwind só gera o que encontra no código.

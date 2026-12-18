@@ -25,11 +25,11 @@ const NAV_END: NavItem[] = [
 ];
 
 /** Nome que aparece embaixo do ícone ao passar o mouse ou chegar pelo teclado. */
-function Tip({ children }: { children: string }) {
+function Tip({ children, end = false }: { children: string; end?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 rounded-lg bg-text px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      className={`pointer-events-none absolute top-full z-30 mt-1 hidden rounded-lg md:block ${end ? 'right-0' : 'left-1/2 -translate-x-1/2'} bg-text px-2.5 py-1 text-xs font-medium whitespace-nowrap text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100`}
     >
       {children}
     </span>
@@ -84,7 +84,8 @@ export function AppLayout() {
     <ToastProvider>
       <LaunchProvider>
         <div className="min-h-dvh bg-bg pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-text md:pb-0">
-          <header className="sticky top-0 z-20 border-b border-border/70 bg-surface/80 backdrop-blur-xl">
+          {/* Desfoque no ::before: no próprio header, ele prenderia o painel de avisos (fixed) aqui dentro. */}
+          <header className="sticky top-0 z-30 border-b border-border/70 before:absolute before:inset-0 before:-z-10 before:bg-surface/80 before:backdrop-blur-xl">
             <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
               <NavLink to="/inicio" aria-label={tr('MyFinance, início', 'MyFinance, home')}>
                 <Logo />
@@ -103,7 +104,7 @@ export function AppLayout() {
                   className={iconLink}
                 >
                   <Icon name="gear" className="size-6" />
-                  <Tip>{tr('Configurações', 'Settings')}</Tip>
+                  <Tip end>{tr('Configurações', 'Settings')}</Tip>
                 </NavLink>
               </div>
             </div>

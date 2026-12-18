@@ -8,14 +8,15 @@ const base = {
   category_id: 'c1',
   amount: '99,90',
   due_day: '10',
-  start_month: '2027-01',
+  start_month: '2027-01-01',
   end_month: '',
   installments: '',
 };
 
 function errorOf(input: object) {
   const result = recurringCreateSchema.safeParse({ ...base, ...input });
-  return result.success ? undefined : result.error.issues[0]!.message;
+  // O Intl separa "R$" do valor com espaço não separável.
+  return result.success ? undefined : result.error.issues[0]!.message.replace(/\s/g, ' ');
 }
 
 describe('recurringCreateSchema', () => {
@@ -36,7 +37,7 @@ describe('recurringCreateSchema', () => {
       ...base,
       schedule: 'installment',
       installments: '10',
-      end_month: '2027-05',
+      end_month: '2027-05-01',
     });
     expect(args.p_installments_total).toBe(10);
     expect(args.p_end_month).toBeUndefined();
@@ -52,12 +53,12 @@ describe('recurringCreateSchema', () => {
   });
 
   it('needs an end not before the start for a fixed term', () => {
-    expect(errorOf({ schedule: 'fixed_term', end_month: '2026-12' })).toBe(
+    expect(errorOf({ schedule: 'fixed_term', end_month: '2026-12-01' })).toBe(
       'O fim não pode ser antes do início.',
     );
     expect(errorOf({ schedule: 'fixed_term', end_month: '' })).toBe('Escolha o mês de fim.');
     expect(
-      recurringCreateSchema.parse({ ...base, schedule: 'fixed_term', end_month: '2027-06' })
+      recurringCreateSchema.parse({ ...base, schedule: 'fixed_term', end_month: '2027-06-01' })
         .p_end_month,
     ).toBe('2027-06-01');
   });
@@ -76,7 +77,7 @@ describe('recurringCreateSchema', () => {
   it('income has no category and cannot be an installment', () => {
     expect(recurringCreateSchema.parse({ ...base, kind: 'income' }).p_category_id).toBeUndefined();
     expect(errorOf({ kind: 'income', schedule: 'installment', installments: '3' })).toBe(
-      'Receita não pode ser parcelada.',
+      'Renda não pode ser parcelada.',
     );
   });
 });

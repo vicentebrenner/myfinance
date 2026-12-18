@@ -4,8 +4,8 @@ import { signUpConfirmed } from './helpers';
 
 test('categories can be created, renamed, reordered, archived and restored', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.goto('./mais');
-  await page.getByRole('link', { name: 'Categorias' }).click();
+  await page.goto('./configuracoes');
+  await page.getByRole('link', { name: 'Organizar' }).click();
   const active = page.getByRole('list', { name: 'Categorias ativas' });
   await expect(active.getByRole('listitem')).toHaveCount(11);
 
@@ -14,13 +14,17 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   await expect(active.getByRole('listitem')).toHaveCount(12);
   await expect(active.getByRole('listitem').last()).toContainText('Pets');
 
-  await page.getByRole('button', { name: 'Renomear Pets' }).click();
-  await page.getByLabel('Novo nome de Pets').fill('Pet');
-  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await page.getByRole('button', { name: 'Editar Pets' }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar categoria' });
+  await edit.getByLabel('Nome').fill('Pet');
+  await edit.getByRole('button', { name: 'Salvar' }).click();
   await expect(active.getByText('Pet', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Subir Pet' }).click();
-  await expect(active.getByRole('listitem').nth(10)).toContainText('Pet');
+  // No celular a ordem muda arrastando; os botões de subir e descer ficam para telas maiores.
+  if (page.viewportSize()!.width >= 640) {
+    await page.getByRole('button', { name: 'Subir Pet' }).click();
+    await expect(active.getByRole('listitem').nth(10)).toContainText('Pet');
+  }
 
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
@@ -30,6 +34,7 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   await expect(page.getByText('Já existe uma categoria com esse nome.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Arquivar Pet' }).click();
+  await page.getByText('Arquivadas (1)').click();
   const archived = page.getByRole('list', { name: 'Categorias arquivadas' });
   await expect(archived.getByText('Pet', { exact: true })).toBeVisible();
   await expect(active.getByRole('listitem')).toHaveCount(11);

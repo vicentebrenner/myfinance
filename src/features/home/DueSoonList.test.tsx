@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/session';
 import { fakeSession } from '../../app/test-utils';
@@ -27,9 +28,11 @@ describe('DueSoonList', () => {
     render(
       <QueryClientProvider client={client}>
         <SessionContext.Provider value={{ session: fakeSession, loading: false }}>
-          <ToastProvider>
-            <DueSoonList />
-          </ToastProvider>
+          <MemoryRouter>
+            <ToastProvider>
+              <DueSoonList />
+            </ToastProvider>
+          </MemoryRouter>
         </SessionContext.Provider>
       </QueryClientProvider>,
     );

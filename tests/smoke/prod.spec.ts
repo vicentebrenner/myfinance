@@ -25,7 +25,9 @@ test('security and cache headers are present', async ({ request, page }) => {
 test('/myfinance without slash redirects to the app', async ({ page }) => {
   await page.goto(PROD_URL.replace(/\/$/, ''));
   await expect(page).toHaveURL(PROD_URL);
-  await expect(page.getByRole('heading', { name: 'MyFinance' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Saiba quanto vai sobrar/ }),
+  ).toBeVisible();
 });
 
 test('the account screens are live and load without CSP errors', async ({ page }) => {

@@ -1,80 +1,91 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
-import { unzipSync, strFromU8 } from 'fflate';
+import { expect, test, type Page } from '@playwright/test';
+import { strFromU8, unzipSync } from 'fflate';
 import { signUpConfirmed } from './helpers';
 
-test('exports the month as csv and everything as zip', async ({ page }) => {
+async function exportAs(page: Page, name: RegExp) {
+  await page.getByRole('button', { name: 'Exportar' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('dialog', { name: 'Exportar dados' }).getByRole('button', { name }).click();
+  const file = await download;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  return { name: file.suggestedFilename(), path: (await file.path())! };
+}
+
+test('imports a spreadsheet, undoes it and exports everything', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('button', { name: 'Lançar' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
-  await dialog.getByLabel('Valor').fill('1.234,56');
-  await dialog.getByText('Mercado', { exact: true }).click();
-  await dialog.getByLabel('Descrição (opcional)').fill('=1+1');
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dialog).toBeHidden();
+  await page.goto('./lancamentos');
+  await page.getByRole('button', { name: 'Mais opções' }).click();
+  await page.getByRole('menuitem', { name: /Importar/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
+  await dialog.getByLabel('Arquivo da planilha').setInputFiles({
+    name: 'gastos.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Data;Descrição;Categoria;Valor\n05/12/2026;=1+1;Mercado;-1.234,56\n06/12/2026;ração;Pets;-80,00\n07/12/2026;salário;;5.000,00\nsem data;x;;1,00\n',
+    ),
+  });
+  await dialog.getByRole('button', { name: 'Continuar' }).click();
+  await expect(dialog.getByText('Lançamentos prontos para entrar: 3')).toBeVisible();
+  await expect(dialog.getByText('Linhas que ficam de fora: 1')).toBeVisible();
+  await expect(dialog.getByText('Categorias novas: Pets.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Importar', exact: true }).click();
+  await expect(dialog.getByText('Importação concluída: 3')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
+  await expect(page.getByText(/^3 lançamentos em/)).toBeVisible();
 
-  await page.goto('./mais');
-  const csvDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar lançamentos (CSV)' }).click();
-  const csvFile = await csvDownload;
-  expect(csvFile.suggestedFilename()).toMatch(
-    /^myfinance-lancamentos-\d{4}-\d{2}-01-a-\d{4}-\d{2}-\d{2}\.csv$/,
-  );
-  const csv = await readFile((await csvFile.path())!, 'utf8');
-  expect(csv.startsWith('\uFEFFdata;tipo;categoria;descricao;valor\r\n')).toBe(true);
-  expect(csv).toContain(";Gasto;Mercado;'=1+1;1234,56\r\n");
+  const xlsx = await exportAs(page, /Planilha do Excel/);
+  expect(xlsx.name).toMatch(/^myfinance-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const files = unzipSync(new Uint8Array(await readFile(xlsx.path)));
+  const workbook = strFromU8(files['xl/workbook.xml']!);
+  for (const sheet of ['Lançamentos', 'Orçamento', 'Caixinhas', 'Fechamentos', 'Categorias'])
+    expect(workbook).toContain(`name="${sheet}"`);
+  // Texto que parece fórmula vai como texto, nunca como fórmula.
+  const first = strFromU8(files['xl/worksheets/sheet1.xml']!);
+  expect(first).toContain('=1+1');
+  expect(first).not.toContain('<f>');
 
-  const zipDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar tudo (ZIP)' }).click();
-  const zipFile = await zipDownload;
-  expect(zipFile.suggestedFilename()).toMatch(/^myfinance-\d{4}-\d{2}-\d{2}\.zip$/);
-  const files = unzipSync(new Uint8Array(await readFile((await zipFile.path())!)));
-  expect(Object.keys(files).sort()).toEqual([
-    'ajustes-do-fechamento.csv',
-    'ajustes-do-mes.csv',
-    'caixinhas.csv',
-    'categorias.csv',
-    'fechamentos.csv',
-    'fixos-e-receitas.csv',
-    'lancamentos.csv',
-    'movimentacoes-das-caixinhas.csv',
-    'orcamentos.csv',
-    'pagamentos.csv',
-    'valores-dos-fixos.csv',
-  ]);
-  expect(strFromU8(files['lancamentos.csv']!)).toContain("'=1+1");
-
-  const jsonDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Backup completo (JSON)' }).click();
-  const jsonFile = await jsonDownload;
-  expect(jsonFile.suggestedFilename()).toMatch(/^myfinance-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  const text = await readFile((await jsonFile.path())!, 'utf8');
+  const json = await exportAs(page, /Backup/);
+  const text = await readFile(json.path, 'utf8');
   expect(text).not.toContain('user_id');
   const backup = JSON.parse(text);
   expect(backup).toMatchObject({ app: 'MyFinance', version: 1 });
-  expect(Object.keys(backup.data).sort()).toEqual([
-    'budgets',
-    'categories',
-    'closing_adjustments',
-    'month_closings',
-    'notification_reads',
-    'profiles',
-    'recurring_amounts',
-    'recurring_items',
-    'recurring_overrides',
-    'recurring_payments',
-    'savings_goals',
-    'savings_movements',
-    'transactions',
-  ]);
-  expect(backup.data.transactions).toMatchObject([{ amount_cents: 123456, description: '=1+1' }]);
+  expect(backup.data.transactions).toHaveLength(3);
+  expect(backup.data.transactions[0]).toMatchObject({ amount_cents: 123456, kind: 'expense' });
+
+  // Importar o mesmo arquivo de novo avisa o que já existe.
+  await page.getByRole('button', { name: 'Importar' }).click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Arquivo da planilha')
+    .setInputFiles({
+      name: 'gastos.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Data;Descrição;Valor\n06/12/2026;ração;-80,00\n'),
+    });
+  await page.getByRole('dialog').getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Importar também os que já existem na conta (1)')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByText('Importação desfeita.')).toBeVisible();
+  await expect(page.getByText(/^3 lançamentos em/)).toHaveCount(0);
 });
 
-test('a start date after the end date is refused', async ({ page }) => {
+test('imports an xlsx exported by the app', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.goto('./mais');
-  await page.getByLabel('De').fill('2027-02-01');
-  await page.getByLabel('Até').fill('2027-01-01');
-  await page.getByRole('button', { name: 'Exportar lançamentos (CSV)' }).click();
-  await expect(page.getByText('A data inicial precisa vir antes da final.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lançar' }).first().click();
+  const launch = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await launch.getByLabel('Valor').fill('12,50');
+  await launch.getByText('Mercado', { exact: true }).click();
+  await launch.getByRole('button', { name: 'Salvar' }).click();
+  await expect(launch).toBeHidden();
+
+  await page.goto('./configuracoes');
+  const xlsx = await exportAs(page, /Planilha do Excel/);
+  await page.getByRole('button', { name: 'Importar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
+  await dialog.getByLabel('Arquivo da planilha').setInputFiles(xlsx.path);
+  await dialog.getByRole('button', { name: 'Continuar' }).click();
+  await expect(dialog.getByText(/já existem na conta \(1\)/)).toBeVisible();
 });

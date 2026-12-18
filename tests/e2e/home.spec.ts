@@ -28,7 +28,7 @@ test('home shows the forecast, budget state and what is due soon', async ({ page
   await signUpConfirmed(page);
 
   await page.goto('./receitas');
-  await create(page, 'Nova receita', { Nome: 'Salário', Valor: '5.000' });
+  await create(page, 'Nova renda', { Nome: 'Salário', Valor: '5.000' });
   await page.goto('./fixos');
   await create(
     page,
@@ -37,26 +37,27 @@ test('home shows the forecast, budget state and what is due soon', async ({ page
     'Moradia',
   );
   await page.goto('./orcamento');
-  await page.getByRole('button', { name: 'Mercado', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Teto').fill('500');
+  await page.getByRole('button', { name: /^Mercado/ }).click();
+  await page.getByRole('dialog').getByLabel('Limite do mês').fill('500');
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
   await create(page, 'Lançar', { Valor: '650' }, 'Mercado');
 
   await page.getByRole('link', { name: 'Início' }).first().click();
   await expect(page.getByText('Sobra prevista')).toBeVisible();
   await expect(page.getByText('R$ 3.350,00')).toBeVisible();
-  await expect(page.getByText('Entra R$ 5.000,00 · Sai R$ 1.650,00')).toBeVisible();
-  await expect(page.getByText(/↑ R\$\s5\.000,00 de entradas vs/)).toBeVisible();
+  const summary = page.getByRole('region', { name: 'Sobra prevista' });
+  await expect(summary).toContainText('R$ 5.000,00');
+  await expect(summary).toContainText('R$ 1.650,00');
   const budget = page.getByRole('region', { name: 'Orçamento do mês' });
   await expect(budget.getByRole('listitem').filter({ hasText: 'Mercado' })).toContainText(
     'Passou R$ 150,00',
   );
-  const due = page.getByRole('region', { name: 'Vence nos próximos 7 dias' });
+  const due = page.getByRole('region', { name: 'Vence em 7 dias' });
   await expect(due.getByRole('listitem').filter({ hasText: 'Aluguel' })).toBeVisible();
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 
-  await due.getByRole('button', { name: /Marcar como pago/ }).click();
+  await due.getByRole('button', { name: 'Pago: Aluguel' }).click();
   await page
     .getByRole('dialog', { name: 'Marcar como pago' })
     .getByRole('button', { name: 'Confirmar' })

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSession, renderAt } from '../../app/test-utils';
 
 const auth = {
@@ -17,6 +17,10 @@ const from = vi.fn(() => ({
   }),
   update: () => ({ eq: profileUpdate }),
 }));
+// O jsdom não tem showModal.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  this.open = true;
+};
 vi.mock('../../lib/supabase', () => ({ supabase: { auth, from } }));
 
 afterEach(() => {
@@ -28,7 +32,23 @@ afterEach(() => {
   document.head.querySelectorAll('script').forEach((s) => s.remove());
 });
 
+// Aparelho onde alguém já entrou antes.
+beforeEach(() => localStorage.setItem('myfinance.known-device', '1'));
+
 describe('account flows', () => {
+  it('sends a first-time visitor to the landing page instead of the sign-in form', async () => {
+    localStorage.removeItem('myfinance.known-device');
+    renderAt('/lancamentos');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Saiba quanto vai sobrar antes do mês acabar',
+    );
+  });
+
+  it('opens the forgot password dialog for the old address', async () => {
+    renderAt('/recuperar-senha');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('keeps the query and hash of a protected page to come back after sign-in', async () => {
     renderAt('/lancamentos?de=2026-01-01#lista');
     await screen.findByRole('heading', { name: 'Entrar' });
@@ -41,7 +61,10 @@ describe('account flows', () => {
     renderAt('/redefinir-senha');
     expect(await screen.findByText('Este link expirou ou já foi usado.')).toBeInTheDocument();
     expect(screen.queryByText(/confirmou o e-mail/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Peça um novo link/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar para o MyFinance' })).toHaveAttribute(
+      'href',
+      '/myfinance/entrar',
+    );
   });
 
   it('shows the expired message for #error=otp_expired on the callback', async () => {
@@ -103,18 +126,18 @@ describe('account flows', () => {
 
   it('shows a failed name save as an error', async () => {
     profileUpdate.mockResolvedValue({ error: new TypeError('offline') });
-    renderAt('/mais', fakeSession);
-    fireEvent.click(await screen.findByRole('button', { name: 'Salvar nome' }));
+    renderAt('/configuracoes', fakeSession);
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão. Tente de novo.');
   });
 
   it('warns when the theme could not be saved', async () => {
     profileUpdate.mockResolvedValue({ error: new TypeError('offline') });
-    renderAt('/mais', fakeSession);
+    renderAt('/configuracoes', fakeSession);
     fireEvent.click(await screen.findByRole('button', { name: 'Escuro' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'O tema não foi salvo na conta. Sem conexão. Tente de novo.',
-    );
+    expect(
+      await screen.findByText('O tema não foi salvo na conta. Sem conexão. Tente de novo.'),
+    ).toBeInTheDocument();
   });
 
   it('uses the official Google button and opens the app after it', async () => {

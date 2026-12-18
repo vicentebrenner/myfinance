@@ -63,13 +63,12 @@ describe('Demo', () => {
     expect(rpc).not.toHaveBeenCalledWith('seed_demo_data');
   });
 
-  it('asks for the captcha before saying it is creating data', async () => {
+  it('waits for the security check before signing in', async () => {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key');
     window.turnstile = { render: () => 'w1', reset: vi.fn(), remove: vi.fn() };
     renderAt('/demonstracao');
 
-    expect(await screen.findByText('Confirme que você é humano para começar.')).toBeInTheDocument();
-    expect(screen.queryByText('Criando dados fictícios...')).not.toBeInTheDocument();
+    expect(await screen.findByText('Só um instante.')).toBeInTheDocument();
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
@@ -85,7 +84,7 @@ describe('Demo', () => {
       remove: vi.fn(),
     };
     renderAt('/demonstracao');
-    await screen.findByText('Confirme que você é humano para começar.');
+    await screen.findByText('Só um instante.');
     await waitFor(() => expect(fail).not.toBe(undefined));
     act(() => fail());
     expect(

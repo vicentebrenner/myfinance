@@ -32,10 +32,13 @@ beforeAll(() => {
 describe('GoalDetail', () => {
   it('asks before withdrawing the balance and closing', async () => {
     renderAt('/caixinhas/g1', fakeSession);
-    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar' }));
-    expect(screen.getByRole('dialog', { name: /Resgatar R\$\s350,00 e encerrar\?/ })).toBeVisible();
+    fireEvent.click(await screen.findByRole('button', { name: /opções/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Encerrar/ }));
+    expect(screen.getByRole('dialog', { name: 'Encerrar caixinha' })).toBeVisible();
     expect(rpc).not.toHaveBeenCalledWith('close_goal', expect.anything());
     fireEvent.click(screen.getByRole('button', { name: 'Resgatar e encerrar' }));
+    expect(rpc).not.toHaveBeenCalledWith('close_goal', expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, encerrar' }));
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledWith('close_goal', { p_goal: 'g1' }));
   });
 

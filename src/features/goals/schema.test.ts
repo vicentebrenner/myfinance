@@ -3,13 +3,13 @@ import { goalSchema, movementSchema } from './schema';
 
 describe('goalSchema', () => {
   it('turns the form into columns', () => {
-    expect(goalSchema.parse({ name: ' Viagem ', target: '6.000,00', deadline: '2027-08' })).toEqual(
-      {
-        name: 'Viagem',
-        target_cents: 600000,
-        deadline_month: '2027-08-01',
-      },
-    );
+    expect(
+      goalSchema.parse({ name: ' Viagem ', target: '6.000,00', deadline: '2027-08-01' }),
+    ).toEqual({
+      name: 'Viagem',
+      target_cents: 600000,
+      deadline_month: '2027-08-01',
+    });
   });
 
   it('accepts no deadline', () => {

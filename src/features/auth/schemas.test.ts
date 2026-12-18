@@ -5,7 +5,6 @@ const valid = {
   displayName: 'Ana',
   email: 'ana@exemplo.com',
   password: 'abc12345',
-  confirmPassword: 'abc12345',
   acceptTerms: true,
 };
 
@@ -19,18 +18,13 @@ describe('signUpSchema', () => {
   });
 
   it.each(['abcdefgh', '12345678', 'abc1234'])('rejects weak password %s', (password) => {
-    const r = signUpSchema.safeParse({ ...valid, password, confirmPassword: password });
+    const r = signUpSchema.safeParse({ ...valid, password });
     expect(firstError(r)).toBe('Use 8 caracteres ou mais, com letras e números.');
-  });
-
-  it('rejects a different confirmation', () => {
-    const r = signUpSchema.safeParse({ ...valid, confirmPassword: 'abc12346' });
-    expect(firstError(r)).toBe('As senhas não são iguais.');
   });
 
   it('requires accepting the terms', () => {
     const r = signUpSchema.safeParse({ ...valid, acceptTerms: false });
-    expect(firstError(r)).toBe('Aceite os Termos de Uso para continuar.');
+    expect(firstError(r)).toBe('Aceite os Termos para continuar.');
   });
 
   it('rejects an empty or too long name', () => {
@@ -48,5 +42,10 @@ describe('signInSchema and newPasswordSchema', () => {
   it('checks the new password rules', () => {
     const r = newPasswordSchema.safeParse({ password: 'abcdefgh', confirmPassword: 'abcdefgh' });
     expect(r.success).toBe(false);
+  });
+
+  it('rejects a different confirmation', () => {
+    const r = newPasswordSchema.safeParse({ password: 'abc12345', confirmPassword: 'abc12346' });
+    expect(firstError(r)).toBe('As senhas não são iguais.');
   });
 });

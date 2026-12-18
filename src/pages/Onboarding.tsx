@@ -268,10 +268,13 @@ export function Onboarding() {
           </dl>
         </aside>
       </main>
-      <p className="fixed inset-x-0 bottom-0 flex items-center justify-between border-t border-border/70 bg-surface/85 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-lg backdrop-blur-xl lg:hidden">
+      <aside
+        aria-label={tr('Sua sobra', 'What is left')}
+        className="fixed inset-x-0 bottom-0 flex items-center justify-between border-t border-border/70 bg-surface/85 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-lg backdrop-blur-xl lg:hidden"
+      >
         {tr('Sobra no mês', 'Left each month')}
         <Left left={sums.left} />
-      </p>
+      </aside>
     </div>
   );
 }

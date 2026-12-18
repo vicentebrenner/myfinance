@@ -1,26 +1,27 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, signIn, signUpConfirmed } from './helpers';
+import { greeting, PASSWORD, newEmail, signIn, signOut, signUpConfirmed } from './helpers';
+import { countMessagesFor, latestLinkFor } from './mailpit';
 
 test('changing the name shows on the home', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.goto('./mais');
+  await page.goto('./configuracoes');
   await page.getByLabel('Nome').fill('Beatriz');
-  await page.getByRole('button', { name: 'Salvar nome' }).click();
-  await expect(page.getByText('Nome salvo.')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Salvo.')).toBeVisible();
   await page.goto('./inicio');
-  await expect(page.getByRole('heading', { name: 'Olá, Beatriz' })).toBeVisible();
+  await expect(greeting(page, 'Beatriz')).toBeVisible();
 });
 
 test('the theme follows the account to another browser', async ({ page, browser }) => {
   const email = await signUpConfirmed(page);
-  await page.goto('./mais');
+  await page.goto('./configuracoes');
   await page.getByRole('button', { name: 'Escuro' }).click();
-  await expect(page.getByText('Tema salvo.')).toBeVisible();
+  await page.waitForLoadState('networkidle');
 
   const other = await browser.newContext();
   const page2 = await other.newPage();
   await signIn(page2, email);
-  await expect(page2.getByRole('heading', { name: /^Olá/ })).toBeVisible();
+  await expect(greeting(page2)).toBeVisible();
   await expect(page2.locator('html')).toHaveClass(/dark/);
   await other.close();
 });
@@ -30,10 +31,10 @@ test('signing out of all devices ends the other session', async ({ page, browser
   const other = await browser.newContext();
   const page2 = await other.newPage();
   await signIn(page2, email);
-  await expect(page2.getByRole('heading', { name: /^Olá/ })).toBeVisible();
+  await expect(greeting(page2)).toBeVisible();
 
-  await page.goto('./mais');
-  await page.getByRole('button', { name: 'Sair de todos os dispositivos' }).click();
+  await page.goto('./configuracoes');
+  await page.getByRole('button', { name: 'Sair de todos' }).click();
   await expect(page).toHaveURL(/\/myfinance\/$/);
 
   await page2.reload();
@@ -41,17 +42,61 @@ test('signing out of all devices ends the other session', async ({ page, browser
   await other.close();
 });
 
-test('deleting the account needs EXCLUIR and removes the login', async ({ page }) => {
+test('deleting the account asks for the password and removes the login', async ({ page }) => {
   const email = await signUpConfirmed(page);
-  await page.goto('./mais');
+  await page.goto('./configuracoes');
   await page.getByRole('button', { name: 'Excluir conta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Excluir conta' });
-  const confirm = dialog.getByRole('button', { name: 'Excluir definitivamente' });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByLabel('Digite EXCLUIR para confirmar').fill('EXCLUIR');
+  const confirm = dialog.getByRole('button', { name: 'Excluir para sempre' });
+  await dialog.getByLabel('Sua senha').fill('errada123');
+  await confirm.click();
+  await expect(dialog.getByText(/senha.*incorreta/i).first()).toBeVisible();
+  await dialog.getByLabel('Sua senha').fill(PASSWORD);
   await confirm.click();
   await expect(page).toHaveURL(/\/myfinance\/$/);
 
   await signIn(page, email, PASSWORD);
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
+});
+
+test('changing the password asks for the current one and the new one works', async ({ page }) => {
+  const email = await signUpConfirmed(page);
+  await page.goto('./configuracoes');
+  await page.getByRole('button', { name: 'Trocar senha' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Trocar senha' });
+  await dialog.getByLabel('Senha atual').fill('errada123');
+  await dialog.getByLabel('Nova senha').fill('nova12345');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog.getByText(/senha atual.*incorreta/i).first()).toBeVisible();
+  await dialog.getByLabel('Senha atual').fill(PASSWORD);
+  await dialog.getByLabel('Nova senha').fill('nova12345');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText(/^Senha salva/)).toBeVisible();
+  await signOut(page);
+  await signIn(page, email, 'nova12345');
+  await expect(greeting(page)).toBeVisible();
+});
+
+test('the email only changes after both links', async ({ page }) => {
+  const email = await signUpConfirmed(page);
+  const next = newEmail();
+  const before = await countMessagesFor(email);
+  await page.goto('./configuracoes');
+  await page.getByLabel('E-mail').fill(next);
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText(/confirme pelos links que enviamos/)).toBeVisible();
+  await page.goto(await latestLinkFor(email, before));
+  await page.goto(await latestLinkFor(next));
+  await signOut(page);
+  await signIn(page, next);
+  await expect(greeting(page)).toBeVisible();
+});
+
+test('the currency changes the symbol and stays', async ({ page }) => {
+  await signUpConfirmed(page);
+  await page.goto('./configuracoes');
+  await page.getByLabel('Moeda').selectOption('EUR');
+  await page.waitForLoadState('load');
+  await page.goto('./inicio');
+  await expect(page.getByText(/€/).first()).toBeVisible();
 });

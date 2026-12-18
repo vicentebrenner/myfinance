@@ -33,10 +33,10 @@ describe('notificationText', () => {
   it('links goals to their page', () => {
     expect(read({ ...base, kind: 'goal_behind' })).toEqual([
       'Mercado está atrás do ritmo',
-      'Faltam R$ 850,00 para o alvo',
+      'Faltam R$ 850,00 para a meta',
       '/caixinhas/x',
     ]);
-    expect(read({ ...base, kind: 'goal_reached' })[0]).toBe('Mercado atingiu o alvo');
+    expect(read({ ...base, kind: 'goal_reached' })[0]).toBe('Mercado atingiu a meta');
   });
   it('links the open month to its closing', () => {
     expect(read({ key: 'k', kind: 'closing', month: '2026-12-01' })).toEqual([

@@ -11,7 +11,8 @@ const base = {
 
 function errorOf(input: object) {
   const result = transactionSchema.safeParse({ ...base, ...input });
-  return result.success ? undefined : result.error.issues[0]!.message;
+  // O Intl separa "R$" do valor com espaço não separável.
+  return result.success ? undefined : result.error.issues[0]!.message.replace(/\s/g, ' ');
 }
 
 describe('transactionSchema', () => {

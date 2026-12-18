@@ -31,14 +31,12 @@ async function createItem(
 }
 
 function row(page: Page, name: string) {
-  // A lista do mês vem antes da lista do compromisso, que repete os nomes.
-  return page.getByRole('listitem').filter({ hasText: name }).first();
+  return page.getByRole('listitem').filter({ hasText: name });
 }
 
 test('fixed expenses are created and show the installment number', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Mais' }).first().click();
-  await page.getByRole('link', { name: 'Fixos' }).click();
+  await page.goto('./fixos');
   await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
 
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas', day: '10' });
@@ -53,7 +51,7 @@ test('fixed expenses are created and show the installment number', async ({ page
     installments: '10',
   });
   await expect(row(page, 'Notebook')).toContainText('parcela 1 de 10');
-  await expect(page.getByText('Total do mês R$ 399,90')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Total do mês' })).toContainText('R$ 399,90');
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 
@@ -62,10 +60,9 @@ test('fixed expenses are created and show the installment number', async ({ page
   await expect(row(page, 'Notebook')).toContainText('parcela 3 de 10');
 });
 
-test('mark as paid, unmark with undo, and see the 12-month commitment', async ({ page }) => {
+test('mark as paid, unmark with undo, and see the commitment', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Mais' }).first().click();
-  await page.getByRole('link', { name: 'Fixos' }).click();
+  await page.goto('./fixos');
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas', day: '10' });
   await createItem(page, {
     name: 'Notebook',
@@ -74,10 +71,11 @@ test('mark as paid, unmark with undo, and see the 12-month commitment', async ({
     installments: '10',
   });
 
-  await row(page, 'Internet')
-    .getByRole('button', { name: /Marcar como pago/ })
-    .click();
-  const dialog = page.getByRole('dialog', { name: 'Marcar como pago' });
+  const check = page.getByRole('checkbox', { name: 'Pago: Internet' });
+  await check.click();
+  await expect(check).toBeChecked();
+  await page.getByRole('button', { name: 'Mudar valor ou data' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Internet' });
   await expect(dialog.getByLabel('Valor pago')).toHaveValue('99,90');
   await dialog.getByLabel('Valor pago').fill('89,90');
   await expect(dialog.getByText('Vira o valor deste mês.')).toBeVisible();
@@ -88,33 +86,29 @@ test('mark as paid, unmark with undo, and see the 12-month commitment', async ({
   await expect(row(page, 'Internet')).toContainText('Pago em');
   await expect(row(page, 'Internet')).toContainText('R$ 89,90');
 
-  await row(page, 'Internet')
-    .getByRole('button', { name: /Desmarcar/ })
-    .click();
+  await check.click();
   await expect(page.getByText('Pagamento desmarcado.')).toBeVisible();
   await expect(row(page, 'Internet')).toContainText(/Pendente|Atrasado/);
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(row(page, 'Internet')).toContainText('Pago em');
 
-  const commitments = page.getByRole('region', { name: 'Comprometido nos próximos 12 meses' });
-  await expect(commitments).toContainText('R$ 4.188,80');
-  await expect(commitments.getByRole('listitem').filter({ hasText: 'Notebook' })).toContainText(
-    /termina em/,
-  );
-  await expect(commitments.getByRole('listitem').filter({ hasText: 'Internet' })).toContainText(
-    'sem fim',
+  // Do mês atual até dezembro: Internet (89,90 neste mês, 99,90 nos outros) e as parcelas.
+  const month = Number(new Date().toLocaleDateString('en-US', { month: 'numeric' }));
+  const rest = 12 - month;
+  const cents = 8990 + rest * 9990 + Math.min(rest + 1, 10) * 30000;
+  await expect(page.getByRole('region', { name: 'Comprometido até dezembro' })).toContainText(
+    (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
   );
 });
 
 async function edit(page: Page, name: string) {
-  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   return page.getByRole('dialog', { name: 'Editar gasto fixo' });
 }
 
 test('from now on keeps past months, this month only, end and delete', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Mais' }).first().click();
-  await page.getByRole('link', { name: 'Fixos' }).click();
+  await page.goto('./fixos');
   await createItem(page, { name: 'Internet', amount: '99,90', category: 'Contas' });
   const next = page.getByRole('button', { name: 'Próximo mês' });
   const previous = page.getByRole('button', { name: 'Mês anterior' });
@@ -161,15 +155,14 @@ test('from now on keeps past months, this month only, end and delete', async ({ 
   await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
 });
 
-test('incomes are listed without payment status', async ({ page }) => {
+test('incomes are listed and can be marked as received', async ({ page }) => {
   await signUpConfirmed(page);
-  await page.getByRole('link', { name: 'Mais' }).first().click();
-  await page.getByRole('link', { name: 'Receitas' }).click();
-  await expect(page.getByText('Nenhuma receita neste mês.')).toBeVisible();
-  await createItem(page, { name: 'Salário', amount: '5.000' }, 'Nova receita', 'Nova receita');
+  await page.goto('./receitas');
+  await expect(page.getByText('Nenhuma renda neste mês.')).toBeVisible();
+  await createItem(page, { name: 'Salário', amount: '5.000' }, 'Nova renda', 'Nova renda');
   await expect(row(page, 'Salário')).toContainText('R$ 5.000,00');
-  await expect(row(page, 'Salário')).not.toContainText(/Pendente|Atrasado/);
-  await expect(page.getByRole('button', { name: /Marcar como pago/ })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Recebido: Salário' }).click();
+  await expect(row(page, 'Salário')).toContainText('Recebido em');
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 });

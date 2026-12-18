@@ -230,7 +230,8 @@ export function RecurringPage({ kind }: { kind: Kind }) {
             </div>
             <div className="flex min-w-0 flex-col gap-5">
               {GROUPS.map((g) => {
-                const ofGroup = rows.filter((r) => r.status === g);
+                // O banco não dá estado à renda que ainda não entrou.
+                const ofGroup = rows.filter((r) => (r.status ?? 'pending') === g);
                 if (ofGroup.length === 0) return null;
                 return (
                   <section key={g} aria-labelledby={`group-${g}`}>

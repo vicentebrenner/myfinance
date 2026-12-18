@@ -3,19 +3,27 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/session';
 import { fakeSession } from '../../app/test-utils';
-import { DemoBanner } from './DemoBanner';
+import { DemoNotice } from './DemoNotice';
 
 const signOutAndLeave = vi.fn((_scope: string, _path: string) => Promise.resolve());
 vi.mock('../auth/client', () => ({
   signOutAndLeave: (scope: string, path: string) => signOutAndLeave(scope, path),
 }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  localStorage.removeItem(`myfinance:demo-seen:${fakeSession.user.id}`);
+});
+
+// O jsdom não tem showModal.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  this.open = true;
+};
 
 function renderWith(session: Session) {
   return render(
     <SessionContext.Provider value={{ session, loading: false }}>
-      <DemoBanner />
+      <DemoNotice />
     </SessionContext.Provider>,
   );
 }
@@ -25,15 +33,14 @@ const anonymousSession = {
   user: { ...fakeSession.user, is_anonymous: true, created_at: new Date().toISOString() },
 } as Session;
 
-describe('DemoBanner', () => {
+describe('DemoNotice', () => {
   it('tells an anonymous visitor the data is fictional and offers a real account', () => {
     renderWith(anonymousSession);
-    expect(
-      screen.getByText(
-        'Você está numa demonstração. Os dados são fictícios e serão apagados em 24 horas.',
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Criar minha conta' }));
+    const welcome = screen.getByRole('dialog', { name: 'Esta é uma demonstração' });
+    expect(welcome).toHaveTextContent('Os dados são de mentira e somem em 24 horas.');
+    fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(signOutAndLeave).toHaveBeenCalledWith('local', '/criar-conta');
   });
 
@@ -43,9 +50,9 @@ describe('DemoBanner', () => {
       ...anonymousSession,
       user: { ...anonymousSession.user, created_at: created },
     } as Session);
-    expect(
-      screen.getByText('Esta demonstração passou de 24 horas e os dados foram apagados.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'A demonstração acabou' })).toHaveTextContent(
+      'Ela passou de 24 horas e os dados foram apagados.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Começar de novo' }));
     expect(signOutAndLeave).toHaveBeenCalledWith('local', '/demonstracao');
   });

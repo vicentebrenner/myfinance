@@ -36,7 +36,7 @@ describe('BudgetForm', () => {
   it('accepts zero and saves once even with a double tap', async () => {
     rpc.mockResolvedValue({ error: null });
     const { onDone } = renderForm();
-    fireEvent.change(screen.getByLabelText('Teto'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText('Limite do mês'), { target: { value: '0' } });
     const save = screen.getByRole('button', { name: 'Salvar' });
     fireEvent.click(save);
     fireEvent.click(save);
@@ -49,9 +49,9 @@ describe('BudgetForm', () => {
     });
   });
 
-  it('shows the amount message for text that is not money', async () => {
+  it('shows the amount message for an amount that is not money', async () => {
     renderForm();
-    fireEvent.change(screen.getByLabelText('Teto'), { target: { value: 'abc' } });
+    fireEvent.change(screen.getByLabelText('Limite do mês'), { target: { value: ',' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(
       await screen.findByText('Digite um valor entre R$ 0,00 e R$ 10.000.000,00.'),

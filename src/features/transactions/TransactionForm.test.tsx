@@ -91,7 +91,7 @@ describe('TransactionForm', () => {
       .mockResolvedValueOnce({ error: null });
     update.mockResolvedValue({ data: [{ id: 'x' }], error: null });
     const { onDone } = renderForm();
-    fireEvent.click(screen.getByRole('radio', { name: 'Entrada' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entrada' }));
     fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '1.000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão. Tente de novo.');
@@ -139,7 +139,7 @@ describe('TransactionForm', () => {
       .mockResolvedValueOnce({ error: null });
     update.mockResolvedValue({ data: [{ id: 'x' }], error: null });
     const { onDone } = renderForm();
-    fireEvent.click(screen.getByRole('radio', { name: 'Entrada' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Entrada' }));
     fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '100' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     await screen.findByRole('alert');

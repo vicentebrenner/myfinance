@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { newEmail, PASSWORD, signIn, signOut, signUp, skipOnboardingSteps } from './helpers';
+import {
+  greeting,
+  newEmail,
+  PASSWORD,
+  signIn,
+  signOut,
+  signUp,
+  skipOnboardingSteps,
+} from './helpers';
 import { countMessagesFor, latestLinkFor } from './mailpit';
 
 test('sign-up, confirm by e-mail, first access and land on the home', async ({ page }) => {
@@ -8,7 +16,7 @@ test('sign-up, confirm by e-mail, first access and land on the home', async ({ p
   await page.goto(await latestLinkFor(email));
   await expect(page).toHaveURL(/\/myfinance\/primeiro-acesso$/);
   await skipOnboardingSteps(page);
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
   await expect(page).toHaveURL(/\/myfinance\/inicio$/);
 });
 
@@ -18,7 +26,7 @@ test('sign-in before confirming asks to confirm and can resend', async ({ page }
   await signIn(page, email);
   await expect(page.getByText('Confirme seu e-mail para entrar.')).toBeVisible();
   await expect(page.getByLabel('E-mail')).toHaveValue(email);
-  await expect(page.getByLabel('Senha')).toHaveValue('');
+  await expect(page.getByLabel('Senha', { exact: true })).toHaveValue('');
   // O Supabase recusa um segundo e-mail para a mesma conta em menos de 1 s (max_frequency).
   await page.waitForTimeout(1100);
   await page.getByRole('button', { name: 'Reenviar e-mail' }).click();
@@ -45,20 +53,23 @@ test('password recovery sets a new password', async ({ page }) => {
 
   const before = await countMessagesFor(email);
   await page.goto('./recuperar-senha');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByRole('button', { name: 'Enviar link' }).click();
-  await expect(page.getByText('Se existir uma conta com esse e-mail')).toBeVisible();
+  const forgot = page.getByRole('dialog');
+  await forgot.getByLabel('E-mail').fill(email);
+  await forgot.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByRole('dialog', { name: 'E-mail enviado' })).toBeVisible();
   await page.goto(await latestLinkFor(email, before));
   await page.getByLabel('Nova senha', { exact: true }).fill('nova12345');
-  await page.getByLabel('Confirmar nova senha').fill('nova12345');
-  await page.getByRole('button', { name: 'Salvar nova senha' }).click();
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await page.getByLabel('Confirmar senha').fill('nova12345');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Sua senha foi salva com sucesso')).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar para o MyFinance' }).click();
+  await expect(greeting(page)).toBeVisible();
   await signOut(page);
 
   await signIn(page, email);
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
   await signIn(page, email, 'nova12345');
-  await expect(page.getByRole('heading', { name: 'Olá, Ana' })).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
 });
 
 test('a protected page without session goes to sign-in and back after it', async ({ page }) => {
@@ -68,10 +79,10 @@ test('a protected page without session goes to sign-in and back after it', async
   await skipOnboardingSteps(page);
   await signOut(page);
 
-  await page.goto('./mais');
+  await page.goto('./configuracoes');
   await expect(page).toHaveURL(/\/myfinance\/entrar$/);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page).toHaveURL(/\/myfinance\/mais$/);
+  await expect(page).toHaveURL(/\/myfinance\/configuracoes$/);
 });

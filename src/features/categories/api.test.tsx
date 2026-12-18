@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useArchiveCategory, useRenameCategory } from './api';
+import { useArchiveCategory, useUpdateCategory } from './api';
 
 vi.mock('../auth/client', () => ({
   loadSupabase: async () => ({
@@ -20,10 +20,10 @@ function setup() {
 }
 
 describe('category changes refresh the screens that show category names', () => {
-  it('rename refreshes the budget', async () => {
+  it('an edit refreshes the budget', async () => {
     const { invalidate, wrapper } = setup();
-    const { result } = renderHook(() => useRenameCategory(), { wrapper });
-    await result.current.mutateAsync({ id: 'c1', name: 'Feira' });
+    const { result } = renderHook(() => useUpdateCategory(), { wrapper });
+    await result.current.mutateAsync({ id: 'c1', name: 'Feira', color: 'green', icon: 'cart' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['budget'] });
   });
 

@@ -16,7 +16,7 @@ describe('Budget', () => {
   it('explains what to do when there is no category', async () => {
     renderAt('/orcamento', fakeSession);
     expect(await screen.findByText(/Nenhuma categoria ativa/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Categorias' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /categoria/i })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Categorias' })).toBeNull();
   });
 });

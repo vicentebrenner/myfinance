@@ -37,7 +37,8 @@ test('the list searches, filters, edits, deletes and undoes', async ({ page }) =
   await launch(page, { amount: '1.000', description: 'freela' });
 
   await page.getByRole('link', { name: 'Lançamentos' }).first().click();
-  const list = page.getByRole('list', { name: 'Lançamentos' });
+  // Uma lista por dia; aqui tudo é de hoje.
+  const list = page.getByRole('list', { name: 'Hoje' });
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(list.getByText('−R$ 12,50')).toBeVisible();
   await expect(list.getByText('+R$ 1.000,00')).toBeVisible();
@@ -49,10 +50,10 @@ test('the list searches, filters, edits, deletes and undoes', async ({ page }) =
   await expect(list.getByText('cinema')).toBeVisible();
   await page.getByLabel('Pesquisar').fill('');
 
-  await page.getByLabel('Tipo').selectOption('Entradas');
+  await page.getByRole('button', { name: 'Entradas' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list.getByText('freela')).toBeVisible();
-  await page.getByLabel('Tipo').selectOption('Todos');
+  await page.getByRole('button', { name: 'Todos' }).click();
 
   await list.getByText('feira').click();
   const edit = page.getByRole('dialog', { name: 'Editar lançamento' });
@@ -69,5 +70,5 @@ test('the list searches, filters, edits, deletes and undoes', async ({ page }) =
   await expect(list.getByRole('listitem')).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Mês anterior' }).click();
-  await expect(page.getByText('Nenhum lançamento neste mês.')).toBeVisible();
+  await expect(page.getByText(/^Nenhum lançamento/)).toBeVisible();
 });

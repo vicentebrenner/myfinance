@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { isKnownDevice, rememberDevice } from '../features/auth/client';
 import { needsMfaCode } from '../features/mfa/mfa';
 import { ProfileLangSync } from '../features/profile/ProfileLangSync';
+import { isKnownDevice, rememberDevice } from './knownDevice';
 import { Loading } from './Loading';
 import { useSession } from './session';
 import { tr } from '../lib/i18n';

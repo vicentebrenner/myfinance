@@ -2,7 +2,7 @@ import { NavLink } from 'react-router';
 import type { ReactNode } from 'react';
 import { lang, tr } from '../../lib/i18n';
 
-export const CONTACT = 'contato@vicentebrenner.com';
+const CONTACT = 'contato@vicentebrenner.com';
 
 export interface LegalSection {
   id: string;

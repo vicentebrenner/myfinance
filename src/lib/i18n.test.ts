@@ -38,11 +38,6 @@ describe('in English', () => {
     expect(dates.formatDate('2027-02-09')).toBe('Feb 9, 2027');
   });
 
-  it('exports CSV with commas and a decimal point', async () => {
-    const { centsToCsv, toCsv } = await import('../features/export/csv');
-    expect(toCsv(['a', 'b'], [['x,y', centsToCsv(123456)]])).toBe('\uFEFFa,b\r\n"x,y",1234.56\r\n');
-  });
-
   it('shows the messages in English', async () => {
     const { errorMessage } = await import('./errors');
     expect(errorMessage({ message: 'goal_archived' })).toBe('This goal is closed.');

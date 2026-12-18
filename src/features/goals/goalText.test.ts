@@ -34,6 +34,6 @@ describe('goalPaceText', () => {
   });
 
   it('celebrates the target', () => {
-    expect(text({ ...base, balance_cents: 600000 })).toBe('Alvo atingido.');
+    expect(text({ ...base, balance_cents: 600000 })).toBe('Meta atingida.');
   });
 });

@@ -53,7 +53,7 @@ function PickerField({
     setInner(next);
     onChange?.(next);
     setOpen(false);
-    root.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus();
+    document.getElementById(`${id}-button`)?.focus();
   }
 
   return (

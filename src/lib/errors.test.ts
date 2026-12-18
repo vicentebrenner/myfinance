@@ -22,7 +22,7 @@ describe('errorMessage', () => {
 
   it('an archived category cannot get a budget', () => {
     expect(errorMessage({ code: '22023', message: 'category_archived' })).toBe(
-      'Essa categoria está arquivada. Restaure em Mais › Categorias para usar.',
+      'Essa categoria está arquivada. Restaure em Configurações › Categorias para usar.',
     );
   });
 
@@ -40,13 +40,13 @@ describe('errorMessage', () => {
       'Na demonstração dá para ter até 300 lançamentos. Crie sua conta para continuar.',
     );
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'recurring' })).toBe(
-      'Na demonstração dá para ter até 30 fixos e receitas. Crie sua conta para continuar.',
+      'Na demonstração dá para ter até 30 fixos e rendas. Crie sua conta para continuar.',
     );
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'categories' })).toBe(
       'Na demonstração dá para ter até 30 categorias. Crie sua conta para continuar.',
     );
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'budgets' })).toBe(
-      'Na demonstração dá para ter até 200 tetos de orçamento. Crie sua conta para continuar.',
+      'Na demonstração dá para ter até 200 limites de orçamento. Crie sua conta para continuar.',
     );
     expect(errorMessage({ code: 'P0001', message: 'demo_limit', details: 'payments' })).toBe(
       'Na demonstração dá para marcar até 500 pagamentos. Crie sua conta para continuar.',

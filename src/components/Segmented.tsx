@@ -22,7 +22,7 @@ export function Segmented<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-full bg-fill p-1">
+    <div role="group" aria-label={label} className="inline-flex w-fit rounded-full bg-fill p-1">
       {options.map((o) => (
         <button
           key={o.value}

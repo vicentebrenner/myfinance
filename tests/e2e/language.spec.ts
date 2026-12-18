@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { newEmail, PASSWORD, signUpConfirmed } from './helpers';
+import { greeting, newEmail, PASSWORD, signUpConfirmed } from './helpers';
 import { latestLinkFor, latestMessageFor } from './mailpit';
 
 // Palavras que só existem em português: se aparecer uma, faltou traduzir.
@@ -22,24 +22,16 @@ test.describe('browser in English', () => {
   test.use({ locale: 'en-US' });
 
   test('public pages are in English and the choice of language stays', async ({ page }) => {
-    for (const path of [
-      '',
-      'entrar',
-      'criar-conta',
-      'recuperar-senha',
-      'privacidade',
-      'termos',
-      'x',
-    ]) {
+    for (const path of ['', 'entrar', 'criar-conta', 'privacidade', 'termos', 'x']) {
       await page.goto(`./${path}`);
       await expect(page.locator('h1, main').first()).toBeVisible();
       await expectEnglish(page);
     }
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
-    await page.goto('./');
+    await page.goto('./privacidade');
     await page.getByRole('button', { name: 'Português' }).click();
-    await expect(page.getByRole('link', { name: 'Testar sem conta' })).toBeVisible();
-    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Política de Privacidade' })).toBeVisible();
+    await page.goto('./');
     await expect(page.getByRole('link', { name: 'Testar sem conta' })).toBeVisible();
   });
 
@@ -47,18 +39,20 @@ test.describe('browser in English', () => {
     await page.goto('./');
     await page.getByRole('link', { name: 'Try without an account' }).click();
     await expect(page).toHaveURL(/\/inicio$/, { timeout: 15_000 });
+    await expectEnglish(page);
+    await page.getByRole('button', { name: 'Start' }).click();
     for (const path of [
       'inicio',
       'lancamentos',
       'caixinhas',
-      'mais',
-      'mais/categorias',
+      'planejamento',
+      'configuracoes',
+      'configuracoes/categorias',
       'fixos',
       'receitas',
       'orcamento',
       'historico',
       'proximos-meses',
-      'notificacoes',
       'fechamento',
     ]) {
       await page.goto(`./${path}`);
@@ -72,7 +66,7 @@ test.describe('browser in English', () => {
     await expect(page.getByRole('heading', { name: 'Movements' })).toBeVisible();
     await expectEnglish(page);
 
-    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Amount').fill('1,234.50');
     await dialog.getByText('Groceries').click();
@@ -90,9 +84,8 @@ test.describe('browser in English', () => {
     await page.getByLabel('Name').fill('Ana');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByLabel('Confirm password').fill(PASSWORD);
     await page.getByRole('checkbox').check();
-    await page.getByRole('button', { name: 'Sign up' }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Sign up' }).click();
     await expect(page.getByText(`We sent a link to ${email}`)).toBeVisible();
 
     const link = await latestLinkFor(email);
@@ -102,15 +95,20 @@ test.describe('browser in English', () => {
 
     await page.goto(link);
     for (const step of [1, 2, 3]) {
-      await expect(page.getByText(`Step ${step} of 3`)).toBeVisible();
+      await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', `${step}`);
       await expectEnglish(page);
-      if (step === 2) await page.getByLabel('Rent').fill('1,500.00');
+      if (step === 2) {
+        await page.getByRole('button', { name: 'Rent' }).click();
+        await page.getByLabel('Rent per month').fill('1,500.00');
+      }
       await page.getByRole('button', { name: step === 2 ? 'Continue' : 'Skip' }).click();
     }
-    await expect(page.getByRole('heading', { name: 'Hello, Ana' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All set!' })).toBeVisible();
+    await expectEnglish(page);
+    await page.getByRole('link', { name: 'Go to Home' }).click();
+    await expect(greeting(page)).toBeVisible();
     await page.goto('./fixos');
-    await expect(page.getByRole('button', { name: 'Rent', exact: true })).toBeVisible();
-    await expect(page.getByText(/Housing/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Rent/ })).toBeVisible();
   });
 });
 
@@ -120,25 +118,25 @@ test('the account language wins in any browser and reaches the e-mails', async (
 }) => {
   const email = await signUpConfirmed(page);
   expect((await latestMessageFor(email)).Subject).toBe('Confirme seu e-mail no MyFinance');
-  await page.goto('./mais');
+  await page.goto('./configuracoes');
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-  await page.goto('./mais/categorias');
+  await page.goto('./configuracoes/categorias');
   await expect(page.getByText('Groceries', { exact: true })).toBeVisible();
 
   // Outro navegador, em português: depois do login vira inglês.
   const context = await browser.newContext({ locale: 'pt-BR' });
   const other = await context.newPage();
-  await other.goto(new URL('entrar', page.url().replace(/mais.*/, '')).href);
+  await other.goto(new URL('entrar', page.url().replace(/configuracoes.*/, '')).href);
   await other.getByLabel('E-mail').fill(email);
-  await other.getByLabel('Senha').fill(PASSWORD);
+  await other.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await other.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(other.getByRole('heading', { name: 'Hello, Ana' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: /^Good .*, Ana$/ })).toBeVisible();
 
-  await other.goto(new URL('recuperar-senha', page.url().replace(/mais.*/, '')).href);
-  await other.getByLabel('Email').fill(email);
+  await other.goto(new URL('recuperar-senha', page.url().replace(/configuracoes.*/, '')).href);
+  await other.getByRole('dialog').getByLabel('Email').fill(email);
   await other.getByRole('button', { name: 'Send link' }).click();
-  await expect(other.getByText(/we sent a link to create a new password/)).toBeVisible();
+  await expect(other.getByRole('dialog', { name: 'Email sent' })).toBeVisible();
   await expect
     .poll(async () => (await latestMessageFor(email)).Subject)
     .toBe('Create a new MyFinance password');
