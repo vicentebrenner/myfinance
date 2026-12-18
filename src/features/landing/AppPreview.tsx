@@ -13,16 +13,10 @@ const SLICES = [
   { key: 'other', value: 8, className: 'stroke-cat-orange animate-draw' },
 ];
 
-const COINS = [
-  'left-[34%]',
-  'left-[47%] [animation-delay:1.2s]',
-  'left-[60%] [animation-delay:2.4s]',
-];
-
 const INCOME = 400000;
 const SPENT = 252000;
 
-/** Cartão de exemplo do app: moedas caem no cofrinho, a sobra sobe e a rosca se desenha. Tocar no cofrinho põe mais dinheiro. */
+/** Cartão de exemplo do app: a sobra sobe e a rosca se desenha. Tocar no cofrinho põe mais dinheiro. */
 export function AppPreview() {
   const [income, setIncome] = useState(INCOME);
   const left = useCountUp(income - SPENT);
@@ -39,12 +33,7 @@ export function AppPreview() {
           onClick={() => setIncome(income >= 2 * INCOME ? INCOME : income + 5000)}
           className="relative size-18 shrink-0 rounded-2xl text-primary transition hover:scale-105 active:scale-90"
         >
-          {COINS.map((place) => (
-            <span
-              key={place}
-              className={`absolute top-1 size-3.5 animate-coin rounded-full bg-[#e0a722] ring-2 ring-[#b98412] ring-inset ${place}`}
-            />
-          ))}
+          <span className="absolute top-0.5 left-[47.7%] size-3.5 -translate-x-1/2 rounded-full bg-[#e0a722] ring-2 ring-[#b98412] ring-inset" />
           <Icon name="piggy" className="absolute inset-0 size-18" />
         </button>
       </div>

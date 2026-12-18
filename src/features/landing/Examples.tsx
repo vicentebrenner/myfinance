@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { buttonClass } from '../../components/buttonClass';
 import { Columns, Ring } from '../../components/charts';
 import { Icon, type IconName } from '../../components/Icon';
-import { addMonths, formatMonth, formatShortMonth, monthOf, todaySP } from '../../lib/dates';
+import {
+  addMonths,
+  formatMonth,
+  formatShortMonth,
+  monthInText,
+  monthOf,
+  todaySP,
+} from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import { CategoryBadge } from '../categories/CategoryBadge';
@@ -192,37 +199,24 @@ export function NextMonths() {
       <p role="status" className="mb-4">
         <span className="block text-sm text-muted">
           {tr(
-            `Deve sobrar em ${formatMonth(months[selected]!).toLowerCase()}`,
+            `Deve sobrar em ${monthInText(months[selected]!)}`,
             `Left in ${formatMonth(months[selected]!)}`,
           )}
         </span>
         <span className="text-2xl font-bold tabular-nums">{formatMoney(NEXT[selected]!)}</span>
       </p>
-      <div className="relative">
-        <div aria-hidden="true">
-          <Columns
-            data={months.map((month, i) => ({
-              key: month,
-              label: formatShortMonth(month),
-              values: [NEXT[i]!],
-            }))}
-            series={[{ label: tr('Sobra', 'Surplus'), className: 'fill-cat-orange' }]}
-            summary=""
-          />
-        </div>
-        <div className="absolute -inset-y-2 inset-x-0 flex">
-          {months.map((month, i) => (
-            <button
-              key={month}
-              type="button"
-              aria-label={formatMonth(month)}
-              aria-pressed={i === selected}
-              onClick={() => setSelected(i)}
-              className="flex-1 rounded-xl transition hover:bg-cat-orange/10 aria-pressed:bg-cat-orange/15"
-            />
-          ))}
-        </div>
-      </div>
+      <Columns
+        data={months.map((month, i) => ({
+          key: month,
+          label: formatShortMonth(month),
+          name: formatMonth(month),
+          values: [NEXT[i]!],
+        }))}
+        series={[{ label: tr('Sobra', 'Surplus'), className: 'fill-cat-orange' }]}
+        summary={tr('Exemplo de sobra por mês', 'Example of monthly surplus')}
+        selected={months[selected]}
+        onSelect={(month) => setSelected(months.indexOf(month))}
+      />
     </>
   );
 }

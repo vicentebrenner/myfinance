@@ -106,32 +106,12 @@
   --animate-pop: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-rise: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-coin: coin 3.6s ease-in infinite;
   --animate-draw: draw 1.4s cubic-bezier(0.4, 0, 0.2, 1) both;
 
   @keyframes rise {
     from {
       opacity: 0;
       transform: translateY(28px);
-    }
-  }
-  @keyframes coin {
-    0%,
-    8% {
-      opacity: 0;
-      transform: translateY(-46px);
-    }
-    20% {
-      opacity: 1;
-    }
-    48% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    54%,
-    100% {
-      opacity: 0;
-      transform: translateY(6px);
     }
   }
   @keyframes draw {
