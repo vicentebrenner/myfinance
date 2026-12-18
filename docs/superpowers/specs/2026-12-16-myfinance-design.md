@@ -718,7 +718,7 @@ Estados obrigatórios em toda tela com dados: carregando (esqueleto), vazio (com
 - Importar extrato (CSV/OFX).
 - Notificação push.
 - Contas compartilhadas.
-- **[Pedido pelo Vicente em 17/12/2026] Revisão final, depois da Fase 2:** instalar ferramentas e skills de design e redesenhar a interface de todas as telas; usar skills de segurança, de otimização e de QA para uma auditoria e um teste completo do app pronto; estudar APIs gratuitas que valham a pena integrar; code review do app inteiro (simplificar, facilitar a manutenção e tirar comentários em excesso).
+- **[Pedido pelo Vicente em 17/12/2026] Revisão final, depois da Fase 2:** instalar ferramentas e skills de design e redesenhar a interface de todas as telas, no estilo dos apps da Apple (limpo, espaçado, tipografia clara, cantos arredondados, animações suaves; inspiração nas Human Interface Guidelines, sem usar marcas, ícones ou fontes da Apple); usar skills de segurança, de otimização e de QA para uma auditoria e um teste completo do app pronto; estudar APIs gratuitas que valham a pena integrar; code review do app inteiro (simplificar, facilitar a manutenção e tirar comentários em excesso).
 
 **Não implementar**
 - Anúncios.
