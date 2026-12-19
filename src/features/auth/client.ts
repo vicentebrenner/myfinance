@@ -11,6 +11,8 @@ export function appUrl(path: string): string {
 
 /** Sai e recarrega a página, para nada do usuário anterior ficar em memória. */
 export async function signOutAndLeave(scope: 'local' | 'global' = 'local', path = '/') {
+  // Quem usar este aparelho depois não pode receber os avisos desta conta.
+  await import('../push/device').then(({ turnOff }) => turnOff(scope === 'global')).catch(() => {});
   const supabase = await loadSupabase();
   const { error } = await supabase.auth.signOut({ scope });
   if (error) throw error;

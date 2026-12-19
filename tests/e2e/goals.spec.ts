@@ -11,6 +11,14 @@ async function move(page: Page, kind: 'Guardar' | 'Resgatar', amount: string) {
 }
 
 test('goal: save, withdraw, never negative, undo and close', async ({ page }) => {
+  await page.route('https://brasilapi.com.br/**', (route) =>
+    route.fulfill({
+      json: [
+        { nome: 'CDI', valor: 10 },
+        { nome: 'IPCA', valor: 4.5 },
+      ],
+    }),
+  );
   await signUpConfirmed(page);
   await page.getByRole('link', { name: 'Caixinhas' }).first().click();
   await expect(page.getByText('Nenhuma caixinha aberta.')).toBeVisible();
@@ -28,6 +36,9 @@ test('goal: save, withdraw, never negative, undo and close', async ({ page }) =>
   await expect(await move(page, 'Guardar', '300')).toBeHidden();
   const balance = page.getByRole('region', { name: 'Saldo', exact: true });
   await expect(balance).toContainText('R$ 300,00');
+  await expect(page.getByRole('region', { name: 'Se estivesse rendendo' })).toContainText(
+    '+R$ 24,75',
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   const withdraw = await move(page, 'Resgatar', '500');

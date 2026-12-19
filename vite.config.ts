@@ -6,7 +6,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   base: '/myfinance/',
   // Os arquivos ficam em dist/myfinance: o Render serve dist e o caminho é o mesmo do domínio.
-  build: { outDir: 'dist/myfinance', emptyOutDir: true },
+  // O mapa deixa o Sentry apontar o arquivo e a linha originais.
+  build: {
+    outDir: 'dist/myfinance',
+    emptyOutDir: true,
+    sourcemap: true,
+    rolldownOptions: { output: { sourcemapExcludeSources: true } },
+  },
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'jsdom',

@@ -12,8 +12,10 @@ routes = [
 ]
 
 [triggers]
-crons = ["0 9 * * *"]
+# Keep-alive às 6h; avisos das 9h às 10h55 (São Paulo), um lote a cada 5 minutos.
+crons = ["0 9 * * *", "*/5 12-13 * * *"]
 
 [vars]
 ORIGIN = "https://myfinance-cumh.onrender.com"
 SUPABASE_URL = "https://nlecgmzfnfcbsbgouxsi.supabase.co"
+VAPID_PUBLIC_KEY = "BEdiFMh4uXXR9h-A-AyXT7O4Wak1ggNhJbozFEnq9VYFfl6BUnFZUTWmmjXND25B-xBLLjPCQB8TXSEVDgOdMFI"

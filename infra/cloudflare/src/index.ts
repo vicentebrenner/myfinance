@@ -1,11 +1,11 @@
+import { rpc, sendPushes, type PushEnv } from './pushes';
 import { fixHeaders, originRequest, rewriteToOrigin } from './rewrite';
 
-interface Env {
+interface Env extends PushEnv {
   ORIGIN: string;
-  SUPABASE_URL: string;
-  /** Chave pública (publishable/anon), cadastrada com `wrangler secret put`. */
-  SUPABASE_ANON_KEY: string;
 }
+
+const KEEPALIVE = '0 9 * * *';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -29,16 +29,9 @@ export default {
     });
   },
 
-  // Verificação diária: uma escrita real no banco.
-  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
-    const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/keepalive`, {
-      method: 'POST',
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        'content-type': 'application/json',
-      },
-      body: '{}',
-    });
-    if (!res.ok) throw new Error(`keepalive falhou: ${res.status}`);
+  async scheduled(event: ScheduledController, env: Env): Promise<void> {
+    // Verificação diária: uma escrita real no banco.
+    if (event.cron === KEEPALIVE) await rpc(env, 'keepalive', {});
+    else await sendPushes(env);
   },
 } satisfies ExportedHandler<Env>;

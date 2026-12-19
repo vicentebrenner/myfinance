@@ -26,6 +26,7 @@ import { ImportDialog } from '../features/import/ImportDialog';
 import { MfaSection } from '../features/mfa/MfaSection';
 import { LangToggle } from '../features/profile/LangToggle';
 import { useProfile, useUpdateProfile, type Profile } from '../features/profile/useProfile';
+import { PushToggle } from '../features/push/PushToggle';
 import { formatDate } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
@@ -173,6 +174,17 @@ export function Settings() {
                 }
               />
             </Row>
+            {!demo && (
+              <Row
+                title={tr('Avisos neste aparelho', 'Alerts on this device')}
+                text={tr(
+                  'De manhã, se uma conta estiver para vencer ou um orçamento perto do limite.',
+                  'In the morning, if a bill is almost due or a budget is close to its limit.',
+                )}
+              >
+                <PushToggle />
+              </Row>
+            )}
             <Row title={tr('Idioma', 'Language')}>
               <LangToggle save />
             </Row>

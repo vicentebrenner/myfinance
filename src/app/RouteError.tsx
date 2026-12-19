@@ -1,10 +1,15 @@
+import { useEffect } from 'react';
+import { useRouteError } from 'react-router';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Message } from '../components/Message';
 import { tr } from '../lib/i18n';
+import { report } from '../lib/report';
 
 /** Erro que nenhuma tela tratou, ou tela que não baixou (sem internet ou versão nova no ar). */
 export function RouteError() {
+  const error = useRouteError();
+  useEffect(() => void report(error), [error]);
   const offline = !navigator.onLine;
   return (
     <Message

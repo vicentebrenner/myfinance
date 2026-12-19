@@ -33,6 +33,7 @@ import { goalEstimateText } from '../features/goals/goalPace';
 import { goalPercent } from '../features/goals/goalPercent';
 import { goalPaceText } from '../features/goals/goalText';
 import { MovementForm } from '../features/goals/MovementForm';
+import { YieldCard } from '../features/goals/YieldCard';
 import { formatDate } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
@@ -233,41 +234,44 @@ export function GoalDetail() {
       }
     >
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Card
-          aria-label={tr('Saldo', 'Balance')}
-          className="flex flex-col items-center gap-4 text-center"
-        >
-          <Ring
-            percent={goalPercent(goal)}
-            label={tr(`Progresso de ${goal.name}`, `Progress of ${goal.name}`)}
-            className={colorLook(look.color).stroke}
-            size="size-52"
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card
+            aria-label={tr('Saldo', 'Balance')}
+            className="flex flex-col items-center gap-4 text-center"
           >
-            <span className="flex flex-col items-center gap-1">
-              <Icon name={look.icon} className="size-9 text-muted" />
-              <span className="text-3xl font-bold tabular-nums">{goalPercent(goal)}%</span>
-            </span>
-          </Ring>
-          <div>
-            <p className="text-3xl font-bold tabular-nums">{formatMoney(goal.balance_cents)}</p>
-            <p className="text-muted">
-              {tr(`de ${formatMoney(goal.target_cents)}`, `of ${formatMoney(goal.target_cents)}`)}
-            </p>
-          </div>
-          {!goal.archived_at && (
-            <>
-              <p className="text-sm text-muted">
-                {[goalPaceText(goal), goalEstimateText(goal, recent)].filter(Boolean).join(' ')}
+            <Ring
+              percent={goalPercent(goal)}
+              label={tr(`Progresso de ${goal.name}`, `Progress of ${goal.name}`)}
+              className={colorLook(look.color).stroke}
+              size="size-52"
+            >
+              <span className="flex flex-col items-center gap-1">
+                <Icon name={look.icon} className="size-9 text-muted" />
+                <span className="text-3xl font-bold tabular-nums">{goalPercent(goal)}%</span>
+              </span>
+            </Ring>
+            <div>
+              <p className="text-3xl font-bold tabular-nums">{formatMoney(goal.balance_cents)}</p>
+              <p className="text-muted">
+                {tr(`de ${formatMoney(goal.target_cents)}`, `of ${formatMoney(goal.target_cents)}`)}
               </p>
-              <div className="flex w-full gap-2 [&>*]:flex-1">
-                <Button onClick={() => setOpen('deposit')}>{tr('Guardar', 'Save money')}</Button>
-                <Button variant="secondary" onClick={() => setOpen('withdrawal')}>
-                  {tr('Resgatar', 'Withdraw')}
-                </Button>
-              </div>
-            </>
-          )}
-        </Card>
+            </div>
+            {!goal.archived_at && (
+              <>
+                <p className="text-sm text-muted">
+                  {[goalPaceText(goal), goalEstimateText(goal, recent)].filter(Boolean).join(' ')}
+                </p>
+                <div className="flex w-full gap-2 [&>*]:flex-1">
+                  <Button onClick={() => setOpen('deposit')}>{tr('Guardar', 'Save money')}</Button>
+                  <Button variant="secondary" onClick={() => setOpen('withdrawal')}>
+                    {tr('Resgatar', 'Withdraw')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </Card>
+          <YieldCard goal={goal} />
+        </div>
         <Movements goal={goal} />
       </div>
 

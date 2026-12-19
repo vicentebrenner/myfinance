@@ -1,0 +1,109 @@
+import { encrypt, vapidHeader } from './webpush';
+
+export interface PushEnv {
+  SUPABASE_URL: string;
+  /** Chave pública (publishable/anon), cadastrada com `wrangler secret put`. */
+  SUPABASE_ANON_KEY: string;
+  PUSH_SECRET: string;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_KEY: string;
+}
+
+interface Alert {
+  kind: 'late' | 'due' | 'budget_80' | 'budget_over';
+  name: string;
+  month: string;
+  due_on: string | null;
+}
+
+interface Push {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  language: string | null;
+  alerts: Alert[];
+}
+
+function line(a: Alert, en: boolean): string {
+  const [, month, day] = (a.due_on ?? '').split('-');
+  switch (a.kind) {
+    case 'late':
+      return en ? `${a.name} is late` : `${a.name} está atrasado`;
+    case 'due':
+      return en ? `${a.name} is due on ${month}/${day}` : `${a.name} vence em ${day}/${month}`;
+    case 'budget_over':
+      return en ? `${a.name} went over budget` : `${a.name} passou do orçamento`;
+    case 'budget_80':
+      return en ? `${a.name} has used 80% of its budget` : `${a.name} já usou 80% do orçamento`;
+  }
+}
+
+/** Sem valores: o aviso aparece na tela bloqueada. */
+export function message(alerts: Alert[], language: string | null) {
+  const en = language === 'en';
+  const [first] = alerts;
+  if (alerts.length === 1 && first) {
+    const screen = first.kind.startsWith('budget') ? 'orcamento' : 'fixos';
+    return {
+      title: line(first, en),
+      body: en ? 'Tap to see it in MyFinance.' : 'Toque para ver no MyFinance.',
+      path: `/${screen}?mes=${first.month.slice(0, 7)}`,
+    };
+  }
+  return {
+    title: en ? `${alerts.length} alerts in MyFinance` : `${alerts.length} avisos no MyFinance`,
+    body: alerts
+      .slice(0, 4)
+      .map((a) => line(a, en))
+      .join('\n'),
+    path: '/inicio?avisos',
+  };
+}
+
+export async function rpc(
+  env: Pick<PushEnv, 'SUPABASE_URL' | 'SUPABASE_ANON_KEY'>,
+  name: string,
+  args: object,
+) {
+  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_ANON_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(`${name} falhou: ${res.status}`);
+  return res;
+}
+
+/** Envia um aviso e devolve o status do serviço de push. */
+async function send(push: Push, env: PushEnv): Promise<number> {
+  const res = await fetch(push.endpoint, {
+    method: 'POST',
+    headers: {
+      authorization: await vapidHeader(push.endpoint, {
+        publicKey: env.VAPID_PUBLIC_KEY,
+        privateKey: env.VAPID_PRIVATE_KEY,
+      }),
+      'content-encoding': 'aes128gcm',
+      'content-type': 'application/octet-stream',
+      ttl: '43200',
+    },
+    body: await encrypt(JSON.stringify(message(push.alerts, push.language)), push),
+  });
+  return res.status;
+}
+
+export async function sendPushes(env: PushEnv): Promise<void> {
+  const pushes = await (
+    await rpc(env, 'take_pushes', { p_secret: env.PUSH_SECRET })
+  ).json<Push[]>();
+  const sent = await Promise.allSettled(pushes.map((push) => send(push, env)));
+  const gone: string[] = [];
+  sent.forEach((result, i) => {
+    const status = result.status === 'fulfilled' ? result.value : 'sem resposta';
+    if (status === 404 || status === 410) gone.push(pushes[i]!.endpoint);
+    else if (typeof status !== 'number' || status >= 400) console.error(`push: ${status}`);
+  });
+  if (gone.length > 0) {
+    await rpc(env, 'drop_pushes', { p_secret: env.PUSH_SECRET, p_endpoints: gone });
+  }
+}

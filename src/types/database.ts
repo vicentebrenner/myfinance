@@ -299,6 +299,9 @@ isOneToOne: false
 "delete_my_account":
 { Args: { "p_password"?: string }; Returns: undefined
                            },
+"drop_pushes":
+{ Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: undefined
+                           },
 "end_recurring_item":
 { Args: { "p_item": string,"p_last_month": string }; Returns: undefined
                            },
@@ -377,6 +380,9 @@ isOneToOne: false
               "amount_cents": number,"category_id": string,"due_day": number,"due_on": string,"end_month": string,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
             }[]
                            },
+"remove_push_subscription":
+{ Args: { "p_endpoint"?: string }; Returns: undefined
+                           },
 "reopen_month":
 { Args: { "p_month": string }; Returns: undefined
                            },
@@ -385,6 +391,9 @@ isOneToOne: false
                            },
 "restore_backup":
 { Args: { "p_data": Json }; Returns: Json
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "seed_default_categories":
 { Args: { "p_language"?: string,"p_user": string }; Returns: undefined
@@ -400,6 +409,11 @@ isOneToOne: false
                            },
 "set_recurring_amount":
 { Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined
+                           },
+"take_pushes":
+{ Args: { "p_secret": string }; Returns: {
+              "alerts": Json,"auth": string,"endpoint": string,"language": string,"p256dh": string
+            }[]
                            },
 "today_sp":
 { Args: { "p_now"?: string }; Returns: string

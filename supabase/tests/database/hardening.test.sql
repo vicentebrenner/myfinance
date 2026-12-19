@@ -15,8 +15,8 @@ select is_empty($$ select relname from pg_class
   'signed-in users write only to the granted columns');
 select results_eq($$ select proname::text collate "default" from pg_proc
   where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype
-    and has_function_privilege('anon', oid, 'execute') $$,
-  array['keepalive'::text collate "default"], 'anon only runs keepalive');
+    and has_function_privilege('anon', oid, 'execute') order by 1 $$,
+  array['drop_pushes', 'keepalive', 'take_pushes']::text[], 'anon only runs what the Worker calls');
 select is_empty($$ select proname from pg_proc
   where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
     and not coalesce('search_path=""' = any (proconfig), false) $$,

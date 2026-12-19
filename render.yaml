@@ -18,6 +18,8 @@ services:
         sync: false
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false
     routes:
       - type: redirect
         source: /
@@ -29,7 +31,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client; frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/; connect-src 'self' https://nlecgmzfnfcbsbgouxsi.supabase.co wss://nlecgmzfnfcbsbgouxsi.supabase.co https://accounts.google.com/gsi/; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client; frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/; connect-src 'self' https://nlecgmzfnfcbsbgouxsi.supabase.co wss://nlecgmzfnfcbsbgouxsi.supabase.co https://accounts.google.com/gsi/ https://brasilapi.com.br; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000

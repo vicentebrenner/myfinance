@@ -32,6 +32,18 @@ const SECTIONS: LegalSection[] = [
               'Your preferences, such as the theme, language and currency.',
             )}
           </li>
+          <li>
+            {tr(
+              'Se você ativar os avisos no aparelho, o endereço que o navegador cria para recebê-los. O aviso vai criptografado, com o nome da conta ou categoria e sem valores.',
+              'If you turn on alerts on your device, the address your browser creates to receive them. The alert is sent encrypted, with the name of the bill or category and no amounts.',
+            )}
+          </li>
+          <li>
+            {tr(
+              'Quando uma tela quebra, o erro técnico, a tela e a versão do navegador, sem seu nome, e-mail ou valores. Serve só para corrigir o problema.',
+              'When a screen breaks, the technical error, the screen and the browser version, without your name, email or amounts. It is only used to fix the problem.',
+            )}
+          </li>
         </ul>
       </>
     ),
@@ -43,8 +55,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           {tr(
-            'Os dados ficam num banco de dados no Brasil. Para o app funcionar, usamos empresas contratadas de hospedagem, envio de e-mails e proteção contra robôs. Elas só tratam os dados para prestar esse serviço, e parte disso pode acontecer fora do Brasil. Se você entrar com o Google, recebemos dele só seu nome e seu e-mail, usados para criar e acessar a sua conta.',
-            'The data is stored in a database in Brazil. To run the app, we use contracted companies for hosting, email delivery and protection against bots. They only process the data to provide that service, and part of this may happen outside Brazil. If you sign in with Google, we only receive your name and email from it, used to create and access your account.',
+            'Os dados ficam num banco de dados no Brasil. Para o app funcionar, usamos empresas contratadas de hospedagem, envio de e-mails, proteção contra robôs e registro de erros. Elas só tratam os dados para prestar esse serviço, e parte disso pode acontecer fora do Brasil. O rendimento das caixinhas usa as taxas do dia da BrasilAPI, e nada da sua conta vai nesse pedido. Se você entrar com o Google, recebemos dele só seu nome e seu e-mail, usados para criar e acessar a sua conta.',
+            "The data is stored in a database in Brazil. To run the app, we use contracted companies for hosting, email delivery, protection against bots and error tracking. They only process the data to provide that service, and part of this may happen outside Brazil. The goals page gets the day's rates from BrasilAPI, and nothing from your account is sent in that request. If you sign in with Google, we only receive your name and email from it, used to create and access your account.",
           )}
         </p>
       </>
