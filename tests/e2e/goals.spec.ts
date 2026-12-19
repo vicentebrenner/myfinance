@@ -103,3 +103,74 @@ test('the demo comes with goals', async ({ page }) => {
   await expect(page.getByText(/^Guarde R\$/)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test('huge amounts fit on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('https://brasilapi.com.br/**', (route) =>
+    route.fulfill({
+      json: [
+        { nome: 'CDI', valor: 10 },
+        { nome: 'IPCA', valor: 4.5 },
+      ],
+    }),
+  );
+  await signUpConfirmed(page);
+  await page.goto('./caixinhas');
+  await page.getByRole('button', { name: 'Nova caixinha' }).click();
+  const create = page.getByRole('dialog', { name: 'Nova caixinha' });
+  await create.getByLabel('Nome').fill('Casa');
+  await create.getByLabel('Meta').fill('10000000');
+  await create.getByRole('button', { name: 'Prazo (opcional)' }).click();
+  await expect(create.getByRole('button', { name: 'Ano anterior' })).toBeDisabled();
+  await create.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('link', { name: 'Casa' }).click();
+  await expect(await move(page, 'Guardar', '10000000')).toBeHidden();
+
+  const row = page.getByRole('region', { name: 'Movimentações' }).getByRole('listitem');
+  const label = (await row.getByText('Guardado', { exact: true }).boundingBox())!;
+  const date = (await row.getByText(/^\d{2}\/\d{2}\/\d{4}$/).boundingBox())!;
+  const amount = (await row.getByText('+R$ 10.000.000,00').boundingBox())!;
+  const beside = amount.x >= label.x + label.width && amount.x >= date.x + date.width;
+  expect(beside || amount.y >= date.y + date.height).toBe(true);
+
+  await page.getByRole('button', { name: 'Lançar' }).first().click();
+  const launch = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await launch.getByLabel('Valor').fill('10000000');
+  await launch.getByText('Mercado', { exact: true }).click();
+  await launch.getByRole('button', { name: 'Salvar' }).click();
+  await expect(launch).toBeHidden();
+
+  await page.goto('./fixos');
+  await page.getByRole('button', { name: 'Novo fixo' }).first().click();
+  const fixed = page.getByRole('dialog', { name: 'Novo gasto fixo' });
+  await fixed.getByLabel('Nome').fill('Aluguel');
+  await fixed.getByLabel('Valor').fill('10000000');
+  await fixed.getByText('Moradia', { exact: true }).click();
+  await fixed.getByRole('button', { name: 'Salvar' }).click();
+  await expect(fixed).toBeHidden();
+
+  for (const path of [
+    'caixinhas',
+    'inicio',
+    'lancamentos',
+    'fixos',
+    'orcamento',
+    'proximos-meses',
+    'planejamento',
+  ]) {
+    await page.goto(`./${path}`);
+    await expect(page.getByText(/R\$\s\d0\.000\.000,00/).first()).toBeVisible();
+    if (process.env.SHOTS)
+      await page.screenshot({ path: `${process.env.SHOTS}/${path}.png`, fullPage: true });
+    expect.soft(await clipped(page), path).toEqual([]);
+  }
+});
+
+/** Textos que passam da largura do próprio bloco. */
+function clipped(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('main p, main span, main dd, main a, main dl div')]
+      .filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1)
+      .map((e) => e.textContent),
+  );
+}

@@ -1,3 +1,4 @@
+import { BigMoney } from '../components/BigMoney';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Card } from '../components/Card';
@@ -140,11 +141,7 @@ function Highlights({ months }: { months: HistoryMonth[] }) {
       <h2 id="balance-title" className="text-sm font-medium text-muted">
         {tr('Saldo acumulado', 'Accumulated balance')}
       </h2>
-      <p
-        className={`text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums md:text-5xl ${last.accumulated_cents < 0 ? 'text-danger' : ''}`}
-      >
-        {formatMoney(last.accumulated_cents)}
-      </p>
+      <BigMoney cents={last.accumulated_cents} danger={last.accumulated_cents < 0} />
       <p className="text-sm text-muted">
         {tr(
           `Soma do que sobrou em todos os meses até ${monthInText(last.month)}.`,

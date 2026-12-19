@@ -6,12 +6,20 @@ import { NotFound } from './NotFound';
 import { RequireAuth } from './RequireAuth';
 import { RouteError } from './RouteError';
 import { BASENAME } from './basename';
+import { hasSavedSession } from './savedSession';
 
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return async () => ({ Component: (await load())[name] });
 }
 
 export function createAppRouter() {
+  // Só na abertura: se o servidor recusar a sessão, a página inicial não pode mandar de volta.
+  let opening = true;
+  function skipLanding() {
+    const signedIn = opening && hasSavedSession();
+    opening = false;
+    return signedIn ? redirect('/inicio') : null;
+  }
   return createBrowserRouter(
     [
       {
@@ -19,7 +27,11 @@ export function createAppRouter() {
         errorElement: <RouteError />,
         HydrateFallback: Loading,
         children: [
-          { index: true, lazy: page(() => import('../pages/Landing'), 'Landing') },
+          {
+            index: true,
+            loader: skipLanding,
+            lazy: page(() => import('../pages/Landing'), 'Landing'),
+          },
           { path: 'entrar', lazy: page(() => import('../pages/auth/SignIn'), 'SignIn') },
           { path: 'criar-conta', lazy: page(() => import('../pages/auth/SignUp'), 'SignUp') },
           // Recuperar senha é um pop-up sobre Entrar; links antigos continuam valendo.

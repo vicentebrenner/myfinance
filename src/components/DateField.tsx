@@ -134,6 +134,7 @@ function Calendar({
         <IconButton
           icon="left"
           label={tr('Mês anterior', 'Previous month')}
+          disabled={!!min && month <= min}
           onClick={() => setMonth(addMonths(month, -1))}
         />
         <span aria-live="polite" className="font-semibold">

@@ -86,19 +86,26 @@ function Movements({ goal }: { goal: Goal }) {
                   <li key={m.id} className="flex items-center gap-3 py-2">
                     <span
                       aria-hidden="true"
-                      className={`flex size-9 items-center justify-center rounded-full ${deposit ? 'bg-primary-soft text-primary' : 'bg-fill text-muted'}`}
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-full ${deposit ? 'bg-primary-soft text-primary' : 'bg-fill text-muted'}`}
                     >
                       <Icon name={deposit ? 'arrow-up' : 'arrow-down'} className="size-5" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">
-                        {deposit ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn')}
+                    {/* Valor grande no celular desce para a linha de baixo. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+                      <span>
+                        <span className="block font-medium">
+                          {deposit ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn')}
+                        </span>
+                        <span className="block text-sm text-muted">
+                          {formatDate(m.occurred_on)}
+                        </span>
                       </span>
-                      <span className="block text-sm text-muted">{formatDate(m.occurred_on)}</span>
-                    </span>
-                    <span className={`font-semibold tabular-nums ${deposit ? 'text-primary' : ''}`}>
-                      {deposit ? '+' : '−'}
-                      {formatMoney(m.amount_cents)}
+                      <span
+                        className={`font-semibold tabular-nums ${deposit ? 'text-primary' : ''}`}
+                      >
+                        {deposit ? '+' : '−'}
+                        {formatMoney(m.amount_cents)}
+                      </span>
                     </span>
                     {!goal.archived_at && (
                       <span className="-mr-2 flex">

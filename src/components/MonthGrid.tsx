@@ -22,6 +22,7 @@ export function MonthGrid({
         <IconButton
           icon="left"
           label={tr('Ano anterior', 'Previous year')}
+          disabled={!!min && `${year - 1}-12-01` < min}
           onClick={() => setYear(year - 1)}
         />
         <span aria-live="polite" className="font-semibold tabular-nums">

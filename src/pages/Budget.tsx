@@ -1,3 +1,4 @@
+import { BigMoney } from '../components/BigMoney';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
@@ -45,11 +46,7 @@ function Overview({ rows, month }: { rows: BudgetRow[]; month: string }) {
           ? tr('Ainda pode gastar', 'Left to spend')
           : tr('Passou do total', 'Over the total')}
       </h2>
-      <p
-        className={`text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums md:text-5xl ${left < 0 ? 'text-danger' : ''}`}
-      >
-        {formatMoney(Math.abs(left))}
-      </p>
+      <BigMoney cents={Math.abs(left)} danger={left < 0} />
       <div className="mt-4 mb-2">
         <ProgressBar
           label={tr('Gasto do orçamento', 'Budget spent')}
@@ -247,15 +244,17 @@ export function Budget() {
                           className="flex min-h-12 w-full items-center gap-3 px-4 text-left hover:bg-fill/60"
                         >
                           <CategoryBadge size="sm" color={category?.color} icon={category?.icon} />
-                          <span className="min-w-0 flex-1 truncate">{r.name}</span>
-                          {r.spent_cents > 0 && (
-                            <span className="text-sm text-muted">
-                              {tr(
-                                `${formatMoney(r.spent_cents)} gastos`,
-                                `${formatMoney(r.spent_cents)} spent`,
-                              )}
-                            </span>
-                          )}
+                          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+                            <span className="max-w-full truncate">{r.name}</span>
+                            {r.spent_cents > 0 && (
+                              <span className="text-sm text-muted">
+                                {tr(
+                                  `${formatMoney(r.spent_cents)} gastos`,
+                                  `${formatMoney(r.spent_cents)} spent`,
+                                )}
+                              </span>
+                            )}
+                          </span>
                           <span className="flex items-center gap-1 text-sm font-medium text-primary">
                             <Icon name="plus" className="size-4" />
                             {tr('Definir', 'Set')}

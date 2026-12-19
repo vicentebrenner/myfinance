@@ -4,7 +4,7 @@ import { Button } from '../../components/Button';
 import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
 import { useSubmit } from '../../components/useSubmit';
-import { todaySP } from '../../lib/dates';
+import { earliestDate, todaySP } from '../../lib/dates';
 import { formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useMoveGoal, type Goal, type Movement } from './api';
@@ -61,6 +61,7 @@ export function MovementForm({
       <DateField
         label={tr('Data', 'Date')}
         name="occurred_on"
+        min={earliestDate()}
         defaultValue={todaySP()}
         error={errors.occurred_on}
       />

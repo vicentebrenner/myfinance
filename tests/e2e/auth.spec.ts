@@ -6,6 +6,7 @@ import {
   signIn,
   signOut,
   signUp,
+  signUpConfirmed,
   skipOnboardingSteps,
 } from './helpers';
 import { countMessagesFor, latestLinkFor } from './mailpit';
@@ -100,4 +101,22 @@ test('a protected page without session goes to sign-in and back after it', async
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/myfinance\/configuracoes$/);
+});
+
+test('a signed-in person opens the site straight into the app', async ({ page }) => {
+  await signUpConfirmed(page);
+  // Resposta lenta: era nesse intervalo que a página de apresentação piscava.
+  await page.route('**/auth/v1/user', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('a[href$="/criar-conta"]')) sessionStorage.setItem('flashed', '1');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('./');
+  await expect(greeting(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/inicio$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('flashed'))).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { BigMoney } from '../components/BigMoney';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
@@ -132,9 +133,7 @@ export function Goals() {
               <h2 className="text-sm font-medium text-muted">
                 {tr('Total guardado', 'Total saved')}
               </h2>
-              <p className="text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums md:text-5xl">
-                {formatMoney(total)}
-              </p>
+              <BigMoney cents={total} />
             </Card>
             <ul
               aria-label={tr('Caixinhas abertas', 'Open goals')}

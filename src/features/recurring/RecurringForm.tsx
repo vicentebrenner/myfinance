@@ -7,6 +7,7 @@ import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
 import { useSubmit } from '../../components/useSubmit';
+import { addMonths, earliestDate, monthOf, todaySP } from '../../lib/dates';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
@@ -39,6 +40,7 @@ export function RecurringForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const { failure, send } = useSubmit();
   const create = useCreateRecurring();
+  const current = monthOf(todaySP());
   const schedules = kind === 'income' ? SCHEDULES.slice(0, 2) : SCHEDULES;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -114,6 +116,8 @@ export function RecurringForm({
             : tr('Mês de início', 'Start month')
         }
         name="start_month"
+        // Um parcelamento de até 120 meses pode já estar no meio.
+        min={schedule === 'installment' ? addMonths(current, -119) : earliestDate(month)}
         defaultValue={month}
         error={errors.start_month}
       />
@@ -121,6 +125,7 @@ export function RecurringForm({
         <MonthField
           label={tr('Mês de fim', 'End month')}
           name="end_month"
+          min={current}
           error={errors.end_month}
         />
       )}

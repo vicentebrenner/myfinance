@@ -26,6 +26,12 @@ export function addMonths(month: string, n: number): string {
   return `${year}-${String(m).padStart(2, '0')}-01`;
 }
 
+/** Primeira data que dá para escolher: um ano atrás, ou o mês de `saved` se for mais antigo. */
+export function earliestDate(saved?: string): string {
+  const yearAgo = addMonths(monthOf(todaySP()), -12);
+  return saved && saved < yearAgo ? monthOf(saved) : yearAgo;
+}
+
 const monthName = new Intl.DateTimeFormat(LOCALE, {
   month: 'long',
   year: 'numeric',

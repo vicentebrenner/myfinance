@@ -1,3 +1,4 @@
+import { BigMoney } from '../../components/BigMoney';
 import { Link } from 'react-router';
 import { Card } from '../../components/Card';
 import { QueryStatus } from '../../components/QueryStatus';
@@ -34,11 +35,7 @@ export function Summary({ month }: { month: string }) {
       <QueryStatus query={summary}>
         {s && (
           <>
-            <p
-              className={`text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums md:text-5xl ${left < 0 ? 'text-danger' : ''}`}
-            >
-              {formatMoney(left)}
-            </p>
+            <BigMoney cents={left} danger={left < 0} />
             {month === current && (
               <p className="mt-1 text-sm text-muted">
                 {tr(

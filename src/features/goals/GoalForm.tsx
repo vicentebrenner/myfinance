@@ -5,6 +5,7 @@ import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { useSubmit } from '../../components/useSubmit';
+import { monthOf, todaySP } from '../../lib/dates';
 import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useSaveGoal, type Goal } from './api';
@@ -60,6 +61,7 @@ export function GoalForm({
         optional
         label={tr('Prazo (opcional)', 'Deadline (optional)')}
         name="deadline"
+        min={monthOf(todaySP())}
         defaultValue={goal?.deadline_month ?? ''}
         error={errors.deadline}
       />

@@ -6,7 +6,7 @@ import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { Segmented } from '../../components/Segmented';
 import { useSubmit } from '../../components/useSubmit';
-import { todaySP } from '../../lib/dates';
+import { earliestDate, todaySP } from '../../lib/dates';
 import { centsToInput, formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
@@ -138,6 +138,7 @@ export function TransactionForm({
       <DateField
         label={tr('Data', 'Date')}
         name="occurred_on"
+        min={earliestDate(initial?.occurred_on)}
         defaultValue={initial?.occurred_on ?? todaySP()}
         error={errors.occurred_on}
       />

@@ -167,7 +167,7 @@ export function Transactions() {
         <>
           {totals && (
             <Card as="div" className="p-3! sm:p-5!">
-              <dl className="grid grid-cols-2 gap-2">
+              <dl className="flex flex-wrap gap-2 *:flex-1">
                 <Stat label={tr('Entrou', 'In')} cents={totals.income} className="text-primary" />
                 <Stat label={tr('Saiu', 'Out')} cents={totals.expense} />
               </dl>

@@ -1,3 +1,4 @@
+import { BigMoney } from '../../components/BigMoney';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { listClass } from '../../components/listClass';
@@ -188,9 +189,7 @@ export function RecurringPage({ kind }: { kind: Kind }) {
                 <h2 id="total-title" className="text-sm font-medium text-muted">
                   {tr('Total do mês', 'Month total')}
                 </h2>
-                <p className="text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums">
-                  {formatMoney(total)}
-                </p>
+                <BigMoney cents={total} />
                 <div className="mt-4 mb-2">
                   <ProgressBar label={texts.done} value={done} max={Math.max(total, 1)} />
                 </div>

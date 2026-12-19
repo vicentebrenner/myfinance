@@ -4,7 +4,7 @@ import { Button } from '../../components/Button';
 import { DateField } from '../../components/DateField';
 import { MoneyField } from '../../components/MoneyField';
 import { useSubmit } from '../../components/useSubmit';
-import { todaySP } from '../../lib/dates';
+import { earliestDate, todaySP } from '../../lib/dates';
 import { centsToInput } from '../../lib/money';
 import { useMarkPaid, type RecurringStatusRow } from './api';
 import { amountSchema, sameAmount } from './schema';
@@ -62,6 +62,7 @@ export function MarkPaidForm({
       <DateField
         label={income ? tr('Data', 'Date') : tr('Data do pagamento', 'Payment date')}
         name="paid_on"
+        min={earliestDate(month)}
         value={paidOn}
         onChange={setPaidOn}
         error={errors.paid_on}

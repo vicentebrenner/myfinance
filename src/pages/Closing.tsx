@@ -1,3 +1,4 @@
+import { BigMoney } from '../components/BigMoney';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert } from '../components/Alert';
@@ -172,11 +173,7 @@ function Totals({
   return (
     <Card aria-label={tr('Resumo do mês', 'Month summary')}>
       <h2 className="text-sm font-medium text-muted">{tr('Sobrou', 'Left over')}</h2>
-      <p
-        className={`text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums md:text-5xl ${s.realized_cents < 0 ? 'text-danger' : ''}`}
-      >
-        {formatMoney(s.realized_cents)}
-      </p>
+      <BigMoney cents={s.realized_cents} danger={s.realized_cents < 0} />
       {p && (
         <p className="text-sm text-muted">
           {compareText(s.realized_cents, p.realized_cents, previous)}
