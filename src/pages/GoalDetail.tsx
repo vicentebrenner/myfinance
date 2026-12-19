@@ -258,7 +258,9 @@ export function GoalDetail() {
               </span>
             </Ring>
             <div>
-              <p className="text-3xl font-bold tabular-nums">{formatMoney(goal.balance_cents)}</p>
+              <p className="text-[min(1.875rem,7.5vw)] leading-tight font-bold tracking-tight tabular-nums">
+                {formatMoney(goal.balance_cents)}
+              </p>
               <p className="text-muted">
                 {tr(`de ${formatMoney(goal.target_cents)}`, `of ${formatMoney(goal.target_cents)}`)}
               </p>

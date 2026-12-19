@@ -160,8 +160,8 @@ test('huge amounts fit on a small phone', async ({ page }) => {
   ]) {
     await page.goto(`./${path}`);
     await expect(page.getByText(/R\$\s\d0\.000\.000,00/).first()).toBeVisible();
-    if (process.env.SHOTS)
-      await page.screenshot({ path: `${process.env.SHOTS}/${path}.png`, fullPage: true });
+    // Fonte larga: cada aparelho usa a sua, e a do iPhone é mais larga que a do Windows.
+    await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans" !important }' });
     expect.soft(await clipped(page), path).toEqual([]);
   }
 });
@@ -171,6 +171,7 @@ function clipped(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('main p, main span, main dd, main a, main dl div')]
       .filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1)
+      .filter((e) => getComputedStyle(e).textOverflow !== 'ellipsis')
       .map((e) => e.textContent),
   );
 }

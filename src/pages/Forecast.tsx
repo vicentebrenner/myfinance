@@ -155,7 +155,7 @@ function MonthCard({
       <div className="shrink-0 border-t border-border pt-4 lg:border-t-0 lg:pt-0 lg:text-right">
         <p className="text-sm text-muted">{tr('Sobra prevista', 'Projected surplus')}</p>
         <p
-          className={`text-3xl font-bold tabular-nums ${negative ? 'text-danger' : 'text-primary'}`}
+          className={`text-[min(1.875rem,7.5vw)] leading-tight font-bold tracking-tight tabular-nums ${negative ? 'text-danger' : 'text-primary'}`}
         >
           {formatMoney(m.forecast_cents)}
         </p>
