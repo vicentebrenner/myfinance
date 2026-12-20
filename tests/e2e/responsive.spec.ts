@@ -19,6 +19,8 @@ async function fits(page: Page, path: string) {
   await page.goto(`./${path}`);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
+  // Cada aparelho usa a sua fonte: confere com uma das mais largas.
+  await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans" !important }' });
   const size = await page.evaluate(() => ({
     extra: document.documentElement.scrollWidth - window.innerWidth,
     header: document.querySelector('header')!.offsetHeight,

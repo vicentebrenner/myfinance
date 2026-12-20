@@ -21,7 +21,7 @@ export function PublicLayout() {
         <meta name="robots" content="noindex" />
       )}
       <header className="edge-to-edge sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] border-border/70 bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 max-[350px]:px-3 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 max-[380px]:px-3 sm:px-6">
           <Link
             to="/"
             aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}
@@ -40,13 +40,13 @@ export function PublicLayout() {
                   {pathname !== '/entrar' && (
                     <Link
                       to="/entrar"
-                      className={`${buttonClass(legal || pathname === '/criar-conta' ? 'primary' : 'plain')} max-sm:px-3! max-[350px]:px-2!`}
+                      className={`${buttonClass(legal || pathname === '/criar-conta' ? 'primary' : 'plain')} max-sm:px-3! max-[380px]:px-2!`}
                     >
                       {tr('Entrar', 'Sign in')}
                     </Link>
                   )}
                   {pathname !== '/criar-conta' && !legal && (
-                    <Link to="/criar-conta" className={`${buttonClass()} max-[350px]:px-3!`}>
+                    <Link to="/criar-conta" className={`${buttonClass()} max-[380px]:px-3!`}>
                       {tr('Criar conta', 'Sign up')}
                     </Link>
                   )}
