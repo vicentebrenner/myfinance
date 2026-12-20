@@ -75,6 +75,21 @@ test('deleting the account asks for the password and removes the login', async (
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
 });
 
+test('the public deletion page leads to the dialog after signing in', async ({ page }) => {
+  const email = await signUpConfirmed(page);
+  await signOut(page);
+  await page.goto('./excluir-conta');
+  await page.getByRole('link', { name: 'Excluir minha conta' }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+  await page.getByRole('main').getByRole('button', { name: 'Entrar', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Excluir conta' });
+  await dialog.getByLabel('Sua senha').fill(PASSWORD);
+  await dialog.getByRole('button', { name: 'Excluir para sempre' }).click();
+  await expect(page).toHaveURL(/\/myfinance\/$/);
+});
+
 test('changing the password asks for the current one and the new one works', async ({ page }) => {
   const email = await signUpConfirmed(page);
   await page.goto('./configuracoes');

@@ -22,7 +22,15 @@ test.describe('browser in English', () => {
   test.use({ locale: 'en-US' });
 
   test('public pages are in English and the choice of language stays', async ({ page }) => {
-    for (const path of ['', 'entrar', 'criar-conta', 'privacidade', 'termos', 'x']) {
+    for (const path of [
+      '',
+      'entrar',
+      'criar-conta',
+      'privacidade',
+      'termos',
+      'excluir-conta',
+      'x',
+    ]) {
       await page.goto(`./${path}`);
       await expect(page.locator('h1, main').first()).toBeVisible();
       await expectEnglish(page);

@@ -54,7 +54,15 @@ test('the landing page examples respond to a tap', async ({ page }) => {
   await expect(months.getByText('R$ 1.200,00')).toBeVisible();
 });
 
-for (const path of ['./', './privacidade', './termos', './entrar', './criar-conta', './nada']) {
+for (const path of [
+  './',
+  './privacidade',
+  './termos',
+  './excluir-conta',
+  './entrar',
+  './criar-conta',
+  './nada',
+]) {
   for (const scheme of ['light', 'dark']) {
     test(`no serious accessibility issues on ${path} (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });

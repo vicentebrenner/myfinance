@@ -13,7 +13,7 @@ const APP = [
   'configuracoes',
   'configuracoes/categorias',
 ];
-const PUBLIC = ['', 'entrar', 'criar-conta', 'privacidade'];
+const PUBLIC = ['', 'entrar', 'criar-conta', 'privacidade', 'excluir-conta'];
 
 async function fits(page: Page, path: string) {
   await page.goto(`./${path}`);

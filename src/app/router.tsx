@@ -47,6 +47,10 @@ export function createAppRouter() {
           { path: 'demonstracao', lazy: page(() => import('../pages/Demo'), 'Demo') },
           { path: 'privacidade', lazy: page(() => import('../pages/Privacy'), 'Privacy') },
           { path: 'termos', lazy: page(() => import('../pages/Terms'), 'Terms') },
+          {
+            path: 'excluir-conta',
+            lazy: page(() => import('../pages/DeleteAccount'), 'DeleteAccount'),
+          },
           { path: '*', element: <NotFound /> },
         ],
       },

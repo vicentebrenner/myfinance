@@ -6,13 +6,21 @@ import { BASENAME } from '../basename';
 import { useSession } from '../session';
 
 // As páginas que podem aparecer no Google; as outras (erro, links de e-mail) ficam de fora.
-const INDEXED = ['/', '/entrar', '/criar-conta', '/demonstracao', '/privacidade', '/termos'];
+const INDEXED = [
+  '/',
+  '/entrar',
+  '/criar-conta',
+  '/demonstracao',
+  '/privacidade',
+  '/termos',
+  '/excluir-conta',
+];
 
 /** Páginas abertas: só o topo, sem rodapé. Entrar mostra só "Criar conta", e vice-versa. */
 export function PublicLayout() {
   const signedIn = !!useSession().session;
   const { pathname } = useLocation();
-  const legal = pathname === '/privacidade' || pathname === '/termos';
+  const legal = ['/privacidade', '/termos', '/excluir-conta'].includes(pathname);
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       {INDEXED.includes(pathname) ? (

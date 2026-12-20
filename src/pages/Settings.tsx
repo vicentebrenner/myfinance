@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useSession } from '../app/session';
 import { ThemeToggle } from '../app/ThemeToggle';
 import { Alert } from '../components/Alert';
@@ -83,14 +83,21 @@ export function Settings() {
   const hasPassword = useHasPassword();
   const toast = useToast();
   const { hash } = useLocation();
-  const [open, setOpen] = useState<Open>();
+  const [params, setParams] = useSearchParams();
+  // A página pública de exclusão traz direto para a confirmação.
+  const [open, setOpen] = useState<Open | undefined>(
+    params.has('excluir') && !demo ? 'delete' : undefined,
+  );
   const ready = !profile.isPending;
 
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash]);
 
-  const close = () => setOpen(undefined);
+  const close = () => {
+    setOpen(undefined);
+    if (params.has('excluir')) setParams({}, { replace: true });
+  };
 
   function signOut(scope: 'local' | 'global') {
     signOutAndLeave(scope).catch((e: unknown) => toast.show(authErrorMessage(e)));
@@ -320,8 +327,8 @@ export function Settings() {
       {open === 'forgot' && <ForgotPasswordDialog email={user?.email ?? ''} onClose={close} />}
       {open === 'import' && <ImportDialog onClose={close} />}
       {open === 'export' && <ExportDialog onClose={close} />}
-      {open === 'delete' && (
-        <DeleteAccountDialog hasPassword={hasPassword !== false} onClose={close} />
+      {open === 'delete' && hasPassword !== undefined && (
+        <DeleteAccountDialog hasPassword={hasPassword} onClose={close} />
       )}
     </Page>
   );
