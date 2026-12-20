@@ -42,5 +42,6 @@ Calculadas na hora; só a chave das lidas fica gravada, e alerta lido não volta
 - **Fixo atrasado:** não pago, deste mês ou do anterior.
 - **Orçamento:** de 80% a 100% do limite, ou acima do limite, no mês atual.
 - **Caixinha completa:** saldo ≥ meta.
+- **Caixinha, quanto guardar por mês:** (meta − saldo) ÷ meses até o prazo, para cima no centavo. O mês atual conta até ter um depósito; depois, o que falta se divide só pelos próximos meses.
 - **Caixinha atrás do ritmo:** com prazo e saldo menor que meta × (meses completos desde a criação ÷ meses da criação ao prazo). Um aviso por mês.
 - **Mês anterior não fechado:** teve movimento e não está fechado.

@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(39);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000d1', 'd1@test.local'),
@@ -58,6 +58,37 @@ select is((select monthly_cents from public.goal_balances where name = 'Prazo'),
   'monthly rounds up');
 select is((select monthly_cents from public.goal_balances where name = 'Reserva'), null::bigint,
   'no deadline, no monthly');
+
+-- Guardou no mês atual: o resto se divide só pelos meses seguintes, para mais ou para menos.
+insert into public.savings_goals (id, name, target_cents, deadline_month) values
+  ('00000000-0000-0000-0000-00000000a004', 'Dez meses', 100000,
+   (date_trunc('month', public.today_sp()) + interval '9 months')::date),
+  ('00000000-0000-0000-0000-00000000a005', 'Este mês', 100000, date_trunc('month', public.today_sp())::date);
+select is((select monthly_cents from public.goal_balances where name = 'Dez meses'), 10000::bigint, '1000 in 10 months');
+do $$ begin perform public.goal_deposit('00000000-0000-0000-0000-00000000b011',
+  '00000000-0000-0000-0000-00000000a004', 5000, public.today_sp()); end $$;
+select results_eq($$ select monthly_cents, saved_this_month from public.goal_balances where name = 'Dez meses' $$,
+  $$ values (10556::bigint, true) $$, 'saved less: 950 in 9 months');
+do $$ begin perform public.goal_deposit('00000000-0000-0000-0000-00000000b012',
+  '00000000-0000-0000-0000-00000000a004', 14000, public.today_sp()); end $$;
+select is((select monthly_cents from public.goal_balances where name = 'Dez meses'), 9000::bigint,
+  'saved more: 810 in 9 months');
+do $$ begin
+  perform public.goal_withdraw('00000000-0000-0000-0000-00000000b013',
+    '00000000-0000-0000-0000-00000000a004', 19000, public.today_sp());
+end $$;
+select results_eq($$ select monthly_cents, saved_this_month from public.goal_balances where name = 'Dez meses' $$,
+  $$ values (10000::bigint, false) $$, 'took everything back: this month counts again');
+do $$ begin
+  perform public.goal_deposit('00000000-0000-0000-0000-00000000b014', '00000000-0000-0000-0000-00000000a004',
+    10000, (date_trunc('month', public.today_sp()) - interval '1 day')::date);
+  perform public.goal_deposit('00000000-0000-0000-0000-00000000b015', '00000000-0000-0000-0000-00000000a005',
+    5000, public.today_sp());
+end $$;
+select is((select monthly_cents from public.goal_balances where name = 'Dez meses'), 9000::bigint,
+  'money from past months keeps this month open');
+select is((select monthly_cents from public.goal_balances where name = 'Este mês'), 95000::bigint,
+  'last month: all that is missing');
 
 -- Remover e encerrar.
 select throws_ok($$ delete from public.savings_goals where id = '00000000-0000-0000-0000-00000000a001' $$,

@@ -9,6 +9,7 @@ const goal = {
   balance_cents: 35000,
   deadline_month: null,
   monthly_cents: null,
+  saved_this_month: false,
   movement_count: 2,
   archived_at: null,
   created_at: '2027-01-01T00:00:00Z',

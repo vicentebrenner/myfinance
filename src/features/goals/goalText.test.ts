@@ -13,6 +13,7 @@ const base: Goal = {
   balance_cents: 100000,
   deadline_month: '2027-08-01',
   monthly_cents: 83334,
+  saved_this_month: false,
   movement_count: 1,
   archived_at: null,
   created_at: '2027-01-01T00:00:00Z',
@@ -21,6 +22,15 @@ const base: Goal = {
 describe('goalPaceText', () => {
   it('says how much to save per month until the deadline', () => {
     expect(text(base, '2027-02-10')).toBe('Guarde R$ 833,34 por mês até agosto de 2027.');
+  });
+
+  it('moves on to the next months after saving in this one', () => {
+    const saved = { ...base, saved_this_month: true };
+    expect(text(saved, '2027-02-10')).toBe(
+      'A partir de março de 2027, guarde R$ 833,34 por mês até agosto de 2027.',
+    );
+    expect(text(saved, '2027-07-10')).toBe('Guarde R$ 833,34 em agosto de 2027.');
+    expect(text(saved, '2027-08-10')).toBe('Guarde R$ 833,34 ainda este mês.');
   });
 
   it('says what is missing without a deadline', () => {
@@ -39,8 +49,8 @@ describe('goalPaceText', () => {
 });
 
 describe('planText', () => {
-  const plan = (target: number | null, deadline: string, balance = 0) =>
-    planText(target, deadline, balance, '2026-12-20')?.replace(/\s/g, ' ');
+  const plan = (target: number | null, deadline: string, balance = 0, saved = false) =>
+    planText(target, deadline, balance, saved, '2026-12-20')?.replace(/\s/g, ' ');
 
   it('splits the target by the months, counting the current one', () => {
     expect(plan(100000, '2027-09-01')).toBe(
@@ -60,6 +70,14 @@ describe('planText', () => {
 
   it('takes off what is already saved', () => {
     expect(plan(100000, '2027-09-01', 50000)).toContain('R$ 50,00 por mês');
+  });
+
+  it('leaves this month out after saving in it', () => {
+    expect(plan(100000, '2027-09-01', 5000, true)).toBe(
+      'Guarde R$ 105,56 por mês nos próximos 9 meses para chegar na meta no prazo.',
+    );
+    expect(plan(100000, '2027-01-01', 5000, true)).toContain('R$ 950,00 no mês que vem');
+    expect(plan(100000, '2026-12-01', 5000, true)).toContain('R$ 950,00 ainda este mês');
   });
 
   it('says nothing without target, without deadline, late or done', () => {

@@ -264,7 +264,7 @@ isOneToOne: false
           Views: {
             "goal_balances": {
                   Row: {
-                    "archived_at": string | null,"balance_cents": number,"created_at": string,"deadline_month": string | null,"id": string,"monthly_cents": number | null,"movement_count": number,"name": string,"target_cents": number
+                    "archived_at": string | null,"balance_cents": number,"created_at": string,"deadline_month": string | null,"id": string,"monthly_cents": number | null,"movement_count": number,"name": string,"saved_this_month": boolean | null,"target_cents": number
                   }
                   ComputedFields: never
                   Relationships: [

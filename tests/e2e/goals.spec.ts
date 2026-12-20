@@ -100,7 +100,7 @@ test('the demo comes with goals', async ({ page }) => {
   ).toBeVisible();
   await page.goto('./caixinhas');
   await page.getByRole('link', { name: 'Viagem' }).click();
-  await expect(page.getByText(/^Guarde R\$/)).toBeVisible();
+  await expect(page.getByText(/^A partir de .* guarde R\$/)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -192,4 +192,12 @@ test('a new goal shows how much to save per month before saving', async ({ page 
   await expect(create).toBeHidden();
   // O mesmo valor que o banco calcula depois.
   await expect(page.getByText(`Guarde ${perMonth} por mês até dezembro`)).toBeVisible();
+
+  // Guardar menos que o combinado recalcula os próximos meses para cima.
+  await page.getByRole('link', { name: 'Bicicleta' }).click();
+  await expect(await move(page, 'Guardar', '10')).toBeHidden();
+  const next = page.getByText(/^A partir de .* guarde .* por mês até dezembro/);
+  await expect(next).toBeVisible();
+  const cents = (text: string) => Number(text.match(/R\$\s([\d.,]+)/)![1]!.replace(/\D/g, ''));
+  expect(cents(await next.innerText())).toBeGreaterThan(cents(perMonth));
 });

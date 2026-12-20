@@ -27,7 +27,7 @@ export function GoalForm({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [target, setTarget] = useState(goal?.target_cents ?? null);
   const [deadline, setDeadline] = useState(goal?.deadline_month ?? '');
-  const plan = planText(target, deadline, goal?.balance_cents ?? 0);
+  const plan = planText(target, deadline, goal?.balance_cents ?? 0, !!goal?.saved_this_month);
   const { failure, send } = useSubmit();
   const save = useSaveGoal();
 
