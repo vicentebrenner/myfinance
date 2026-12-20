@@ -1,3 +1,4 @@
+import { ASSET_LINKS, assetLinks } from './assetLinks';
 import { rpc, sendPushes, type PushEnv } from './pushes';
 import { fixHeaders, originRequest, rewriteToOrigin } from './rewrite';
 
@@ -10,6 +11,7 @@ const KEEPALIVE = '0 9 * * *';
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === ASSET_LINKS) return assetLinks(await fetch(request));
     const target = rewriteToOrigin(url, env.ORIGIN);
 
     if (target === 'redirect-https') {

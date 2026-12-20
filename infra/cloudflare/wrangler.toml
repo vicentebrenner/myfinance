@@ -9,6 +9,8 @@ keep_vars = true
 routes = [
   { pattern = "vicentebrenner.com/myfinance", zone_name = "vicentebrenner.com" },
   { pattern = "vicentebrenner.com/myfinance/*", zone_name = "vicentebrenner.com" },
+  # Só este arquivo: liga o app do Android ao domínio.
+  { pattern = "vicentebrenner.com/.well-known/assetlinks.json", zone_name = "vicentebrenner.com" },
 ]
 
 [triggers]
