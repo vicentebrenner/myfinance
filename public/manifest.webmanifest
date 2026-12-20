@@ -5,6 +5,7 @@
   "start_url": "/myfinance/",
   "scope": "/myfinance/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#FBFAF6",
   "theme_color": "#1E5A3C",
   "icons": [

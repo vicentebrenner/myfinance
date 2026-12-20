@@ -54,11 +54,19 @@ function TabLinks({ items }: { items: NavItem[] }) {
       key={item.to}
       to={item.to}
       className={({ isActive }) =>
-        `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium max-[350px]:text-[0.625rem] ${isActive ? 'text-primary' : 'text-muted'}`
+        `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-px py-0.5 text-[0.6875rem] font-medium max-[350px]:text-[0.625rem] ${isActive ? 'text-primary' : 'text-muted'}`
       }
     >
-      <Icon name={item.icon} className="size-6" />
-      <span className="max-w-full truncate">{item.label}</span>
+      {({ isActive }) => (
+        <>
+          <span
+            className={`flex size-9 items-center justify-center rounded-full ${isActive ? 'bg-fill' : ''}`}
+          >
+            <Icon name={item.icon} className="size-6" />
+          </span>
+          <span className="max-w-full truncate">{item.label}</span>
+        </>
+      )}
     </NavLink>
   ));
 }
