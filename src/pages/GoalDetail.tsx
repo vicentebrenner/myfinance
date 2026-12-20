@@ -90,21 +90,16 @@ function Movements({ goal }: { goal: Goal }) {
                     >
                       <Icon name={deposit ? 'arrow-up' : 'arrow-down'} className="size-5" />
                     </span>
-                    {/* Valor grande no celular desce para a linha de baixo. */}
-                    <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
-                      <span>
-                        <span className="block font-medium">
-                          {deposit ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn')}
-                        </span>
-                        <span className="block text-sm text-muted">
-                          {formatDate(m.occurred_on)}
-                        </span>
-                      </span>
+                    <span className="min-w-0 flex-1">
                       <span
-                        className={`font-semibold tabular-nums ${deposit ? 'text-primary' : ''}`}
+                        className={`block font-semibold tabular-nums ${deposit ? 'text-primary' : ''}`}
                       >
                         {deposit ? '+' : '−'}
                         {formatMoney(m.amount_cents)}
+                      </span>
+                      <span className="block text-sm text-muted">
+                        {deposit ? tr('Guardado', 'Saved') : tr('Resgatado', 'Withdrawn')}
+                        {` · ${formatDate(m.occurred_on)}`}
                       </span>
                     </span>
                     {!goal.archived_at && (

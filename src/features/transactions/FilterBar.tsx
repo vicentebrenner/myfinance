@@ -59,7 +59,7 @@ export function FilterBar({
 
   return (
     <section aria-label={tr('Filtros', 'Filters')} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
         <div className="relative min-w-56 flex-1">
           <Icon
             name="search"
@@ -87,6 +87,7 @@ export function FilterBar({
         <div ref={root} className="relative">
           <Button
             variant="secondary"
+            className="max-sm:px-4!"
             icon="filter"
             aria-expanded={open}
             onClick={() => setOpen(!open)}

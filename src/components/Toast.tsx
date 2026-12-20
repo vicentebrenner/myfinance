@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className="fixed inset-x-0 bottom-20 z-20 flex justify-center px-5 md:bottom-6"
+        className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-5 md:bottom-6"
       >
         {toast && (
           <div className="flex items-center gap-4 rounded-lg bg-text px-4 py-3 text-sm text-bg shadow-lg">

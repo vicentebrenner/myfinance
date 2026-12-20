@@ -127,11 +127,9 @@ test('huge amounts fit on a small phone', async ({ page }) => {
   await expect(await move(page, 'Guardar', '10000000')).toBeHidden();
 
   const row = page.getByRole('region', { name: 'Movimentações' }).getByRole('listitem');
-  const label = (await row.getByText('Guardado', { exact: true }).boundingBox())!;
-  const date = (await row.getByText(/^\d{2}\/\d{2}\/\d{4}$/).boundingBox())!;
+  const label = (await row.getByText(/^Guardado · /).boundingBox())!;
   const amount = (await row.getByText('+R$ 10.000.000,00').boundingBox())!;
-  const beside = amount.x >= label.x + label.width && amount.x >= date.x + date.width;
-  expect(beside || amount.y >= date.y + date.height).toBe(true);
+  expect(label.y).toBeGreaterThanOrEqual(amount.y + amount.height);
 
   await page.getByRole('button', { name: 'Lançar' }).first().click();
   const launch = page.getByRole('dialog', { name: 'Novo lançamento' });

@@ -244,7 +244,7 @@ export function Budget() {
                           className="flex min-h-12 w-full items-center gap-3 px-4 text-left hover:bg-fill/60"
                         >
                           <CategoryBadge size="sm" color={category?.color} icon={category?.icon} />
-                          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+                          <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                             <span className="max-w-full truncate">{r.name}</span>
                             {r.spent_cents > 0 && (
                               <span className="text-sm text-muted">

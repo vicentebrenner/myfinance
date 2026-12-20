@@ -43,13 +43,13 @@ export function BudgetBars({ month }: { month: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="font-medium">{r.name}</span>
-                      <span className="text-sm text-muted">
+                      <span className="flex flex-wrap gap-x-2 text-sm text-muted">
                         {tr(
-                          `${formatMoney(r.spent_cents)} de ${formatMoney(r.budget_cents!)} · `,
-                          `${formatMoney(r.spent_cents)} of ${formatMoney(r.budget_cents!)} · `,
+                          `${formatMoney(r.spent_cents)} de ${formatMoney(r.budget_cents!)}`,
+                          `${formatMoney(r.spent_cents)} of ${formatMoney(r.budget_cents!)}`,
                         )}
                         <span
-                          className={`font-semibold ${r.status === 'over' ? 'text-danger' : r.status === 'warning' ? 'text-alert-text' : 'text-text'}`}
+                          className={`font-semibold whitespace-nowrap ${r.status === 'over' ? 'text-danger' : r.status === 'warning' ? 'text-alert-text' : 'text-text'}`}
                         >
                           {budgetStatusText(r)}
                         </span>

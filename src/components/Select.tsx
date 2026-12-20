@@ -12,7 +12,7 @@ export function Select({ label, children, ...select }: SelectProps) {
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <select id={id} className={inputClass} {...select}>
+      <select id={id} className={`${inputClass} pr-10!`} {...select}>
         {children}
       </select>
     </div>

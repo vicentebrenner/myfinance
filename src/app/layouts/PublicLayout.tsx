@@ -1,7 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { buttonClass } from '../../components/buttonClass';
 import { Logo } from '../../components/Logo';
-import { LangToggle } from '../../features/profile/LangToggle';
 import { tr } from '../../lib/i18n';
 import { BASENAME } from '../basename';
 import { useSession } from '../session';
@@ -21,13 +20,16 @@ export function PublicLayout() {
       ) : (
         <meta name="robots" content="noindex" />
       )}
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2 sm:px-6">
-          <Link to="/" aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}>
+      <header className="edge-to-edge sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] border-border/70 bg-surface/80 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 max-[350px]:px-3 sm:px-6">
+          <Link
+            to="/"
+            aria-label={tr('MyFinance, página inicial', 'MyFinance, landing page')}
+            className="shrink-0 py-1.5"
+          >
             <Logo />
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            {legal && <LangToggle />}
             <nav aria-label={tr('Conta', 'Account')} className="flex items-center gap-1 sm:gap-2">
               {signedIn ? (
                 <Link to="/inicio" className={buttonClass()}>
@@ -38,13 +40,13 @@ export function PublicLayout() {
                   {pathname !== '/entrar' && (
                     <Link
                       to="/entrar"
-                      className={`${buttonClass(legal || pathname === '/criar-conta' ? 'primary' : 'plain')} max-sm:px-3!`}
+                      className={`${buttonClass(legal || pathname === '/criar-conta' ? 'primary' : 'plain')} max-sm:px-3! max-[350px]:px-2!`}
                     >
                       {tr('Entrar', 'Sign in')}
                     </Link>
                   )}
                   {pathname !== '/criar-conta' && !legal && (
-                    <Link to="/criar-conta" className={buttonClass()}>
+                    <Link to="/criar-conta" className={`${buttonClass()} max-[350px]:px-3!`}>
                       {tr('Criar conta', 'Sign up')}
                     </Link>
                   )}

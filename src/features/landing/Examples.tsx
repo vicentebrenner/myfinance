@@ -28,7 +28,7 @@ export function Bills() {
       <ul className="-mx-2 flex flex-col">
         {BILLS.map((b, i) => (
           <li key={b.name}>
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-primary">
+            <label className="flex cursor-pointer items-center gap-2 rounded-2xl sm:gap-3 px-2 py-1.5 transition hover:bg-fill has-focus-visible:outline-2 has-focus-visible:outline-primary">
               <input
                 type="checkbox"
                 checked={paid[i]}
@@ -96,9 +96,11 @@ export function Limits() {
           <li key={l.name} className="flex items-center gap-3">
             <CategoryBadge color={l.color} icon={l.icon} />
             <label className="min-w-0 flex-1">
-              <span className="flex justify-between gap-2 text-sm">
+              <span className="flex flex-wrap justify-between gap-x-2 text-sm">
                 <span className="font-medium">{l.name}</span>
-                <span className={left < 0 ? 'font-medium text-danger' : 'text-muted'}>
+                <span
+                  className={`whitespace-nowrap ${left < 0 ? 'font-medium text-danger' : 'text-muted'}`}
+                >
                   {left < 0
                     ? tr(`passou ${formatMoney(-left)}`, `${formatMoney(-left)} over`)
                     : tr(`restam ${formatMoney(left)}`, `${formatMoney(left)} left`)}

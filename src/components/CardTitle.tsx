@@ -13,7 +13,7 @@ export function CardTitle({
 }) {
   return (
     <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
-      <h2 id={id} className="text-lg font-semibold">
+      <h2 id={id} className="text-lg font-semibold max-[380px]:text-base">
         {children}
       </h2>
       {link && (

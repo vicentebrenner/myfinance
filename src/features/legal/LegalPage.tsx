@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router';
 import type { ReactNode } from 'react';
+import { LangToggle } from '../profile/LangToggle';
 import { lang, tr } from '../../lib/i18n';
 
 const CONTACT = 'contato@vicentebrenner.com';
@@ -28,22 +29,25 @@ export function LegalPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <nav
-        aria-label={tr('Documentos', 'Documents')}
-        className="mb-8 inline-flex rounded-full bg-fill p-1"
-      >
-        {TABS.map((t) => (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            className={({ isActive }) =>
-              `flex min-h-10 items-center rounded-full px-5 font-medium ${isActive ? 'bg-surface shadow-card' : 'text-muted'}`
-            }
-          >
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <nav
+          aria-label={tr('Documentos', 'Documents')}
+          className="inline-flex rounded-full bg-fill p-1"
+        >
+          {TABS.map((t) => (
+            <NavLink
+              key={t.to}
+              to={t.to}
+              className={({ isActive }) =>
+                `flex min-h-10 items-center rounded-full px-5 font-medium ${isActive ? 'bg-surface shadow-card' : 'text-muted'}`
+              }
+            >
+              {t.label}
+            </NavLink>
+          ))}
+        </nav>
+        <LangToggle />
+      </div>
       <div className="grid items-start gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav
           aria-label={tr('Nesta página', 'On this page')}

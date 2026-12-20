@@ -42,7 +42,11 @@ export function DemoNotice() {
       <span className="ml-2 hidden rounded-full bg-alert-soft px-3 py-1 text-xs font-semibold text-alert-text sm:inline">
         {tr('Demonstração', 'Demo')}
       </span>
-      <Button small className="mx-1" onClick={() => leave('/criar-conta')}>
+      <Button
+        small
+        className="mx-0.5 whitespace-nowrap max-sm:px-3! max-[350px]:px-2!"
+        onClick={() => leave('/criar-conta')}
+      >
         {tr('Criar conta', 'Sign up')}
       </Button>
       {error && !expired && <Alert tone="error">{error}</Alert>}

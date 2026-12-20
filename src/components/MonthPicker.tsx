@@ -34,7 +34,7 @@ export function MonthPicker({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex min-h-11 flex-1 items-center whitespace-nowrap sm:min-w-44 justify-center gap-1.5 rounded-full px-2 font-semibold hover:bg-fill"
+          className="flex min-h-11 flex-1 items-center whitespace-nowrap sm:min-w-44 justify-center gap-1.5 rounded-full px-2 font-semibold max-[350px]:gap-1 max-[350px]:px-0 max-[350px]:text-sm hover:bg-fill"
         >
           <span aria-live="polite">{formatMonth(month)}</span>
           <Icon name="down" className="size-4 text-muted" />

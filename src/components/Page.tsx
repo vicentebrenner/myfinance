@@ -39,7 +39,7 @@ export function Page({
         </div>
         {actions && (
           // Com o seletor de mês, as ações ocupam uma linha inteira no celular.
-          <div className="flex flex-wrap items-center gap-3 max-sm:has-[[data-month-picker]]:w-full">
+          <div className="flex flex-wrap items-center gap-3 max-[350px]:gap-2 max-sm:has-[[data-month-picker]]:w-full">
             {actions}
           </div>
         )}

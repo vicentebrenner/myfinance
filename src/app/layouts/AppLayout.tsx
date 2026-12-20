@@ -54,7 +54,7 @@ function TabLinks({ items }: { items: NavItem[] }) {
       key={item.to}
       to={item.to}
       className={({ isActive }) =>
-        `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium ${isActive ? 'text-primary' : 'text-muted'}`
+        `flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium max-[350px]:text-[0.625rem] ${isActive ? 'text-primary' : 'text-muted'}`
       }
     >
       <Icon name={item.icon} className="size-6" />
@@ -70,7 +70,7 @@ function LaunchButton({ tip = false }: { tip?: boolean }) {
       type="button"
       aria-label={tr('Lançar', 'Add')}
       onClick={() => launch.open()}
-      className="group relative mx-1 flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-btn text-on-primary shadow-card transition hover:brightness-110 active:scale-95"
+      className="group relative mx-1 flex size-12 max-[350px]:mx-0 shrink-0 items-center justify-center rounded-full bg-primary-btn text-on-primary shadow-card transition hover:brightness-110 active:scale-95"
     >
       <Icon name="plus" className="size-6" />
       {tip && <Tip>{tr('Lançar', 'Add')}</Tip>}
@@ -85,9 +85,13 @@ export function AppLayout() {
       <LaunchProvider>
         <div className="min-h-dvh bg-bg pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-text md:pb-0">
           {/* Desfoque no ::before: no próprio header, ele prenderia o painel de avisos (fixed) aqui dentro. */}
-          <header className="sticky top-0 z-30 border-b border-border/70 before:absolute before:inset-0 before:-z-10 before:bg-surface/80 before:backdrop-blur-xl">
-            <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-              <NavLink to="/inicio" aria-label={tr('MyFinance, início', 'MyFinance, home')}>
+          <header className="edge-to-edge sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] border-border/70 before:absolute before:inset-0 before:-z-10 before:bg-surface/80 before:backdrop-blur-xl">
+            <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-4 max-[350px]:px-3 sm:px-6">
+              <NavLink
+                to="/inicio"
+                aria-label={tr('MyFinance, início', 'MyFinance, home')}
+                className="shrink-0 py-1.5"
+              >
                 <Logo />
               </NavLink>
               <div className="flex items-center gap-1">

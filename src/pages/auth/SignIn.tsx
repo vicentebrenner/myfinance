@@ -153,7 +153,7 @@ export function SignIn() {
             <button
               type="button"
               onClick={() => setForgot(true)}
-              className="text-sm font-medium text-primary hover:underline"
+              className="-my-3 py-3 text-sm font-medium text-primary hover:underline"
             >
               {tr('Esqueci minha senha', 'I forgot my password')}
             </button>

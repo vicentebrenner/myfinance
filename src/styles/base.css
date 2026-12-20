@@ -1,6 +1,8 @@
 @layer base {
   body {
     margin: 0;
+    /* Celular deitado: o conteúdo não entra embaixo da câmera. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     background: var(--color-bg);
     color: var(--color-text);
     font-family:
@@ -16,6 +18,12 @@
   a,
   summary {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  select {
+    appearance: none;
+    background: no-repeat right 1rem center / 1rem
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b887f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
   button:not(:disabled) {
@@ -41,6 +49,12 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* O topo volta até a borda da tela, por trás da câmera. */
+.edge-to-edge {
+  margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 /* Seções da página inicial surgem ao rolar. Navegador sem suporte mostra tudo parado. */

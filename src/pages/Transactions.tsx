@@ -122,8 +122,8 @@ export function Transactions() {
       actions={
         <>
           {!state.range && <MonthPicker month={month} onChange={setMonth} />}
-          {/* No celular, o + da barra já faz isso. */}
-          <Button icon="plus" className="max-md:hidden" onClick={() => launch.open()}>
+          {/* Até o tablet, o + da barra já faz isso. */}
+          <Button icon="plus" className="max-lg:hidden" onClick={() => launch.open()}>
             {tr('Novo lançamento', 'New transaction')}
           </Button>
           <Button
@@ -167,7 +167,7 @@ export function Transactions() {
         <>
           {totals && (
             <Card as="div" className="p-3! sm:p-5!">
-              <dl className="flex flex-wrap gap-2 *:flex-1">
+              <dl className="flex flex-wrap gap-2 *:flex-1 *:flex-col *:items-start">
                 <Stat label={tr('Entrou', 'In')} cents={totals.income} className="text-primary" />
                 <Stat label={tr('Saiu', 'Out')} cents={totals.expense} />
               </dl>
