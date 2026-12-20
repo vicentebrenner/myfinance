@@ -173,3 +173,23 @@ function clipped(page: Page) {
       .map((e) => e.textContent),
   );
 }
+
+test('a new goal shows how much to save per month before saving', async ({ page }) => {
+  await startDemo(page);
+  await page.goto('./caixinhas');
+  await page.getByRole('button', { name: 'Nova caixinha' }).click();
+  const create = page.getByRole('dialog', { name: 'Nova caixinha' });
+  await create.getByLabel('Nome').fill('Bicicleta');
+  await create.getByLabel('Meta').fill('1000');
+  await expect(create.getByText(/Guarde/)).toBeHidden();
+  await create.getByRole('button', { name: 'Prazo (opcional)' }).click();
+  await create.getByRole('button', { name: 'Próximo ano' }).click();
+  await create.getByRole('button', { name: /^dez/i }).click();
+  const plan = create.getByText(/^Guarde .* por mês durante \d+ meses/);
+  await expect(plan).toBeVisible();
+  const perMonth = (await plan.innerText()).match(/R\$\s[\d.,]+/)![0];
+  await create.getByRole('button', { name: 'Salvar' }).click();
+  await expect(create).toBeHidden();
+  // O mesmo valor que o banco calcula depois.
+  await expect(page.getByText(`Guarde ${perMonth} por mês até dezembro`)).toBeVisible();
+});

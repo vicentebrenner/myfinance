@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Goal } from './api';
-import { goalPaceText } from './goalText';
+import { goalPaceText, planText } from './goalText';
 
 // O Intl separa "R$" do valor com espaço não separável.
 const text = (...args: Parameters<typeof goalPaceText>) =>
@@ -35,5 +35,37 @@ describe('goalPaceText', () => {
 
   it('celebrates the target', () => {
     expect(text({ ...base, balance_cents: 600000 })).toBe('Meta atingida.');
+  });
+});
+
+describe('planText', () => {
+  const plan = (target: number | null, deadline: string, balance = 0) =>
+    planText(target, deadline, balance, '2026-12-20')?.replace(/\s/g, ' ');
+
+  it('splits the target by the months, counting the current one', () => {
+    expect(plan(100000, '2027-09-01')).toBe(
+      'Guarde R$ 100,00 por mês durante 10 meses para chegar na meta no prazo.',
+    );
+  });
+
+  it('rounds up so the target is reached', () => {
+    expect(plan(100000, '2027-02-01')).toContain('R$ 333,34 por mês durante 3 meses');
+  });
+
+  it('asks for everything when the deadline is this month', () => {
+    expect(plan(100000, '2026-12-01')).toBe(
+      'Guarde R$ 1.000,00 ainda este mês para chegar na meta.',
+    );
+  });
+
+  it('takes off what is already saved', () => {
+    expect(plan(100000, '2027-09-01', 50000)).toContain('R$ 50,00 por mês');
+  });
+
+  it('says nothing without target, without deadline, late or done', () => {
+    expect(plan(null, '2027-09-01')).toBeUndefined();
+    expect(plan(100000, '')).toBeUndefined();
+    expect(plan(100000, '2026-11-01')).toBeUndefined();
+    expect(plan(100000, '2027-09-01', 100000)).toBeUndefined();
   });
 });

@@ -6,9 +6,10 @@ import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { useSubmit } from '../../components/useSubmit';
 import { monthOf, todaySP } from '../../lib/dates';
-import { centsToInput } from '../../lib/money';
+import { centsToInput, parseMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useSaveGoal, type Goal } from './api';
+import { planText } from './goalText';
 import { goalSchema } from './schema';
 import { tr } from '../../lib/i18n';
 
@@ -24,6 +25,9 @@ export function GoalForm({
 }) {
   const [id] = useState(() => goal?.id ?? crypto.randomUUID());
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [target, setTarget] = useState(goal?.target_cents ?? null);
+  const [deadline, setDeadline] = useState(goal?.deadline_month ?? '');
+  const plan = planText(target, deadline, goal?.balance_cents ?? 0);
   const { failure, send } = useSubmit();
   const save = useSaveGoal();
 
@@ -55,6 +59,7 @@ export function GoalForm({
         name="target"
         hint={tr('Quanto você quer juntar no total.', 'How much you want to save in total.')}
         defaultValue={goal ? centsToInput(goal.target_cents) : ''}
+        onChange={(e) => setTarget(parseMoney(e.target.value))}
         error={errors.target}
       />
       <MonthField
@@ -62,9 +67,18 @@ export function GoalForm({
         label={tr('Prazo (opcional)', 'Deadline (optional)')}
         name="deadline"
         min={monthOf(todaySP())}
-        defaultValue={goal?.deadline_month ?? ''}
+        value={deadline}
+        onChange={setDeadline}
         error={errors.deadline}
       />
+      <p
+        role="status"
+        className={
+          plan ? 'rounded-2xl bg-primary-soft px-4 py-3 font-medium text-primary' : 'sr-only'
+        }
+      >
+        {plan}
+      </p>
       <Button type="submit" busy={save.isPending}>
         {tr('Salvar', 'Save')}
       </Button>

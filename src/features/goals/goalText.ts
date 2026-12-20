@@ -19,3 +19,26 @@ export function goalPaceText(goal: Goal, today = todaySP()): string | null {
     `Save ${formatMoney(goal.monthly_cents)} a month until ${month}.`,
   );
 }
+
+/** Antes de salvar: quanto guardar por mês até o prazo. Mesma conta de `goal_balances`. */
+export function planText(
+  targetCents: number | null,
+  deadline: string,
+  balanceCents: number,
+  today = todaySP(),
+): string | null {
+  if (targetCents === null || !deadline || balanceCents >= targetCents) return null;
+  const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+  const months = index(deadline) - index(today) + 1;
+  if (months < 1) return null;
+  const amount = formatMoney(Math.ceil((targetCents - balanceCents) / months));
+  return months === 1
+    ? tr(
+        `Guarde ${amount} ainda este mês para chegar na meta.`,
+        `Save ${amount} this month to reach your target.`,
+      )
+    : tr(
+        `Guarde ${amount} por mês durante ${months} meses para chegar na meta no prazo.`,
+        `Save ${amount} a month for ${months} months to reach your target on time.`,
+      );
+}
