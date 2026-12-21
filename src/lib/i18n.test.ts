@@ -27,7 +27,15 @@ describe('in English', () => {
     expect(centsToInput(123456)).toBe('1,234.56');
     expect(parseMoney('1,234.56')).toBe(123456);
     expect(parseMoney('12.5')).toBe(1250);
-    expect(parseMoney('12,50')).toBeNull();
+    expect(parseMoney('1,234')).toBe(123400);
+    expect(parseMoney('1.234')).toBeNull();
+  });
+
+  it('accepts a decimal comma, the only separator on some phone keypads', async () => {
+    const { parseMoney } = await import('./money');
+    expect(parseMoney('59,99')).toBe(5999);
+    expect(parseMoney('12,5')).toBe(1250);
+    expect(parseMoney('1.234,56')).toBe(123456);
   });
 
   it('writes dates and months in English', async () => {

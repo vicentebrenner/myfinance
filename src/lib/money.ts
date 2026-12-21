@@ -38,12 +38,19 @@ export function onlyAmount(input: string): string {
   return input.replace(/[^\d.,]/g, '');
 }
 
+const isAmount = (text: string) => GROUPED.test(text) || PLAIN.test(text);
+const swapSeparators = (text: string) => text.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
+
 /** Texto digitado → centavos inteiros. `null` se inválido, ≤ 0 ou acima do máximo. */
 export function parseMoney(input: string): number | null {
   let text = input.replace(/R\$|[$€£]/g, '').replace(/\s/g, '');
   // Em inglês a vírgula separa o milhar e o ponto, os centavos.
-  if (lang === 'en') text = text.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
-  if (!GROUPED.test(text) && !PLAIN.test(text)) return null;
+  if (lang === 'en') text = swapSeparators(text);
+  if (!isAmount(text)) {
+    // O teclado do celular segue a região do aparelho, não o idioma do app.
+    text = swapSeparators(text);
+    if (!isAmount(text) || !text.includes(',')) return null;
+  }
   const [integer = '', decimals = ''] = text.replace(/\./g, '').split(',');
   const cents = Number(integer + decimals.padEnd(2, '0'));
   if (cents <= 0 || cents > MAX_CENTS) return null;

@@ -83,6 +83,13 @@ test.describe('browser in English', () => {
     await expect(page.getByText('Transaction saved.')).toBeVisible();
     await page.goto('./lancamentos');
     await expect(page.getByText('−R$1,234.50')).toBeVisible();
+
+    // Teclado de celular brasileiro: só tem vírgula.
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+    await dialog.getByLabel('Amount').fill('59,99');
+    await dialog.getByText('Subscriptions').click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('−R$59.99')).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
