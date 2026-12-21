@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixHeaders, originRequest, rewriteToOrigin, rootManifest } from './rewrite';
+import { fixHeaders, newAddress, originRequest, rewriteToOrigin, rootManifest } from './rewrite';
 
 const ORIGIN = 'https://myfinance-cumh.onrender.com';
 
@@ -9,21 +9,34 @@ describe('rewriteToOrigin', () => {
     expect(String(rewriteToOrigin(url, ORIGIN))).toBe(`${ORIGIN}/myfinance/assets/a.js?v=1`);
   });
 
-  it('redirects /myfinance to /myfinance/', () => {
-    expect(rewriteToOrigin(new URL('https://vicentebrenner.com/myfinance'), ORIGIN)).toBe(
-      'redirect-slash',
-    );
-  });
+  it.each(['/myfinance', '/myfinance/', '/myfinance/entrar?a=1'])(
+    'moves %s to the subdomain',
+    (path) => {
+      for (const site of ['https://vicentebrenner.com', 'http://vicentebrenner.com']) {
+        expect(rewriteToOrigin(new URL(path, site), ORIGIN)).toBe('redirect-root');
+      }
+    },
+  );
 
-  it('redirects http to https', () => {
-    expect(rewriteToOrigin(new URL('http://vicentebrenner.com/myfinance/entrar'), ORIGIN)).toBe(
-      'redirect-https',
-    );
+  it('leaves the rest of the domain alone', () => {
+    expect(rewriteToOrigin(new URL('https://vicentebrenner.com/'), ORIGIN)).toBeNull();
     expect(rewriteToOrigin(new URL('http://vicentebrenner.com/outro'), ORIGIN)).toBeNull();
   });
 
   it('returns null for paths that only start with the same letters', () => {
     expect(rewriteToOrigin(new URL('https://vicentebrenner.com/myfinancex'), ORIGIN)).toBeNull();
+  });
+});
+
+describe('newAddress', () => {
+  it.each([
+    ['https://vicentebrenner.com/myfinance', '/'],
+    ['http://vicentebrenner.com/myfinance/', '/'],
+    ['https://vicentebrenner.com/myfinance/fixos?mes=2026-12', '/fixos?mes=2026-12'],
+    ['https://myfinance.vicentebrenner.com/myfinance/entrar', '/entrar'],
+    ['https://vicentebrenner.com/myfinance//outro.com', '//outro.com'],
+  ])('%s', (from, path) => {
+    expect(newAddress(new URL(from))).toBe(`https://myfinance.vicentebrenner.com${path}`);
   });
 });
 

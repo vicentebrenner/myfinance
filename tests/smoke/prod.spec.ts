@@ -30,7 +30,15 @@ test('link preview image and sitemap are live', async ({ request, page }) => {
   expect(sitemap.headers()['content-type']).toContain('xml');
 });
 
-test('/myfinance without slash redirects to the app', async ({ page }) => {
+test('the old address leads to the new one', async ({ request }) => {
+  const res = await request.get('https://vicentebrenner.com/myfinance/entrar?a=1', {
+    maxRedirects: 0,
+  });
+  expect(res.status()).toBe(301);
+  expect(res.headers().location).toBe('https://myfinance.vicentebrenner.com/entrar?a=1');
+});
+
+test('the address without the final slash opens the app', async ({ page }) => {
   await page.goto(PROD_URL.replace(/\/$/, ''));
   await expect(page).toHaveURL(PROD_URL);
   await expect(

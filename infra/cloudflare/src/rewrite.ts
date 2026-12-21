@@ -5,19 +5,26 @@ export const HOST = 'myfinance.vicentebrenner.com';
 export function rewriteToOrigin(
   url: URL,
   origin: string,
-): URL | 'redirect-https' | 'redirect-slash' | 'redirect-root' | null {
+): URL | 'redirect-https' | 'redirect-root' | null {
   if (url.hostname === HOST) return fromSubdomain(url, origin);
   if (url.pathname !== BASE && !url.pathname.startsWith(`${BASE}/`)) return null;
-  if (url.protocol === 'http:') return 'redirect-https';
-  if (url.pathname === BASE) return 'redirect-slash';
+  // Os arquivos continuam aqui para as abas que já estavam abertas.
+  if (!isFile(url)) return 'redirect-root';
   return new URL(url.pathname + url.search, origin);
+}
+
+const isFile = (url: URL) => /\.\w+$/.test(url.pathname);
+
+/** Endereço novo de uma página pedida em /myfinance. */
+export function newAddress(url: URL): string {
+  return `https://${HOST}${url.pathname.slice(BASE.length) || '/'}${url.search}`;
 }
 
 /** No subdomínio o app fica na raiz; só os arquivos do build continuam pedidos em /myfinance/. */
 function fromSubdomain(url: URL, origin: string) {
   if (url.protocol === 'http:') return 'redirect-https';
   const underBase = url.pathname === BASE || url.pathname.startsWith(`${BASE}/`);
-  if (underBase && !/\.\w+$/.test(url.pathname)) return 'redirect-root';
+  if (underBase && !isFile(url)) return 'redirect-root';
   return new URL((underBase ? '' : BASE) + url.pathname + url.search, origin);
 }
 

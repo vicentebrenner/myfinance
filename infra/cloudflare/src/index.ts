@@ -1,6 +1,13 @@
 import { ASSET_LINKS, assetLinks } from './assetLinks';
 import { rpc, sendPushes, type PushEnv } from './pushes';
-import { fixHeaders, HOST, originRequest, rewriteToOrigin, rootManifest } from './rewrite';
+import {
+  fixHeaders,
+  HOST,
+  newAddress,
+  originRequest,
+  rewriteToOrigin,
+  rootManifest,
+} from './rewrite';
 
 interface Env extends PushEnv {
   ORIGIN: string;
@@ -21,13 +28,7 @@ export default {
       url.protocol = 'https:';
       return Response.redirect(url.href, 301);
     }
-    if (target === 'redirect-slash') {
-      return Response.redirect(`${url.origin}/myfinance/${url.search}`, 301);
-    }
-    if (target === 'redirect-root') {
-      const path = url.pathname.slice('/myfinance'.length) || '/';
-      return Response.redirect(`${url.origin}${path}${url.search}`, 301);
-    }
+    if (target === 'redirect-root') return Response.redirect(newAddress(url), 301);
     if (target === null) return fetch(request);
 
     const upstream = await fetch(originRequest(target, request), { redirect: 'manual' });
