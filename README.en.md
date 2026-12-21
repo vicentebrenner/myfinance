@@ -6,7 +6,7 @@
 
 Personal finance dashboard: income, fixed and day-to-day expenses, how much is left this month, and budgets by category.
 
-Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). To look around without an account: [try the demo](https://vicentebrenner.com/myfinance/demonstracao) (fictional data, deleted after 24 hours). [Português](README.md)
+Live at [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). To look around without an account: [try the demo](https://myfinance.vicentebrenner.com/demonstracao) (fictional data, deleted after 24 hours). [Português](README.md)
 
 <p>
   <img src="docs/screenshots/inicio-claro-celular-en.webp" alt="Home on mobile, light theme: forecast leftover, monthly budget and upcoming bills" width="260">
@@ -27,7 +27,7 @@ Live at [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). T
 
 ```mermaid
 flowchart LR
-  U[Browser] --> CF[Cloudflare Worker<br/>/myfinance*]
+  U[Browser] --> CF[Cloudflare Worker]
   CF --> R[Render<br/>static site]
   U -->|supabase-js + RLS| S[(Supabase<br/>Postgres + Auth)]
   S -->|hourly pg_cron| S

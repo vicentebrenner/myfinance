@@ -6,7 +6,7 @@
 
 Painel financeiro pessoal: o que entra, os gastos fixos e do dia a dia, quanto sobra no mês e o orçamento por categoria.
 
-No ar em [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). Para ver sem criar conta: [Testar sem conta](https://vicentebrenner.com/myfinance/demonstracao) (dados fictícios, apagados em 24 horas). [English](README.en.md)
+No ar em [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). Para ver sem criar conta: [Testar sem conta](https://myfinance.vicentebrenner.com/demonstracao) (dados fictícios, apagados em 24 horas). [English](README.en.md)
 
 <p>
   <img src="docs/screenshots/inicio-claro-celular.webp" alt="Início no celular, tema claro: sobra prevista, orçamento do mês e vencimentos" width="260">
@@ -27,7 +27,7 @@ No ar em [vicentebrenner.com/myfinance](https://vicentebrenner.com/myfinance/). 
 
 ```mermaid
 flowchart LR
-  U[Navegador] --> CF[Cloudflare Worker<br/>/myfinance*]
+  U[Navegador] --> CF[Cloudflare Worker]
   CF --> R[Render<br/>site estático]
   U -->|supabase-js + RLS| S[(Supabase<br/>Postgres + Auth)]
   S -->|pg_cron de hora em hora| S

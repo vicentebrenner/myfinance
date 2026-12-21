@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const PROD_URL = process.env.PROD_URL ?? 'https://vicentebrenner.com/myfinance/';
+const PROD_URL = process.env.PROD_URL ?? 'https://myfinance.vicentebrenner.com/';
 
 test('deep link and reload work in production', async ({ page }) => {
   await page.goto(`${PROD_URL}nao-existe`);

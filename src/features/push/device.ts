@@ -1,9 +1,10 @@
+import { BASENAME } from '../../app/basename';
 import { loadSupabase } from '../auth/client';
 import { VAPID_PUBLIC_KEY } from './vapid';
 
 export type PushState = 'on' | 'off' | 'blocked' | 'install' | 'unsupported';
 
-const registration = () => navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+const registration = () => navigator.serviceWorker.getRegistration(`${BASENAME}/`);
 
 export async function pushState(): Promise<PushState> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -28,7 +29,7 @@ async function save(subscription: PushSubscription) {
 /** Pede a permissão e liga os avisos neste aparelho. Devolve como ficou. */
 export async function turnOn(): Promise<PushState> {
   if ((await Notification.requestPermission()) !== 'granted') return pushState();
-  await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+  await navigator.serviceWorker.register(`${BASENAME}/sw.js`);
   const { pushManager } = await navigator.serviceWorker.ready;
   const subscription = await pushManager.subscribe({
     userVisibleOnly: true,

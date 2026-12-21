@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixHeaders, originRequest, rewriteToOrigin } from './rewrite';
+import { fixHeaders, originRequest, rewriteToOrigin, rootManifest } from './rewrite';
 
 const ORIGIN = 'https://myfinance-cumh.onrender.com';
 
@@ -24,6 +24,33 @@ describe('rewriteToOrigin', () => {
 
   it('returns null for paths that only start with the same letters', () => {
     expect(rewriteToOrigin(new URL('https://vicentebrenner.com/myfinancex'), ORIGIN)).toBeNull();
+  });
+});
+
+describe('on the subdomain', () => {
+  const HOST = 'https://myfinance.vicentebrenner.com';
+  const go = (path: string) => String(rewriteToOrigin(new URL(path, HOST), ORIGIN));
+
+  it('serves the app from the root', () => {
+    expect(go('/')).toBe(`${ORIGIN}/myfinance/`);
+    expect(go('/entrar?a=1')).toBe(`${ORIGIN}/myfinance/entrar?a=1`);
+    expect(go('/sw.js')).toBe(`${ORIGIN}/myfinance/sw.js`);
+    expect(go('/myfinancex')).toBe(`${ORIGIN}/myfinance/myfinancex`);
+  });
+
+  it('serves the build files where the HTML asks for them', () => {
+    expect(go('/myfinance/assets/a-1.js')).toBe(`${ORIGIN}/myfinance/assets/a-1.js`);
+  });
+
+  it('moves old-style pages to the root and http to https', () => {
+    expect(go('/myfinance')).toBe('redirect-root');
+    expect(go('/myfinance/entrar')).toBe('redirect-root');
+    expect(go('http://myfinance.vicentebrenner.com/')).toBe('redirect-https');
+  });
+
+  it('starts the installed app at the root', () => {
+    const manifest = '{ "start_url": "/myfinance/", "scope": "/myfinance/" }';
+    expect(rootManifest(manifest)).toBe('{ "start_url": "/", "scope": "/" }');
   });
 });
 

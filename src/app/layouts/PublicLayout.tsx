@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { buttonClass } from '../../components/buttonClass';
 import { Logo } from '../../components/Logo';
 import { tr } from '../../lib/i18n';
-import { BASENAME } from '../basename';
+import { SITE } from '../basename';
 import { useSession } from '../session';
 
 // As páginas que podem aparecer no Google; as outras (erro, links de e-mail) ficam de fora.
@@ -24,7 +24,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       {INDEXED.includes(pathname) ? (
-        <link rel="canonical" href={`https://vicentebrenner.com${BASENAME}${pathname}`} />
+        <link rel="canonical" href={`${SITE}${pathname}`} />
       ) : (
         <meta name="robots" content="noindex" />
       )}

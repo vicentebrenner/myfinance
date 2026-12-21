@@ -1,14 +1,29 @@
 const BASE = '/myfinance';
+export const HOST = 'myfinance.vicentebrenner.com';
 
 /** Endereço no Render para um pedido de /myfinance; `null` quando não é do app (ex.: /myfinancex). */
 export function rewriteToOrigin(
   url: URL,
   origin: string,
-): URL | 'redirect-https' | 'redirect-slash' | null {
+): URL | 'redirect-https' | 'redirect-slash' | 'redirect-root' | null {
+  if (url.hostname === HOST) return fromSubdomain(url, origin);
   if (url.pathname !== BASE && !url.pathname.startsWith(`${BASE}/`)) return null;
   if (url.protocol === 'http:') return 'redirect-https';
   if (url.pathname === BASE) return 'redirect-slash';
   return new URL(url.pathname + url.search, origin);
+}
+
+/** No subdomínio o app fica na raiz; só os arquivos do build continuam pedidos em /myfinance/. */
+function fromSubdomain(url: URL, origin: string) {
+  if (url.protocol === 'http:') return 'redirect-https';
+  const underBase = url.pathname === BASE || url.pathname.startsWith(`${BASE}/`);
+  if (underBase && !/\.\w+$/.test(url.pathname)) return 'redirect-root';
+  return new URL((underBase ? '' : BASE) + url.pathname + url.search, origin);
+}
+
+/** O manifesto do build aponta para /myfinance/; no subdomínio o app começa na raiz. */
+export function rootManifest(text: string): string {
+  return text.replaceAll('"/myfinance/"', '"/"');
 }
 
 /** Pedido para o Render sem os cookies do domínio pessoal: o site estático não usa nenhum. */

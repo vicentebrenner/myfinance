@@ -49,7 +49,7 @@ describe('account flows', () => {
     await waitFor(() =>
       expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
         'href',
-        'https://vicentebrenner.com/myfinance/termos',
+        'https://myfinance.vicentebrenner.com/termos',
       ),
     );
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
