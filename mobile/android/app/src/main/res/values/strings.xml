@@ -3,7 +3,7 @@
     <string name="asset_statements" translatable="false">
         [{
             \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-            \"target\": { \"namespace\": \"web\", \"site\": \"https://vicentebrenner.com\" }
+            \"target\": { \"namespace\": \"web\", \"site\": \"https://myfinance.vicentebrenner.com\" }
         }]
     </string>
 </resources>

@@ -13,7 +13,7 @@ void main() =>
 
 Future<bool> _isOnline() async {
   try {
-    final found = await InternetAddress.lookup('vicentebrenner.com')
+    final found = await InternetAddress.lookup('myfinance.vicentebrenner.com')
         .timeout(const Duration(seconds: 8));
     return found.isNotEmpty;
   } catch (_) {

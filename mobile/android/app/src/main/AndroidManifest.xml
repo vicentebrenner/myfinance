@@ -35,7 +35,7 @@
             android:theme="@style/LaunchTheme">
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
-                android:value="https://vicentebrenner.com/myfinance/" />
+                android:value="https://myfinance.vicentebrenner.com/" />
             <meta-data
                 android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION"
                 android:value="portrait" />
@@ -63,8 +63,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="vicentebrenner.com"
-                    android:pathPrefix="/myfinance/" />
+                    android:host="myfinance.vicentebrenner.com" />
             </intent-filter>
         </activity>
 
@@ -73,7 +72,7 @@
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
             <meta-data
                 android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
-                android:value="https://vicentebrenner.com/myfinance/" />
+                android:value="https://myfinance.vicentebrenner.com/" />
         </activity>
 
         <!-- Avisos do site chegam com o nome e o ícone do app. -->
