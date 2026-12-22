@@ -4,36 +4,37 @@ import { buttonClass } from '../../components/buttonClass';
 import { AuthCard } from '../../features/auth/AuthCard';
 import { afterLoginPath, forgetAfterLogin } from '../../features/auth/client';
 import { ExpiredLink } from '../../features/auth/ExpiredLink';
-import { useCodeExchange } from '../../features/auth/useCodeExchange';
+import { loadSession } from '../../lib/auth';
 import { tr } from '../../lib/i18n';
 
+type State = 'working' | 'ok' | 'invalid' | 'cancelled' | 'confirmed';
+
+/** Volta do Google e do link que confirma o e-mail. */
 export function AuthCallback() {
-  const exchange = useCodeExchange();
+  const [state, setState] = useState<State>(() => {
+    const error = new URLSearchParams(window.location.search).get('error');
+    return !error ? 'working' : error === 'access_denied' ? 'cancelled' : 'invalid';
+  });
   const [next] = useState(afterLoginPath);
+
   useEffect(() => {
-    if (exchange !== 'working') forgetAfterLogin();
-  }, [exchange]);
-  if (exchange === 'ok') return <Navigate to={next} replace />;
-  if (exchange === 'half')
-    return (
-      <AuthCard icon="mail" title={tr('Falta um link', 'One link to go')}>
-        <p className="text-muted">
-          {tr(
-            'Agora abra o link que enviamos para o outro e-mail. A troca só vale depois dos dois.',
-            'Now open the link we sent to your other email. The change only happens after both.',
-          )}
-        </p>
-      </AuthCard>
-    );
-  // O Supabase confirma o e-mail antes de mandar para cá; só o login depende do navegador do cadastro.
-  if (exchange === 'elsewhere')
+    if (state !== 'working') return forgetAfterLogin();
+    const fromGoogle = window.location.search.includes('neon_auth_session_verifier');
+    let active = true;
+    void loadSession().then((session) => {
+      if (active) setState(session ? 'ok' : fromGoogle ? 'invalid' : 'confirmed');
+    });
+    return () => {
+      active = false;
+    };
+  }, [state]);
+
+  if (state === 'ok') return <Navigate to={next} replace />;
+  if (state === 'confirmed')
     return (
       <AuthCard icon="check" title={tr('E-mail confirmado', 'Email confirmed')}>
         <p className="text-muted">
-          {tr(
-            'Agora é só entrar com sua senha, aqui ou onde você criou a conta.',
-            'Now just sign in with your password, here or where you created the account.',
-          )}
+          {tr('Agora é só entrar com sua senha.', 'Now just sign in with your password.')}
         </p>
         <Link to="/entrar" className={buttonClass()}>
           {tr('Ir para Entrar', 'Go to Sign in')}
@@ -42,9 +43,9 @@ export function AuthCallback() {
     );
   return (
     <AuthCard title={tr('Entrando', 'Signing in')}>
-      {exchange === 'working' ? (
+      {state === 'working' ? (
         <p className="text-muted">{tr('Verificando o link…', 'Checking the link…')}</p>
-      ) : exchange === 'cancelled' ? (
+      ) : state === 'cancelled' ? (
         <ExpiredLink
           message={tr(
             'Você cancelou a entrada com o Google.',

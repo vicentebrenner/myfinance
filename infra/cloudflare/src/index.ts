@@ -1,4 +1,6 @@
 import { ASSET_LINKS, assetLinks } from './assetLinks';
+import { AUTH_PATH, authRequest, authResponse } from './authProxy';
+import { sendAuthMail, WEBHOOK_PATH, type MailEnv } from './authWebhook';
 import { rpc, sendPushes, type PushEnv } from './pushes';
 import {
   fixHeaders,
@@ -9,11 +11,11 @@ import {
   rootManifest,
 } from './rewrite';
 
-interface Env extends PushEnv {
+interface Env extends PushEnv, MailEnv {
   ORIGIN: string;
 }
 
-const KEEPALIVE = '0 9 * * *';
+const CLEANUP = '0 */3 * * *';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -21,6 +23,12 @@ export default {
     if (url.pathname === ASSET_LINKS) {
       // Só o domínio principal tem outro site atrás.
       return assetLinks(url.hostname === HOST ? Response.json([]) : await fetch(request));
+    }
+    if (url.hostname === HOST && url.protocol === 'https:') {
+      if (url.pathname === WEBHOOK_PATH && request.method === 'POST')
+        return sendAuthMail(request, env);
+      if (url.pathname.startsWith(AUTH_PATH))
+        return authResponse(await fetch(authRequest(request, env.AUTH_URL)));
     }
     const target = rewriteToOrigin(url, env.ORIGIN);
 
@@ -46,8 +54,8 @@ export default {
   },
 
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
-    // Verificação diária: uma escrita real no banco.
-    if (event.cron === KEEPALIVE) await rpc(env, 'keepalive', {});
+    // Apaga as contas de demonstração com mais de 24 h.
+    if (event.cron === CLEANUP) await rpc(env, 'cleanup_demo_users', { p_secret: env.PUSH_SECRET });
     else await sendPushes(env);
   },
 } satisfies ExportedHandler<Env>;

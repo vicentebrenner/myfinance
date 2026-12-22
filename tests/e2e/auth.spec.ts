@@ -9,7 +9,7 @@ import {
   signUpConfirmed,
   skipOnboardingSteps,
 } from './helpers';
-import { countMessagesFor, latestLinkFor } from './mailpit';
+import { countMessagesFor, latestLinkFor } from '../mails';
 
 test('sign-up, confirm by e-mail, first access and land on the home', async ({ page }) => {
   const email = newEmail();
@@ -28,13 +28,11 @@ test('sign-in before confirming asks to confirm and can resend', async ({ page }
   await expect(page.getByText('Confirme seu e-mail para entrar.')).toBeVisible();
   await expect(page.getByLabel('E-mail')).toHaveValue(email);
   await expect(page.getByLabel('Senha', { exact: true })).toHaveValue('');
-  // O Supabase recusa um segundo e-mail para a mesma conta em menos de 1 s (max_frequency).
-  await page.waitForTimeout(1100);
   await page.getByRole('button', { name: 'Reenviar e-mail' }).click();
   await expect(page.getByText(`Enviamos um novo link para ${email}.`)).toBeVisible();
 });
 
-test('a confirmation link used twice shows the expired message', async ({ page }) => {
+test('a confirmation link used twice asks to sign in', async ({ page }) => {
   const email = newEmail();
   await signUp(page, email);
   const link = await latestLinkFor(email);
@@ -42,10 +40,10 @@ test('a confirmation link used twice shows the expired message', async ({ page }
   await skipOnboardingSteps(page);
   await signOut(page);
   await page.goto(link);
-  await expect(page.getByText('Este link expirou ou já foi usado.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
 });
 
-test('a confirmation link opened in another browser confirms and asks to sign in', async ({
+test('a confirmation link opened in another browser signs in there and frees the first one', async ({
   page,
   browser,
 }) => {
@@ -54,7 +52,7 @@ test('a confirmation link opened in another browser confirms and asks to sign in
   const other = await browser.newContext({ locale: 'pt-BR' });
   const otherPage = await other.newPage();
   await otherPage.goto(await latestLinkFor(email));
-  await expect(otherPage.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
+  await expect(otherPage).toHaveURL(/\/myfinance\/primeiro-acesso$/);
   await other.close();
   await signIn(page, email);
   await expect(page).toHaveURL(/\/myfinance\/primeiro-acesso$/);
@@ -78,9 +76,6 @@ test('password recovery sets a new password', async ({ page }) => {
   await page.getByLabel('Confirmar senha').fill('nova12345');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText('Sua senha foi salva com sucesso')).toBeVisible();
-  await page.getByRole('link', { name: 'Voltar para o MyFinance' }).click();
-  await expect(greeting(page)).toBeVisible();
-  await signOut(page);
 
   await signIn(page, email);
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
@@ -106,7 +101,7 @@ test('a protected page without session goes to sign-in and back after it', async
 test('a signed-in person opens the site straight into the app', async ({ page }) => {
   await signUpConfirmed(page);
   // Resposta lenta: era nesse intervalo que a página de apresentação piscava.
-  await page.route('**/auth/v1/user', async (route) => {
+  await page.route('**/api/auth/get-session', async (route) => {
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });

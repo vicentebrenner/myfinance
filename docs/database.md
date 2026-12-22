@@ -1,15 +1,15 @@
 # Banco de dados
 
-Postgres do Supabase. Cada pessoa só lê e muda os próprios dados (RLS em todas as tabelas) e as regras financeiras rodam em funções SQL. Dinheiro em centavos inteiros e meses como `date` no dia 1.
+Postgres do Neon. Cada pessoa só lê e muda os próprios dados (RLS em todas as tabelas) e as regras financeiras rodam em funções SQL. Dinheiro em centavos inteiros e meses como `date` no dia 1.
 
 ```mermaid
 erDiagram
-  auth_users ||--|| profiles : tem
-  auth_users ||--o{ categories : tem
-  auth_users ||--o{ transactions : tem
-  auth_users ||--o{ recurring_items : tem
-  auth_users ||--o{ budgets : tem
-  auth_users ||--o{ savings_goals : tem
+  users ||--|| profiles : tem
+  users ||--o{ categories : tem
+  users ||--o{ transactions : tem
+  users ||--o{ recurring_items : tem
+  users ||--o{ budgets : tem
+  users ||--o{ savings_goals : tem
   savings_goals ||--o{ savings_movements : "guardado e resgatado"
   month_closings ||--o{ closing_adjustments : "total informado"
   categories ||--o{ closing_adjustments : "categoria ajustada"

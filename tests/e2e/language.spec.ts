@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { greeting, newEmail, PASSWORD, signUpConfirmed } from './helpers';
-import { latestLinkFor, latestMessageFor } from './mailpit';
+import { latestLinkFor, latestMessageFor } from '../mails';
 
 // Palavras que só existem em português: se aparecer uma, faltou traduzir.
 const PORTUGUESE =
@@ -105,8 +105,8 @@ test.describe('browser in English', () => {
 
     const link = await latestLinkFor(email);
     const message = await latestMessageFor(email);
-    expect(message.Subject).toBe('Confirm your email on MyFinance');
-    expect(message.Text).toContain('Just one step left');
+    expect(message.subject).toBe('Confirm your email · MyFinance');
+    expect(message.text).toContain('Just one step left');
 
     await page.goto(link);
     for (const step of [1, 2, 3]) {
@@ -132,7 +132,7 @@ test('the account language wins in any browser and reaches the e-mails', async (
   browser,
 }) => {
   const email = await signUpConfirmed(page);
-  expect((await latestMessageFor(email)).Subject).toBe('Confirme seu e-mail no MyFinance');
+  expect((await latestMessageFor(email)).subject).toBe('Confirme seu e-mail · MyFinance');
   await page.goto('./configuracoes');
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
@@ -153,7 +153,7 @@ test('the account language wins in any browser and reaches the e-mails', async (
   await other.getByRole('button', { name: 'Send link' }).click();
   await expect(other.getByRole('dialog', { name: 'Email sent' })).toBeVisible();
   await expect
-    .poll(async () => (await latestMessageFor(email)).Subject)
-    .toBe('Create a new MyFinance password');
+    .poll(async () => (await latestMessageFor(email)).subject)
+    .toBe('Create a new password · MyFinance');
   await context.close();
 });

@@ -1,8 +1,8 @@
-import type { Session } from '@supabase/supabase-js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/session';
 import { fakeSession } from '../../app/test-utils';
+import type { Session } from '../../lib/auth';
 import { DemoNotice } from './DemoNotice';
 
 const signOutAndLeave = vi.fn((_scope: string, _path: string) => Promise.resolve());
@@ -30,7 +30,7 @@ function renderWith(session: Session) {
 
 const anonymousSession = {
   ...fakeSession,
-  user: { ...fakeSession.user, is_anonymous: true, created_at: new Date().toISOString() },
+  user: { ...fakeSession.user, demo: true, createdAt: new Date().toISOString() },
 } as Session;
 
 describe('DemoNotice', () => {
@@ -48,7 +48,7 @@ describe('DemoNotice', () => {
     const created = new Date(Date.now() - 24.5 * 3600_000).toISOString();
     renderWith({
       ...anonymousSession,
-      user: { ...anonymousSession.user, created_at: created },
+      user: { ...anonymousSession.user, createdAt: created },
     } as Session);
     expect(screen.getByRole('dialog', { name: 'A demonstração acabou' })).toHaveTextContent(
       'Ela passou de 24 horas e os dados foram apagados.',

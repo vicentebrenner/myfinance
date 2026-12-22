@@ -1,5 +1,5 @@
 import { BASENAME } from '../../app/basename';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import { VAPID_PUBLIC_KEY } from './vapid';
 
 export type PushState = 'on' | 'off' | 'blocked' | 'install' | 'unsupported';
@@ -17,8 +17,8 @@ export async function pushState(): Promise<PushState> {
 
 async function save(subscription: PushSubscription) {
   const { endpoint, keys } = subscription.toJSON();
-  const supabase = await loadSupabase();
-  const { error } = await supabase.rpc('save_push_subscription', {
+  const db = await loadDb();
+  const { error } = await db.rpc('save_push_subscription', {
     p_endpoint: endpoint!,
     p_p256dh: keys!.p256dh!,
     p_auth: keys!.auth!,
@@ -51,8 +51,8 @@ export async function turnOff(everywhere = false): Promise<void> {
       ? await (await registration())?.pushManager?.getSubscription()
       : undefined;
   if (!subscription && !everywhere) return;
-  const supabase = await loadSupabase();
-  const { error } = await supabase.rpc(
+  const db = await loadDb();
+  const { error } = await db.rpc(
     'remove_push_subscription',
     everywhere ? {} : { p_endpoint: subscription!.endpoint },
   );

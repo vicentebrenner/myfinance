@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { newEmail, signUp } from './helpers';
-import { latestLinkFor } from './mailpit';
+import { latestLinkFor } from '../mails';
 
 test('the landing page leads to sign-up, sign-in, terms and privacy', async ({ page }) => {
   await page.goto('./');

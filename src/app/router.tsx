@@ -6,7 +6,7 @@ import { NotFound } from './NotFound';
 import { RequireAuth } from './RequireAuth';
 import { RouteError } from './RouteError';
 import { BASENAME } from './basename';
-import { hasSavedSession } from './savedSession';
+import { savedSession } from '../lib/auth';
 
 function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return async () => ({ Component: (await load())[name] });
@@ -16,7 +16,7 @@ export function createAppRouter() {
   // Só na abertura: se o servidor recusar a sessão, a página inicial não pode mandar de volta.
   let opening = true;
   function skipLanding() {
-    const signedIn = opening && hasSavedSession();
+    const signedIn = opening && savedSession() !== null;
     opening = false;
     return signedIn ? redirect('/inicio') : null;
   }

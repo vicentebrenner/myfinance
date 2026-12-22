@@ -25,22 +25,15 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
       # Sem npm ci: nenhum script de instalação de dependência roda perto dos segredos de produção.
-      # Fixada no commit: roda no mesmo job dos segredos de produção.
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
-        with:
-          version: 3.6.0
-      - name: Link production project
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
-      # A CLI 3.x mira o banco local por padrão: --remote aplica no projeto linkado.
-      # --yes: a CI verde na main é a confirmação.
       - name: Apply migrations
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push --remote --yes
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: bash db/migrate.sh
+      # A API de dados só enxerga função nova depois de reler o esquema.
+      - name: Refresh the Data API
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: npx -y neon@9.22.5 data-api refresh-schema --project-id "${{ vars.NEON_PROJECT_ID }}" --branch production
       # Mesmo job: o site nunca sobe se a migration falhar.
       - name: Deploy site on Render
         env:

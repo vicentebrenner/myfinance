@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 const PAGE = 1000;
 
@@ -36,11 +36,11 @@ export function useTransactionTotals(from: string, to: string) {
     queryKey: ['transactions', userId, 'totals', from, to],
     enabled: !!userId,
     queryFn: async (): Promise<Totals> => {
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       const rows: Row[] = [];
       // A API devolve no máximo 1000 linhas por vez.
       for (;;) {
-        const { data, error } = await supabase
+        const { data, error } = await db
           .from('transactions')
           .select('kind, amount_cents, category_id')
           .gte('occurred_on', from)

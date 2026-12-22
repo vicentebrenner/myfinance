@@ -1,6 +1,13 @@
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSession, renderAt } from './test-utils';
+
+// O perfil não carrega: o nome vem da sessão.
+const never = new Promise(() => {});
+const failed = async () => ({ data: null, error: new TypeError('offline') });
+vi.mock('../lib/db', () => ({
+  db: { rpc: () => never, from: () => ({ select: () => ({ maybeSingle: failed }) }) },
+}));
 
 beforeEach(() => localStorage.setItem('myfinance.known-device', '1'));
 

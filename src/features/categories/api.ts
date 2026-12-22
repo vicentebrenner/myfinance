@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import { readCategorySort, sortCategories } from './sortCategories';
 
 export interface Category {
@@ -21,8 +21,8 @@ export function useCategories() {
     queryKey: ['categories', userId],
     enabled: !!userId,
     queryFn: async (): Promise<Category[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('categories')
         .select('id, name, sort_order, archived_at, color, icon, created_at')
         .order('sort_order')
@@ -45,8 +45,8 @@ export function useRecentCategoryIds() {
     queryKey: ['recent-categories', userId],
     enabled: !!userId,
     queryFn: async (): Promise<string[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('transactions')
         .select('category_id')
         .eq('kind', 'expense')
@@ -85,20 +85,20 @@ export function useCreateCategory() {
   return useCategoryMutation(
     async (row: Partial<CategoryLook> & { name: string; sort_order: number }) =>
       // Os tipos gerados não sabem que um trigger preenche cor e ícone.
-      (await loadSupabase()).from('categories').insert(row as CategoryLook & typeof row),
+      (await loadDb()).from('categories').insert(row as CategoryLook & typeof row),
   );
 }
 
 export function useUpdateCategory() {
   return useCategoryMutation(async ({ id, ...changes }: CategoryLook & { id: string }) =>
-    (await loadSupabase()).from('categories').update(changes).eq('id', id),
+    (await loadDb()).from('categories').update(changes).eq('id', id),
   );
 }
 
 /** Arquivar ou restaurar: categoria nunca é apagada. */
 export function useArchiveCategory() {
   return useCategoryMutation(async ({ id, archived }: { id: string; archived: boolean }) =>
-    (await loadSupabase())
+    (await loadDb())
       .from('categories')
       .update({ archived_at: archived ? new Date().toISOString() : null })
       .eq('id', id),
@@ -108,7 +108,7 @@ export function useArchiveCategory() {
 /** Nova ordem das ativas, numa transação só (`reorder_categories`). */
 export function useReorderCategories() {
   return useCategoryMutation(async (ids: string[]) =>
-    (await loadSupabase()).rpc('reorder_categories', { p_ids: ids }),
+    (await loadDb()).rpc('reorder_categories', { p_ids: ids }),
   );
 }
 
@@ -119,8 +119,8 @@ export function useCategoryUsage(enabled: boolean) {
     queryKey: ['recent-categories', userId, 'usage'],
     enabled: enabled && !!userId,
     queryFn: async (): Promise<Map<string, number>> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('transactions')
         .select('category_id')
         .eq('kind', 'expense')

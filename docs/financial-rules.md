@@ -1,6 +1,6 @@
 # Regras financeiras
 
-Quem calcula é o banco; o site só mostra o resultado. Cada regra tem teste em `supabase/tests/database`.
+Quem calcula é o banco; o site só mostra o resultado. Cada regra tem teste em `db/tests`.
 
 ## Fórmulas do mês M
 

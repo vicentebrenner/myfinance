@@ -23,8 +23,7 @@ export function Home() {
   // Conta que ainda não passou pelo primeiro acesso (nova ou de antes dele existir).
   if (profile.data && !profile.data.onboarding_done)
     return <Navigate to="/primeiro-acesso" replace />;
-  const name =
-    profile.data?.display_name ?? (session?.user.user_metadata.display_name as string | undefined);
+  const name = profile.data?.display_name ?? session?.user.name;
   const firstName = name?.trim().split(/\s+/)[0];
   const isCurrent = month === monthOf(todaySP());
   return (

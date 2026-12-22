@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { NotFoundError } from '../../lib/errors';
 import type { Database } from '../../types/database';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import { paceStart, type PaceMovement } from './goalPace';
 
 type Tables = Database['public']['Tables'];
@@ -23,8 +23,8 @@ export function useGoals() {
     queryKey: ['goals', userId],
     enabled: !!userId,
     queryFn: async (): Promise<Goal[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('goal_balances')
         .select('*')
         .order('created_at')
@@ -41,8 +41,8 @@ export function useGoalMovements(goalId: string) {
     queryKey: ['goal-movements', userId, goalId],
     enabled: !!userId,
     queryFn: async (): Promise<Movement[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('savings_movements')
         .select('*')
         .eq('goal_id', goalId)
@@ -61,8 +61,8 @@ export function useRecentMovements() {
     queryKey: ['goal-movements', userId, 'recent'],
     enabled: !!userId,
     queryFn: async (): Promise<PaceMovement[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('savings_movements')
         .select('goal_id, kind, amount_cents, occurred_on')
         .gte('occurred_on', paceStart())
@@ -90,13 +90,13 @@ function useGoalMutation<T>(run: (input: T) => Promise<void>) {
 export function useSaveGoal() {
   return useGoalMutation(
     async ({ id, input, isNew }: { id: string; input: GoalInput; isNew: boolean }) => {
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       if (isNew) {
-        const { error } = await supabase.from('savings_goals').insert({ id, ...input });
+        const { error } = await db.from('savings_goals').insert({ id, ...input });
         if (error && error.code !== '23505') throw error;
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('savings_goals')
         .update(input)
         .eq('id', id)
@@ -110,16 +110,16 @@ export function useSaveGoal() {
 /** Só para caixinha sem movimentação; com movimentação o banco recusa (use Encerrar). */
 export function useDeleteGoal() {
   return useGoalMutation(async (id: string) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase.from('savings_goals').delete().eq('id', id);
+    const db = await loadDb();
+    const { error } = await db.from('savings_goals').delete().eq('id', id);
     if (error) throw error;
   });
 }
 
 export function useCloseGoal() {
   return useGoalMutation(async (id: string) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase.rpc('close_goal', { p_goal: id });
+    const db = await loadDb();
+    const { error } = await db.rpc('close_goal', { p_goal: id });
     if (error) throw error;
   });
 }
@@ -128,11 +128,13 @@ export function useCloseGoal() {
 export function useMoveGoal() {
   return useGoalMutation(
     async (m: Pick<Movement, 'id' | 'goal_id' | 'kind' | 'amount_cents' | 'occurred_on'>) => {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.rpc(
-        m.kind === 'deposit' ? 'goal_deposit' : 'goal_withdraw',
-        { p_id: m.id, p_goal: m.goal_id, p_amount_cents: m.amount_cents, p_on: m.occurred_on },
-      );
+      const db = await loadDb();
+      const { error } = await db.rpc(m.kind === 'deposit' ? 'goal_deposit' : 'goal_withdraw', {
+        p_id: m.id,
+        p_goal: m.goal_id,
+        p_amount_cents: m.amount_cents,
+        p_on: m.occurred_on,
+      });
       if (error) throw error;
     },
   );
@@ -140,8 +142,8 @@ export function useMoveGoal() {
 
 export function useDeleteMovement() {
   return useGoalMutation(async (id: string) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase.rpc('delete_goal_movement', { p_id: id });
+    const db = await loadDb();
+    const { error } = await db.rpc('delete_goal_movement', { p_id: id });
     if (error) throw error;
   });
 }
@@ -149,8 +151,8 @@ export function useDeleteMovement() {
 /** Corrige o valor de uma movimentação; o banco recusa se o saldo ficar negativo em algum dia. */
 export function useUpdateMovement() {
   return useGoalMutation(async ({ id, amount_cents }: { id: string; amount_cents: number }) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase.rpc('update_goal_movement', {
+    const db = await loadDb();
+    const { error } = await db.rpc('update_goal_movement', {
       p_id: id,
       p_amount_cents: amount_cents,
     });

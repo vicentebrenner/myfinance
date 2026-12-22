@@ -4,7 +4,7 @@ import { createTestUser } from './helpers';
 it('user B cannot read or change user A profile through the API', async () => {
   const a = await createTestUser(`a-${crypto.randomUUID()}@test.local`);
   const b = await createTestUser(`b-${crypto.randomUUID()}@test.local`);
-  const aId = (await a.auth.getUser()).data.user!.id;
+  const aId = a.userId;
 
   const read = await b.from('profiles').select('*').eq('user_id', aId);
   expect(read.error).toBeNull();
@@ -15,5 +15,5 @@ it('user B cannot read or change user A profile through the API', async () => {
   expect(upd.data).toEqual([]);
 
   const own = await a.from('profiles').select('display_name').eq('user_id', aId).single();
-  expect(own.data?.display_name).toBeNull();
+  expect(own.data?.display_name).toBe('Ana');
 });

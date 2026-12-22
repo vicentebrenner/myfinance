@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// Testes contra o Supabase local (npm run db:start antes).
+// Testes contra o ambiente local (npm run db:start antes).
 export default defineConfig({
   test: {
     environment: 'node',

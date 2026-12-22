@@ -1,5 +1,5 @@
-import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext } from 'react';
+import type { Session } from '../lib/auth';
 
 export interface SessionState {
   session: Session | null;

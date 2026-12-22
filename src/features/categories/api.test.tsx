@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useArchiveCategory, useUpdateCategory } from './api';
 
 vi.mock('../auth/client', () => ({
-  loadSupabase: async () => ({
+  loadDb: async () => ({
     from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }),
   }),
 }));

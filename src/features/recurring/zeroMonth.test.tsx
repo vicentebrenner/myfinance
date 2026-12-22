@@ -19,7 +19,7 @@ function chain(data: () => unknown) {
 }
 
 vi.mock('../auth/client', () => ({
-  loadSupabase: async () => ({
+  loadDb: async () => ({
     from: () => ({
       ...chain(() => [{ id: 'c1', name: 'Educação', sort_order: 1, archived_at: null }]),
       update: (changes: unknown) => ({ eq: () => update(changes) }),

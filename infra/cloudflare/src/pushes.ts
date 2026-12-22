@@ -1,9 +1,9 @@
+import { HOST } from './rewrite';
 import { encrypt, vapidHeader } from './webpush';
 
 export interface PushEnv {
-  SUPABASE_URL: string;
-  /** Chave pública (publishable/anon), cadastrada com `wrangler secret put`. */
-  SUPABASE_ANON_KEY: string;
+  AUTH_URL: string;
+  DATA_API_URL: string;
   PUSH_SECRET: string;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_KEY: string;
@@ -61,13 +61,19 @@ export function message(alerts: Alert[], language: string | null) {
 }
 
 export async function rpc(
-  env: Pick<PushEnv, 'SUPABASE_URL' | 'SUPABASE_ANON_KEY'>,
+  env: Pick<PushEnv, 'AUTH_URL' | 'DATA_API_URL'>,
   name: string,
   args: object,
 ) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+  // O banco pede um token mesmo de quem não tem conta; o que libera é o segredo em `args`.
+  const auth = await fetch(`${env.AUTH_URL}/token/anonymous`, {
+    headers: { origin: `https://${HOST}` },
+  });
+  if (!auth.ok) throw new Error(`token falhou: ${auth.status}`);
+  const { token } = await auth.json<{ token: string }>();
+  const res = await fetch(`${env.DATA_API_URL}/rpc/${name}`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_ANON_KEY, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(args),
   });
   if (!res.ok) throw new Error(`${name} falhou: ${res.status}`);
@@ -93,6 +99,8 @@ async function send(push: Push, env: PushEnv): Promise<number> {
 }
 
 export async function sendPushes(env: PushEnv): Promise<void> {
+  // Cada alerta entra na fila uma vez só: repetir a cada lote não duplica.
+  await rpc(env, 'queue_pushes', { p_secret: env.PUSH_SECRET });
   const pushes = await (
     await rpc(env, 'take_pushes', { p_secret: env.PUSH_SECRET })
   ).json<Push[]>();

@@ -6,10 +6,8 @@ import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
-import { loadSupabase, signOutAndLeave } from '../auth/client';
-import { CodeField } from '../mfa/CodeField';
-import { codeSchema } from '../mfa/codeSchema';
-import { verifiedFactor, verifyCode } from '../mfa/mfa';
+import { AuthError, signIn } from '../../lib/auth';
+import { loadDb, signOutAndLeave } from '../auth/client';
 
 const WORD = tr('excluir', 'delete');
 
@@ -21,8 +19,7 @@ export function DeleteAccountDialog({
   onClose: () => void;
 }) {
   const { session } = useSession();
-  const factor = session && verifiedFactor(session);
-  const [errors, setErrors] = useState<{ confirm?: string; code?: string }>({});
+  const [errors, setErrors] = useState<{ confirm?: string }>({});
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -30,27 +27,26 @@ export function DeleteAccountDialog({
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const confirm = String(data.get('confirm') ?? '');
-    const code = codeSchema.safeParse(data.get('code') ?? '');
     const next: typeof errors = {};
     if (hasPassword && !confirm) next.confirm = tr('Digite sua senha.', 'Enter your password.');
     if (!hasPassword && confirm.trim().toLowerCase() !== WORD)
       next.confirm = tr(`Digite "${WORD}".`, `Type "${WORD}".`);
-    if (factor && !code.success) next.code = code.error.issues[0]!.message;
     setErrors(next);
     setFailure(undefined);
     if (Object.keys(next).length > 0) return;
     setBusy(true);
     try {
-      const supabase = await loadSupabase();
-      if (factor) await verifyCode(factor.id, code.data!);
-      const { error } = await supabase.rpc(
-        'delete_my_account',
-        hasPassword ? { p_password: confirm } : {},
-      );
+      // Entrar de novo prova quem é: o banco só exclui com um login recente.
+      if (hasPassword) await signIn(session!.user.email, confirm);
+      const { error } = await (await loadDb()).rpc('delete_my_account');
       if (error) throw error;
       await signOutAndLeave();
     } catch (e) {
-      setFailure(errorMessage(e));
+      setFailure(
+        e instanceof AuthError && e.code === 'INVALID_EMAIL_OR_PASSWORD'
+          ? tr('Senha incorreta.', 'Wrong password.')
+          : errorMessage(e),
+      );
       setBusy(false);
     }
   }
@@ -77,7 +73,6 @@ export function DeleteAccountDialog({
           autoComplete={hasPassword ? 'current-password' : 'off'}
           error={errors.confirm}
         />
-        {factor && <CodeField error={errors.code} />}
         <div className="flex gap-2 [&>*]:flex-1">
           <Button variant="secondary" onClick={onClose}>
             {tr('Cancelar', 'Cancel')}

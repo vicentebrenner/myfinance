@@ -21,7 +21,7 @@ No ar em [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). 
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
 - **Orçamento e caixinhas:** limite por categoria e metas para guardar dinheiro.
 - **Fechamento e previsão:** fechar o mês, ver o histórico e os próximos meses.
-- **Conta:** login com e-mail ou Google, verificação em duas etapas, tema claro e escuro, português e inglês, quatro moedas, importação de planilha (CSV ou Excel), exportação dos dados e restauração de backup.
+- **Conta:** login com e-mail ou Google, tema claro e escuro, português e inglês, quatro moedas, importação de planilha (CSV ou Excel), exportação dos dados e restauração de backup.
 
 ## Arquitetura
 
@@ -29,8 +29,9 @@ No ar em [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). 
 flowchart LR
   U[Navegador] --> CF[Cloudflare Worker]
   CF --> R[Render<br/>site estático]
-  U -->|supabase-js + RLS| S[(Supabase<br/>Postgres + Auth)]
-  S -->|pg_cron de hora em hora| S
+  CF -->|/api/auth| S
+  U -->|RLS| S[(Neon<br/>Postgres + Auth)]
+  CF -->|cron| S
   GH[GitHub Actions] -->|migrations e deploy| S
   GH --> R
 ```
@@ -39,7 +40,7 @@ SPA estática sem API própria: o Postgres guarda as regras financeiras e o RLS 
 
 ## Stack
 
-React 19, Vite e TypeScript · Tailwind 4 · TanStack Query · Supabase (Postgres, Auth, RLS, pg_cron) · Render · Cloudflare Workers · Vitest, Playwright, axe e pgTAP · GitHub Actions, CodeQL, Dependabot e Lighthouse CI
+React 19, Vite e TypeScript · Tailwind 4 · TanStack Query · Neon (Postgres, Auth, Data API, RLS) · Render · Cloudflare Workers · Vitest, Playwright, axe e pgTAP · GitHub Actions, CodeQL, Dependabot e Lighthouse CI
 
 ## Rodar localmente
 
@@ -49,12 +50,12 @@ Precisa de Node.js LTS, Git e Docker aberto.
 git clone https://github.com/vicentebrenner/myfinance.git
 cd myfinance
 npm ci
-npx supabase start
+npm run db:start
 Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Preencha o `.env.local` com a `API URL` e a chave publishable que o `supabase start` mostra e abra http://localhost:5173/myfinance/.
+Abra http://localhost:5173/myfinance/.
 
 Testes: `npm test` (unitários), `npm run db:test` (banco), `npm run test:api` (isolamento entre usuários) e `npm run test:e2e` (telas, no celular e no computador).
 

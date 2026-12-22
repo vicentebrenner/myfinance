@@ -3,15 +3,14 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
-import { authErrorMessage, CAPTCHA_WAIT } from '../../features/auth/authErrors';
+import { authErrorMessage } from '../../features/auth/authErrors';
 import { AuthSplit, LegalLinks, Or } from '../../features/auth/AuthSplit';
-import { appUrl, loadSupabase, rememberAfterLogin } from '../../features/auth/client';
 import { ForgotPasswordDialog } from '../../features/auth/ForgotPasswordDialog';
 import { clearPasswords, parseForm, type FieldErrors } from '../../features/auth/form';
 import { GoogleButton } from '../../features/auth/GoogleButton';
 import { signInSchema } from '../../features/auth/schemas';
-import { useCaptcha } from '../../features/auth/useCaptcha';
-import { tr } from '../../lib/i18n';
+import { AuthError, resendConfirmation, signIn } from '../../lib/auth';
+import { lang, tr } from '../../lib/i18n';
 
 export function SignIn() {
   const navigate = useNavigate();
@@ -25,8 +24,6 @@ export function SignIn() {
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const captcha = useCaptcha();
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,63 +34,29 @@ export function SignIn() {
     setNotice(undefined);
     setUnconfirmedEmail(undefined);
     if (!parsed.data) return;
-    if (captcha.token === null) return setFormError(CAPTCHA_WAIT);
     setBusy(true);
     try {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.auth.signInWithPassword({
-        ...parsed.data,
-        options: { captchaToken: captcha.token ?? undefined },
-      });
-      if (error) throw error;
+      await signIn(parsed.data.email, parsed.data.password);
       navigate(from, { replace: true });
     } catch (error) {
       clearPasswords(form);
       setFormError(authErrorMessage(error));
-      if ((error as { code?: string }).code === 'email_not_confirmed')
+      if (error instanceof AuthError && error.code === 'EMAIL_NOT_VERIFIED')
         setUnconfirmedEmail(parsed.data.email);
     } finally {
-      captcha.reset();
       setBusy(false);
     }
   }
 
   async function resend(to: string) {
-    if (captcha.token === null) return setFormError(CAPTCHA_WAIT);
     setBusy(true);
     try {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: to,
-        options: {
-          emailRedirectTo: appUrl('/auth/callback'),
-          captchaToken: captcha.token ?? undefined,
-        },
-      });
-      if (error) throw error;
+      await resendConfirmation(to, lang);
       setFormError(undefined);
       setNotice(tr(`Enviamos um novo link para ${to}.`, `We sent a new link to ${to}.`));
     } catch (error) {
       setFormError(authErrorMessage(error));
     } finally {
-      captcha.reset();
-      setBusy(false);
-    }
-  }
-
-  async function google() {
-    setBusy(true);
-    rememberAfterLogin(from);
-    try {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: appUrl('/auth/callback') },
-      });
-      if (error) throw error;
-    } catch (error) {
-      setFormError(authErrorMessage(error));
       setBusy(false);
     }
   }
@@ -108,21 +71,7 @@ export function SignIn() {
         </Button>
       )}
       <div className="flex flex-col gap-1.5">
-        {googleClientId ? (
-          <GoogleButton
-            clientId={googleClientId}
-            captchaToken={captcha.token}
-            onSignedIn={() => navigate(from, { replace: true })}
-            onError={(message) => {
-              setFormError(message);
-              captcha.reset();
-            }}
-          />
-        ) : (
-          <Button variant="secondary" busy={busy} onClick={google}>
-            {tr('Entrar com Google', 'Sign in with Google')}
-          </Button>
-        )}
+        <GoogleButton from={from} onError={setFormError} />
         {/* A primeira entrada com o Google cria a conta. */}
         <p className="text-center text-xs text-muted">
           <LegalLinks
@@ -159,7 +108,6 @@ export function SignIn() {
             </button>
           }
         />
-        {captcha.widget}
         <Button type="submit" busy={busy}>
           {tr('Entrar', 'Sign in')}
         </Button>

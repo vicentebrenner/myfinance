@@ -1,26 +1,64 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { config } from 'dotenv';
+import { PostgrestClient } from '@supabase/postgrest-js';
 import type { Database } from '../../src/types/database';
-import { latestLinkFor } from '../e2e/mailpit';
+import { AUTH, latestLinkFor } from '../mails';
 
-config({ path: '.env.local', quiet: true });
+const DATA_API = 'http://localhost:54321';
+const SITE = 'http://localhost:4173';
 
-const url = process.env.VITE_SUPABASE_URL;
-const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+async function auth(path: string, options: { body?: object; cookie?: string } = {}) {
+  const { body, cookie } = options;
+  const res = await fetch(`${AUTH}/auth${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { origin: SITE, 'content-type': 'application/json', ...(cookie && { cookie }) },
+    ...(body && { body: JSON.stringify(body) }),
+    redirect: 'manual',
+  });
+  if (res.status >= 400) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+  return res;
+}
 
-/** Cadastra, confirma o e-mail pelo Mailpit local e devolve o cliente já logado. */
+function client(token: string) {
+  return new PostgrestClient<Database>(DATA_API, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+}
+
+/** Cliente de quem não tem conta. */
+export async function anonymousClient() {
+  const { token } = (await (await auth('/token/anonymous')).json()) as { token: string };
+  return client(token);
+}
+
+export async function signIn(email: string, password: string) {
+  const res = await auth('/sign-in/email', { body: { email, password } });
+  const { user } = (await res.json()) as { user: { id: string } };
+  const cookie = res.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ');
+  const { token } = (await (await auth('/token', { cookie })).json()) as { token: string };
+  return Object.assign(client(token), { userId: user.id, cookie });
+}
+
+export type TestUser = Awaited<ReturnType<typeof signIn>>;
+
+/** Cadastra, confirma pelo link do e-mail e devolve o cliente já logado, com o perfil criado. */
 export async function createTestUser(
   email: string,
   password: string = crypto.randomUUID(),
-): Promise<SupabaseClient<Database>> {
-  if (!url || !anonKey)
-    throw new Error('Faltam VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env.local');
-  const client = createClient<Database>(url, anonKey, { auth: { persistSession: false } });
-  const { error } = await client.auth.signUp({ email, password });
+): Promise<TestUser> {
+  const callbackURL = `${SITE}/myfinance/auth/callback`;
+  await auth('/sign-up/email', { body: { email, password, name: 'Ana', callbackURL } });
+  await auth((await latestLinkFor(email)).replace(`${SITE}/api/auth`, ''));
+  const user = await signIn(email, password);
+  const { error } = await user.rpc('ensure_profile');
   if (error) throw error;
-  const verify = await fetch(await latestLinkFor(email), { redirect: 'manual' });
-  if (verify.status >= 400) throw new Error(`Confirmação falhou: ${verify.status}`);
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-  if (signInError) throw signInError;
-  return client;
+  return user;
+}
+
+/** Entra na demonstração como um visitante. */
+export async function createDemoUser(): Promise<TestUser> {
+  const { data, error } = await (await anonymousClient()).rpc('create_demo_user').single();
+  if (error) throw error;
+  return signIn(data.email, data.password);
 }

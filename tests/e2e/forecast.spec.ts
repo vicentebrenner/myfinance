@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { startDemo } from './helpers';
+import { signIn as apiSignIn } from '../api/helpers';
+import { PASSWORD, signUpConfirmed, startDemo } from './helpers';
 
 test('forecast: six months and the installment that ends', async ({ page }) => {
   await startDemo(page);
@@ -18,27 +19,41 @@ test('forecast: six months and the installment that ends', async ({ page }) => {
 test('notifications: the bell counts, reading removes, reload does not bring it back', async ({
   page,
 }) => {
-  await startDemo(page);
+  const email = await signUpConfirmed(page);
+  const api = await apiSignIn(email, PASSWORD);
+  const category = await api.from('categories').select('id').eq('name', 'Contas').single();
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  for (const name of ['Água', 'Luz']) {
+    const { error } = await api.rpc('create_recurring_item', {
+      p_id: crypto.randomUUID(),
+      p_kind: 'expense',
+      p_schedule: 'open_ended',
+      p_name: name,
+      p_category_id: category.data!.id,
+      p_due_day: Number(today.slice(8)),
+      p_start_month: `${today.slice(0, 7)}-01`,
+      p_amount_cents: 9990,
+    });
+    expect(error).toBeNull();
+  }
+  await page.reload();
+
   const bell = page.getByRole('button', { name: /^Notificações/ });
   await expect(bell).toHaveAccessibleName(/, \d+$/);
   await bell.click();
-  const late = page.getByRole('listitem').filter({ hasText: 'Streaming está atrasado' });
-  await late.getByRole('button', { name: /^Marcar como lida/ }).click();
-  await expect(late).toHaveCount(0);
+  const water = page.getByRole('listitem').filter({ hasText: 'Água vence em breve' });
+  await water.getByRole('button', { name: /^Marcar como lida/ }).click();
+  await expect(water).toHaveCount(0);
 
   // O endereço antigo da página abre o painel.
   await page.goto('./notificacoes');
-  await expect(page.getByRole('button', { name: /^Notificações/ })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
-  await expect(late).toHaveCount(0);
+  await expect(bell).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByText('Luz vence em breve')).toBeVisible();
+  await expect(water).toHaveCount(0);
 
   const all = page.getByRole('button', { name: 'Marcar todas como lidas' });
-  const one = page.getByRole('button', { name: /^Marcar como lida:/ });
-  await expect(one.first()).toBeVisible();
   if (await all.isVisible()) await all.click();
-  else await one.click();
+  else await page.getByRole('button', { name: /^Marcar como lida:/ }).click();
   await expect(page.getByText('Tudo em dia')).toBeVisible();
   await expect(bell).toHaveAccessibleName('Notificações');
 });

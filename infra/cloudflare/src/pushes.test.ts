@@ -26,8 +26,8 @@ describe('message', () => {
 describe('sendPushes', () => {
   afterEach(() => vi.unstubAllGlobals());
   const env = {
-    SUPABASE_URL: 'https://db.example',
-    SUPABASE_ANON_KEY: 'anon',
+    AUTH_URL: 'https://auth.example',
+    DATA_API_URL: 'https://db.example',
     PUSH_SECRET: 's',
     VAPID_PUBLIC_KEY:
       'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8',
@@ -43,6 +43,8 @@ describe('sendPushes', () => {
 
   it('sends to every device and drops the ones that no longer exist', async () => {
     const fetched = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url.endsWith('/token/anonymous')) return Response.json({ token: 'anon' });
+      if (url.endsWith('queue_pushes')) return new Response(null, { status: 204 });
       if (url.endsWith('take_pushes')) return Response.json([device(1), device(2), device(3)]);
       if (url.endsWith('/2')) return new Response(null, { status: 410 });
       if (url.endsWith('/3')) throw new Error('sem conexão');
@@ -58,7 +60,11 @@ describe('sendPushes', () => {
   });
 
   it('fails loudly when the queue refuses the Worker', async () => {
-    vi.stubGlobal('fetch', async () => new Response('{}', { status: 403 }));
-    await expect(sendPushes(env)).rejects.toThrow('take_pushes falhou: 403');
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('anonymous')
+        ? Response.json({ token: 'anon' })
+        : new Response('{}', { status: 403 }),
+    );
+    await expect(sendPushes(env)).rejects.toThrow('queue_pushes falhou: 403');
   });
 });

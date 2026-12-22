@@ -1,7 +1,7 @@
 import { authErrorMessage, OFFLINE } from '../features/auth/authErrors';
 import { tr } from './i18n';
 
-// Sem rede, o PostgREST não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
+// Sem rede, o cliente do banco não lança: devolve `{ message: 'TypeError: Failed to fetch', code: '' }`.
 const FETCH_FAILED = /^(TypeError|FetchError|AbortError): /;
 
 const GONE = tr(
@@ -66,10 +66,6 @@ const BY_MESSAGE: Record<string, string> = {
     'This change would leave the goal with a negative balance.',
   ),
   goal_archived: tr('Esta caixinha está encerrada.', 'This goal is closed.'),
-  mfa_required: tr(
-    'Entre de novo e digite o código do app autenticador.',
-    'Sign in again and type the code from your authenticator app.',
-  ),
   account_limit: tr(
     'Sua conta chegou ao limite de registros. Apague alguns para continuar.',
     'Your account reached the record limit. Delete some to continue.',
@@ -78,7 +74,10 @@ const BY_MESSAGE: Record<string, string> = {
     'Este arquivo de backup está com problema. Nada foi alterado na sua conta.',
     'This backup file has a problem. Nothing changed in your account.',
   ),
-  wrong_password: tr('Senha incorreta.', 'Wrong password.'),
+  demo_busy: tr(
+    'Muita gente abriu a demonstração agora. Tente de novo em um minuto.',
+    'Many people opened the demo just now. Try again in a minute.',
+  ),
   closing_not_available: tr(
     'Só dá para fechar um mês depois que ele acabou.',
     'A month can only be closed after it ends.',

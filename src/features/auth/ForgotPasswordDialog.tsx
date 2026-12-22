@@ -4,12 +4,11 @@ import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
-import { tr } from '../../lib/i18n';
-import { authErrorMessage, CAPTCHA_WAIT } from './authErrors';
-import { appUrl, loadSupabase } from './client';
+import { requestPasswordReset } from '../../lib/auth';
+import { lang, tr } from '../../lib/i18n';
+import { authErrorMessage } from './authErrors';
 import { parseForm, type FieldErrors } from './form';
 import { emailSchema } from './schemas';
-import { useCaptcha } from './useCaptcha';
 
 const WAIT_SECONDS = 60;
 
@@ -27,7 +26,6 @@ export function ForgotPasswordDialog({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const captcha = useCaptcha();
 
   useEffect(() => {
     if (wait === 0) return;
@@ -37,21 +35,14 @@ export function ForgotPasswordDialog({
 
   async function send(to: string) {
     setFailure(undefined);
-    if (captcha.token === null) return setFailure(CAPTCHA_WAIT);
     setBusy(true);
     try {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.auth.resetPasswordForEmail(to, {
-        redirectTo: appUrl('/redefinir-senha'),
-        captchaToken: captcha.token ?? undefined,
-      });
-      if (error) throw error;
+      await requestPasswordReset(to, lang);
       setSent(true);
       setWait(WAIT_SECONDS);
     } catch (e) {
       setFailure(authErrorMessage(e));
     } finally {
-      captcha.reset();
       setBusy(false);
     }
   }
@@ -111,7 +102,6 @@ export function ForgotPasswordDialog({
             />
           </form>
         )}
-        {captcha.widget}
         {sent ? (
           <Button
             variant="secondary"

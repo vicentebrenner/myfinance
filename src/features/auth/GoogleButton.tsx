@@ -1,129 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
-import { loadScript } from './loadScript';
-import { authErrorMessage, CAPTCHA_WAIT } from './authErrors';
-import { loadSupabase } from './client';
-import { LOCALE, tr } from '../../lib/i18n';
+import { useState } from 'react';
+import { Button } from '../../components/Button';
+import { signInWithGoogle } from '../../lib/auth';
+import { tr } from '../../lib/i18n';
+import { authErrorMessage } from './authErrors';
+import { rememberAfterLogin } from './client';
 
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize(options: {
-            client_id: string;
-            nonce: string;
-            callback: (response: { credential: string }) => void;
-            use_fedcm_for_prompt?: boolean;
-          }): void;
-          renderButton(el: HTMLElement, options: Record<string, unknown>): void;
-        };
-      };
-    };
+/** Leva para a tela do Google; a volta passa por /auth/callback. */
+export function GoogleButton({ from, onError }: { from: string; onError: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+
+  async function start() {
+    setBusy(true);
+    rememberAfterLogin(from);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      onError(authErrorMessage(error));
+      setBusy(false);
+    }
   }
-}
-
-const SCRIPT = 'https://accounts.google.com/gsi/client';
-
-function randomNonce() {
-  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
-}
-
-async function sha256Hex(text: string) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-interface Props {
-  clientId: string;
-  /** `undefined`: captcha desligado; `null`: ainda não resolvido. */
-  captchaToken: string | null | undefined;
-  text?: 'signin_with' | 'signup_with';
-  onSignedIn: () => void;
-  onError: (message: string) => void;
-}
-
-/**
- * Botão do Google no próprio site: assim a tela de login mostra o MyFinance, e não o Supabase.
- * O nonce vai com hash para o Google e puro para o Supabase conferir.
- */
-export function GoogleButton({
-  clientId,
-  captchaToken,
-  text = 'signin_with',
-  onSignedIn,
-  onError,
-}: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  // O callback do Google é registrado uma vez: lê sempre os valores atuais.
-  const latest = useRef({ captchaToken, onSignedIn, onError });
-  useEffect(() => {
-    latest.current = { captchaToken, onSignedIn, onError };
-  });
-
-  useEffect(() => {
-    let active = true;
-    const nonce = randomNonce();
-    Promise.all([loadScript(SCRIPT, !!window.google), sha256Hex(nonce)])
-      .then(([, hashed]) => {
-        if (!active || !ref.current || !window.google) return;
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          nonce: hashed,
-          use_fedcm_for_prompt: true,
-          callback: ({ credential }) => {
-            const { captchaToken: token, onSignedIn: done, onError: fail } = latest.current;
-            if (token === null) {
-              fail(CAPTCHA_WAIT);
-              return;
-            }
-            loadSupabase()
-              .then((supabase) =>
-                supabase.auth.signInWithIdToken({
-                  provider: 'google',
-                  token: credential,
-                  nonce,
-                  ...(token && { options: { captchaToken: token } }),
-                }),
-              )
-              .then(({ error }) => (error ? fail(authErrorMessage(error)) : done()))
-              .catch((e: unknown) => fail(authErrorMessage(e)));
-          },
-        });
-        window.google.accounts.id.renderButton(ref.current, {
-          type: 'standard',
-          theme: 'outline',
-          size: 'large',
-          shape: 'pill',
-          text,
-          logo_alignment: 'left',
-          locale: LOCALE,
-          width: ref.current.clientWidth || 320,
-        });
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [clientId, text]);
 
   return (
-    <>
-      {/* Esconde o botão provisório do Google, que aparece sem estilo até o iframe carregar. */}
-      <div
-        ref={ref}
-        className="flex h-12 items-center justify-center overflow-hidden [&>div>div:first-child]:invisible"
-      />
-      {failed && (
-        <p role="alert" className="text-sm text-danger">
-          {tr(
-            'O botão do Google não carregou. Confira a internet e recarregue a página.',
-            "The Google button didn't load. Check your internet connection and reload the page.",
-          )}
-        </p>
-      )}
-    </>
+    <Button variant="secondary" busy={busy} onClick={() => void start()}>
+      <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
+        <path
+          fill="#EA4335"
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.53 28.59A14.5 14.5 0 0 1 9.77 24c0-1.6.27-3.14.76-4.59l-7.98-6.19A23.99 23.99 0 0 0 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </svg>
+      {tr('Continuar com o Google', 'Continue with Google')}
+    </Button>
   );
 }

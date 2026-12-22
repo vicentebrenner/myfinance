@@ -16,7 +16,7 @@ select is_empty($$ select relname from pg_class
 select results_eq($$ select proname::text collate "default" from pg_proc
   where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype
     and has_function_privilege('anonymous', oid, 'execute') order by 1 $$,
-  array['cleanup_demo_users', 'create_demo_user', 'drop_pushes', 'keepalive', 'queue_pushes', 'take_pushes']::text[],
+  array['cleanup_demo_users', 'create_demo_user', 'drop_pushes', 'queue_pushes', 'take_pushes']::text[],
   'without an account: the demo and what the Worker calls');
 select is_empty($$ select proname from pg_proc
   where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef

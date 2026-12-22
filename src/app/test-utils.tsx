@@ -1,8 +1,8 @@
-import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { RouterProvider } from 'react-router';
 import { createAppRouter } from './router';
+import type { Session } from '../lib/auth';
 import { SessionContext } from './session';
 
 // As telas são lazy: carregar antes evita estourar o tempo de espera do findBy.
@@ -13,20 +13,15 @@ await Promise.all(
   }).map((load) => load()),
 );
 
-export const fakeSession = {
-  access_token: 't',
-  refresh_token: 'r',
-  expires_in: 3600,
-  token_type: 'bearer',
+export const fakeSession: Session = {
   user: {
     id: '00000000-0000-0000-0000-00000000000a',
     email: 'ana@exemplo.com',
-    user_metadata: { display_name: 'Ana' },
-    app_metadata: {},
-    aud: 'authenticated',
-    created_at: '2026-01-01T00:00:00Z',
+    name: 'Ana',
+    createdAt: '2026-01-01T00:00:00Z',
+    demo: false,
   },
-} as Session;
+};
 
 /** Renderiza o app num caminho sob /myfinance com uma sessão já resolvida. */
 export function renderAt(path: string, session: Session | null = null) {

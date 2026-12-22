@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import type { Transaction } from './api';
 
 /** Linha da lista: vem com a data de criação, usada para marcar o que entrou depois do fechamento. */
@@ -38,8 +38,8 @@ export function useTransactionList(filters: TransactionFilters) {
     enabled: !!userId,
     initialPageParam: undefined as Cursor | undefined,
     queryFn: async ({ pageParam }): Promise<ListedTransaction[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('list_transactions', {
+      const db = await loadDb();
+      const { data, error } = await db.rpc('list_transactions', {
         p_from: filters.from,
         p_to: filters.to,
         ...(filters.kind && { p_kind: filters.kind }),

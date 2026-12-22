@@ -7,7 +7,7 @@ import type { BudgetRow } from './api';
 import { BudgetForm } from './BudgetForm';
 
 const rpc = vi.fn();
-vi.mock('../auth/client', () => ({ loadSupabase: async () => ({ rpc }) }));
+vi.mock('../auth/client', () => ({ loadDb: async () => ({ rpc }) }));
 afterEach(() => vi.clearAllMocks());
 
 const row = {

@@ -16,14 +16,13 @@ import { DeleteAccountDialog } from '../features/account/DeleteAccountDialog';
 import { PasswordDialog } from '../features/account/PasswordDialog';
 import { useHasPassword } from '../features/account/useHasPassword';
 import { authErrorMessage } from '../features/auth/authErrors';
-import { appUrl, loadSupabase, signOutAndLeave } from '../features/auth/client';
+import { signOutAndLeave } from '../features/auth/client';
 import { ForgotPasswordDialog } from '../features/auth/ForgotPasswordDialog';
 import { parseForm, type FieldErrors } from '../features/auth/form';
 import { profileSchema } from '../features/auth/schemas';
 import { ExportDialog } from '../features/export/ExportDialog';
 import { useLastImport, useUndoImport } from '../features/import/api';
 import { ImportDialog } from '../features/import/ImportDialog';
-import { MfaSection } from '../features/mfa/MfaSection';
 import { LangToggle } from '../features/profile/LangToggle';
 import { useProfile, useUpdateProfile, type Profile } from '../features/profile/useProfile';
 import { PushToggle } from '../features/push/PushToggle';
@@ -77,7 +76,7 @@ type Open = 'password' | 'forgot' | 'import' | 'export' | 'delete';
 
 export function Settings() {
   const user = useSession().session?.user;
-  const demo = !!user?.is_anonymous;
+  const demo = !!user?.demo;
   const profile = useProfile();
   const update = useUpdateProfile();
   const hasPassword = useHasPassword();
@@ -129,11 +128,14 @@ export function Settings() {
                 {profile.data && (
                   <ProfileForm
                     profile={profile.data}
-                    email={user?.email}
+                    email={demo ? undefined : user?.email}
                     emailHint={
                       hasPassword === false
                         ? tr('É o e-mail da sua conta Google.', "It's your Google account email.")
-                        : undefined
+                        : tr(
+                            'É o e-mail que você usa para entrar.',
+                            'You use this email to sign in.',
+                          )
                     }
                   />
                 )}
@@ -145,19 +147,14 @@ export function Settings() {
                   <Button
                     variant="soft"
                     disabled={hasPassword === undefined}
-                    onClick={() => setOpen('password')}
+                    // Quem entrou pelo Google cria a senha pelo link do e-mail.
+                    onClick={() => setOpen(hasPassword ? 'password' : 'forgot')}
                   >
                     {hasPassword === false
                       ? tr('Criar senha', 'Create a password')
                       : tr('Trocar senha', 'Change password')}
                   </Button>
                 </Row>
-                <div className="flex flex-col gap-3 py-4">
-                  <h3 className="font-medium">
-                    {tr('Verificação em duas etapas', 'Two-step verification')}
-                  </h3>
-                  <MfaSection />
-                </div>
               </>
             )}
           </Group>
@@ -317,13 +314,7 @@ export function Settings() {
         </div>
       </div>
 
-      {open === 'password' && (
-        <PasswordDialog
-          hasPassword={hasPassword !== false}
-          onForgot={() => setOpen('forgot')}
-          onClose={close}
-        />
-      )}
+      {open === 'password' && <PasswordDialog onForgot={() => setOpen('forgot')} onClose={close} />}
       {open === 'forgot' && <ForgotPasswordDialog email={user?.email ?? ''} onClose={close} />}
       {open === 'import' && <ImportDialog onClose={close} />}
       {open === 'export' && <ExportDialog onClose={close} />}
@@ -342,54 +333,31 @@ function ProfileForm({
 }: {
   profile: Profile;
   email: string | undefined;
-  /** Com aviso, o e-mail é só leitura (conta que entra pelo Google). */
-  emailHint: string | undefined;
+  emailHint: string;
 }) {
   const update = useUpdateProfile();
   const toast = useToast();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
-  const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [changed, setChanged] = useState(false);
 
   function check(form: HTMLFormElement) {
     const data = new FormData(form);
-    setChanged(
-      data.get('displayName') !== (profile.display_name ?? '') ||
-        (!!email && data.get('email') !== email),
-    );
+    setChanged(data.get('displayName') !== (profile.display_name ?? ''));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const parsed = parseForm(
-      email ? profileSchema : profileSchema.pick({ displayName: true }),
-      form,
-    );
+    const parsed = parseForm(profileSchema, form);
     setErrors(parsed.errors ?? {});
     setFailure(undefined);
-    setNotice(undefined);
     if (!parsed.data) return;
-    const next = email && String(new FormData(form).get('email')).trim();
     setBusy(true);
     try {
       await update.mutateAsync({ display_name: parsed.data.displayName });
-      if (next && next.toLowerCase() !== email?.toLowerCase()) {
-        const { auth } = await loadSupabase();
-        const { error } = await auth.updateUser(
-          { email: next },
-          { emailRedirectTo: appUrl('/auth/callback') },
-        );
-        if (error) throw error;
-        setNotice(
-          tr(
-            `Para trocar o e-mail, confirme pelos links que enviamos para ${email} e ${next}.`,
-            `To change your email, confirm it through the links we sent to ${email} and ${next}.`,
-          ),
-        );
-      } else toast.show(tr('Salvo.', 'Saved.'));
+      toast.show(tr('Salvo.', 'Saved.'));
       setChanged(false);
     } catch (e) {
       setFailure(errorMessage(e));
@@ -406,7 +374,6 @@ function ProfileForm({
       className="flex flex-col gap-4"
     >
       {failure && <Alert tone="error">{failure}</Alert>}
-      {notice && <Alert tone="success">{notice}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={tr('Nome', 'Name')}
@@ -423,9 +390,8 @@ function ProfileForm({
             type="email"
             autoComplete="email"
             defaultValue={email}
-            readOnly={!!emailHint}
+            readOnly
             hint={emailHint}
-            error={errors.email}
           />
         )}
       </div>

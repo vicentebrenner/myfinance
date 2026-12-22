@@ -24,8 +24,8 @@ export function DemoNotice() {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  if (!user?.is_anonymous) return null;
-  const expired = now - Date.parse(user.created_at) > DAY_MS;
+  if (!user?.demo) return null;
+  const expired = now - Date.parse(user.createdAt) > DAY_MS;
 
   function leave(path: string) {
     setError(undefined);

@@ -19,7 +19,7 @@ function chain(data: () => unknown) {
 }
 
 vi.mock('../auth/client', () => ({
-  loadSupabase: async () => ({ from: () => chain(() => categories), rpc }),
+  loadDb: async () => ({ from: () => chain(() => categories), rpc }),
 }));
 
 afterEach(() => vi.clearAllMocks());

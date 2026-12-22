@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { greeting, PASSWORD, newEmail, signIn, signOut, signUpConfirmed } from './helpers';
-import { countMessagesFor, latestLinkFor, latestMessageFor } from './mailpit';
+import { greeting, PASSWORD, signIn, signOut, signUpConfirmed } from './helpers';
 
 test('changing the name shows on the home', async ({ page }) => {
   await signUpConfirmed(page);
@@ -103,27 +102,8 @@ test('changing the password asks for the current one and the new one works', asy
   await dialog.getByLabel('Nova senha').fill('nova12345');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByText(/^Senha salva/)).toBeVisible();
-  await expect
-    .poll(async () => (await latestMessageFor(email)).Subject)
-    .toBe('Sua senha do MyFinance foi trocada');
   await signOut(page);
   await signIn(page, email, 'nova12345');
-  await expect(greeting(page)).toBeVisible();
-});
-
-test('the email only changes after both links', async ({ page }) => {
-  const email = await signUpConfirmed(page);
-  const next = newEmail();
-  const before = await countMessagesFor(email);
-  await page.goto('./configuracoes');
-  await page.getByLabel('E-mail').fill(next);
-  await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText(/confirme pelos links que enviamos/)).toBeVisible();
-  await page.goto(await latestLinkFor(email, before));
-  await expect(page.getByRole('heading', { name: 'Falta um link' })).toBeVisible();
-  await page.goto(await latestLinkFor(next));
-  await signOut(page);
-  await signIn(page, next);
   await expect(greeting(page)).toBeVisible();
 });
 

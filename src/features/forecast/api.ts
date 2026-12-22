@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import type { Database } from '../../types/database';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 export type ForecastMonth = Database['public']['Functions']['forecast']['Returns'][number];
 
@@ -12,8 +12,8 @@ export function useForecast() {
     queryKey: ['summary', userId, 'forecast'],
     enabled: !!userId,
     queryFn: async (): Promise<ForecastMonth[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('forecast');
+      const db = await loadDb();
+      const { data, error } = await db.rpc('forecast');
       if (error) throw error;
       return data;
     },

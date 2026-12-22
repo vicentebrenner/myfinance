@@ -45,8 +45,8 @@ function chain(table: string) {
     );
   return builder;
 }
-vi.mock('../../lib/supabase', () => ({
-  supabase: { rpc, from: (table: string) => chain(table), auth: {} },
+vi.mock('../../lib/db', () => ({
+  db: { rpc, from: (table: string) => chain(table) },
 }));
 
 afterEach(() => {

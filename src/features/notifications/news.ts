@@ -22,9 +22,9 @@ export const NEWS: News = {
 };
 
 export function pendingNews(
-  user: { created_at: string; is_anonymous?: boolean | undefined } | undefined,
+  user: { createdAt: string; demo: boolean } | undefined,
   seen: string | null | undefined,
 ): News | undefined {
-  if (!user || user.is_anonymous || seen === undefined) return undefined;
-  return user.created_at.slice(0, 10) < NEWS.since && seen !== NEWS.id ? NEWS : undefined;
+  if (!user || user.demo || seen === undefined) return undefined;
+  return user.createdAt.slice(0, 10) < NEWS.since && seen !== NEWS.id ? NEWS : undefined;
 }

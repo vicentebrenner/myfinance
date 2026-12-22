@@ -1,4 +1,4 @@
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 const PAGE = 1000;
 
@@ -17,20 +17,20 @@ export async function fetchAll<T>(page: Page<T>): Promise<T[]> {
 }
 
 async function fetchCategories() {
-  const supabase = await loadSupabase();
-  return fetchAll((f, t) => supabase.from('categories').select('*').order('id').range(f, t));
+  const db = await loadDb();
+  return fetchAll((f, t) => db.from('categories').select('*').order('id').range(f, t));
 }
 
 async function fetchTransactions() {
-  const supabase = await loadSupabase();
+  const db = await loadDb();
   return fetchAll((f, t) =>
-    supabase.from('transactions').select('*').order('occurred_on').order('id').range(f, t),
+    db.from('transactions').select('*').order('occurred_on').order('id').range(f, t),
   );
 }
 
 /** Todas as tabelas do usuário, com os nomes do banco. O RLS só devolve o que é dele. */
 async function fetchEverything() {
-  const supabase = await loadSupabase();
+  const db = await loadDb();
   const [
     profiles,
     categories,
@@ -46,12 +46,12 @@ async function fetchEverything() {
     closing_adjustments,
     notification_reads,
   ] = await Promise.all([
-    fetchAll((f, t) => supabase.from('profiles').select('*').order('user_id').range(f, t)),
+    fetchAll((f, t) => db.from('profiles').select('*').order('user_id').range(f, t)),
     fetchCategories(),
     fetchTransactions(),
-    fetchAll((f, t) => supabase.from('recurring_items').select('*').order('id').range(f, t)),
+    fetchAll((f, t) => db.from('recurring_items').select('*').order('id').range(f, t)),
     fetchAll((f, t) =>
-      supabase
+      db
         .from('recurring_amounts')
         .select('*')
         .order('item_id')
@@ -59,28 +59,23 @@ async function fetchEverything() {
         .range(f, t),
     ),
     fetchAll((f, t) =>
-      supabase.from('recurring_overrides').select('*').order('item_id').order('month').range(f, t),
+      db.from('recurring_overrides').select('*').order('item_id').order('month').range(f, t),
     ),
     fetchAll((f, t) =>
-      supabase.from('recurring_payments').select('*').order('item_id').order('month').range(f, t),
+      db.from('recurring_payments').select('*').order('item_id').order('month').range(f, t),
     ),
     fetchAll((f, t) =>
-      supabase.from('budgets').select('*').order('month').order('category_id').range(f, t),
+      db.from('budgets').select('*').order('month').order('category_id').range(f, t),
     ),
-    fetchAll((f, t) => supabase.from('savings_goals').select('*').order('id').range(f, t)),
+    fetchAll((f, t) => db.from('savings_goals').select('*').order('id').range(f, t)),
     fetchAll((f, t) =>
-      supabase.from('savings_movements').select('*').order('occurred_on').order('id').range(f, t),
+      db.from('savings_movements').select('*').order('occurred_on').order('id').range(f, t),
     ),
-    fetchAll((f, t) => supabase.from('month_closings').select('*').order('month').range(f, t)),
+    fetchAll((f, t) => db.from('month_closings').select('*').order('month').range(f, t)),
     fetchAll((f, t) =>
-      supabase
-        .from('closing_adjustments')
-        .select('*')
-        .order('month')
-        .order('category_id')
-        .range(f, t),
+      db.from('closing_adjustments').select('*').order('month').order('category_id').range(f, t),
     ),
-    fetchAll((f, t) => supabase.from('notification_reads').select('*').order('key').range(f, t)),
+    fetchAll((f, t) => db.from('notification_reads').select('*').order('key').range(f, t)),
   ]);
   return {
     profiles,

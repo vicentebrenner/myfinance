@@ -10,7 +10,7 @@ function chain() {
   builder.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null });
   return builder;
 }
-vi.mock('../lib/supabase', () => ({ supabase: { rpc, from: () => chain(), auth: {} } }));
+vi.mock('../lib/db', () => ({ db: { rpc, from: () => chain() } }));
 
 describe('Transactions interval', () => {
   it('refuses a start date after the end date', async () => {

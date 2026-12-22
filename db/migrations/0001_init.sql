@@ -3,6 +3,12 @@ SET check_function_bodies = false;
 
 CREATE SCHEMA ops;
 
+-- Migrações já aplicadas (db/migrate.sh).
+create table ops.migrations (
+  name text primary key,
+  applied_at timestamptz not null default now()
+);
+
 CREATE SCHEMA private;
 
 -- Quem está pedindo. Lê o token direto: o auth.uid() do Neon volta vazio na primeira chamada de cada
@@ -618,12 +624,6 @@ CREATE FUNCTION public.goal_withdraw(p_id uuid, p_goal uuid, p_amount_cents bigi
   select private.add_movement(p_id, p_goal, 'withdrawal', p_amount_cents, p_on);
 $$;
 
-CREATE FUNCTION public.keepalive() RETURNS void
-    LANGUAGE sql SECURITY DEFINER
-    SET search_path TO ''
-    AS $$
-  update ops.heartbeat set pinged_at = now() where id = 1;
-$$;
 
 CREATE TABLE public.transactions (
     id uuid NOT NULL,
@@ -1974,8 +1974,6 @@ GRANT ALL ON FUNCTION public.goal_deposit(p_id uuid, p_goal uuid, p_amount_cents
 REVOKE ALL ON FUNCTION public.goal_withdraw(p_id uuid, p_goal uuid, p_amount_cents bigint, p_on date) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.goal_withdraw(p_id uuid, p_goal uuid, p_amount_cents bigint, p_on date) TO authenticated;
 
-REVOKE ALL ON FUNCTION public.keepalive() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.keepalive() TO anonymous;
 
 GRANT SELECT,DELETE ON TABLE public.transactions TO authenticated;
 
@@ -2218,7 +2216,7 @@ $$;
 revoke all on function public.create_demo_user(text) from public;
 grant execute on function public.create_demo_user(text) to anonymous;
 
--- O Worker chama de hora em hora. Os dados vão junto pela cascata.
+-- O Worker chama a cada 3 horas. Os dados vão junto pela cascata.
 create function public.cleanup_demo_users(p_secret text) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -2228,6 +2226,8 @@ begin
   delete from neon_auth."user" u using private.demo_users d
   where d.user_id = u.id and d.created_at < now() - interval '24 hours';
   get diagnostics v_count = row_count;
+  -- O cron-health confere por aqui se a limpeza está rodando.
+  update ops.heartbeat set pinged_at = now() where id = 1;
   return v_count;
 end;
 $$;

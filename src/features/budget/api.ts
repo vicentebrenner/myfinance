@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import type { Database } from '../../types/database';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 type Functions = Database['public']['Functions'];
 // Os tipos gerados não marcam colunas nulas de função: sem teto, budget_cents vem nulo.
@@ -17,8 +17,8 @@ export function useBudgetStatus(month: string) {
     queryKey: ['budget', userId, month],
     enabled: !!userId,
     queryFn: async (): Promise<BudgetRow[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('budget_status', { p_month: month });
+      const db = await loadDb();
+      const { data, error } = await db.rpc('budget_status', { p_month: month });
       if (error) throw error;
       return data;
     },
@@ -32,8 +32,8 @@ export function useMonthSummary(month: string) {
     queryKey: ['summary', userId, month],
     enabled: !!userId,
     queryFn: async (): Promise<MonthSummary> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('month_summary', { p_month: month });
+      const db = await loadDb();
+      const { data, error } = await db.rpc('month_summary', { p_month: month });
       if (error) throw error;
       return data[0]!;
     },
@@ -56,8 +56,8 @@ function useBudgetMutation<T, R>(run: (input: T) => Promise<R>) {
 export function useSetBudget() {
   return useBudgetMutation(
     async (args: { p_category_id: string; p_month: string; p_amount_cents: number }) => {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.rpc('set_budget', args);
+      const db = await loadDb();
+      const { error } = await db.rpc('set_budget', args);
       if (error) throw error;
     },
   );
@@ -65,8 +65,8 @@ export function useSetBudget() {
 
 export function useDeleteBudget() {
   return useBudgetMutation(async ({ categoryId, month }: { categoryId: string; month: string }) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase
+    const db = await loadDb();
+    const { error } = await db
       .from('budgets')
       .delete()
       .eq('category_id', categoryId)
@@ -78,8 +78,8 @@ export function useDeleteBudget() {
 /** Copia os tetos do mês anterior que ainda não existem; devolve quantos criou. */
 export function useCopyBudget() {
   return useBudgetMutation(async (args: { p_from: string; p_to: string }) => {
-    const supabase = await loadSupabase();
-    const { data, error } = await supabase.rpc('copy_budget', args);
+    const db = await loadDb();
+    const { data, error } = await db.rpc('copy_budget', args);
     if (error) throw error;
     return data;
   });

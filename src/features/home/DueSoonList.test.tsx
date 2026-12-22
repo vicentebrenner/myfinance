@@ -8,7 +8,7 @@ import { ToastProvider } from '../../components/Toast';
 import { DueSoonList } from './DueSoonList';
 
 const rpc = vi.fn();
-vi.mock('../auth/client', () => ({ loadSupabase: async () => ({ rpc }) }));
+vi.mock('../auth/client', () => ({ loadDb: async () => ({ rpc }) }));
 
 afterEach(() => {
   vi.useRealTimers();

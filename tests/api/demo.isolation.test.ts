@@ -1,15 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
 import { expect, it } from 'vitest';
-import type { Database } from '../../src/types/database';
-import { createTestUser } from './helpers';
-
-function anonymousClient() {
-  return createClient<Database>(
-    process.env.VITE_SUPABASE_URL!,
-    process.env.VITE_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false } },
-  );
-}
+import { createDemoUser, createTestUser } from './helpers';
 
 it('anonymous demo sees only its own fictional data', async () => {
   const a = await createTestUser(`a-${crypto.randomUUID()}@test.local`);
@@ -23,16 +13,14 @@ it('anonymous demo sees only its own fictional data', async () => {
   });
   expect(own.error).toBeNull();
 
-  const demo = anonymousClient();
-  const signIn = await demo.auth.signInAnonymously();
-  expect(signIn.error).toBeNull();
+  const demo = await createDemoUser();
   expect((await demo.rpc('seed_demo_data')).error).toBeNull();
 
   const rows = (await demo.from('transactions').select('user_id')).data!;
   expect(rows.length).toBeGreaterThan(0);
-  expect(new Set(rows.map((r) => r.user_id))).toEqual(new Set([signIn.data.user!.id]));
+  expect(new Set(rows.map((r) => r.user_id))).toEqual(new Set([demo.userId]));
 
-  const cleanup = await demo.rpc('cleanup_anonymous_users');
+  const cleanup = await demo.rpc('cleanup_demo_users', { p_secret: '' });
   expect(cleanup.error).not.toBeNull();
 });
 
@@ -42,18 +30,8 @@ it('a real account cannot run the demo seed', async () => {
   expect((await real.from('transactions').select('id')).data).toEqual([]);
 });
 
-it('the demo never becomes a real account', async () => {
-  const demo = anonymousClient();
-  expect((await demo.auth.signInAnonymously()).error).toBeNull();
-  const changed = await demo.auth.updateUser({ email: `x-${crypto.randomUUID()}@test.local` });
-  expect(changed.error).not.toBeNull();
-  const changedPassword = await demo.auth.updateUser({ password: 'senha1234' });
-  expect(changedPassword.error).not.toBeNull();
-});
-
 it('two seeds at the same time create the data only once', async () => {
-  const demo = anonymousClient();
-  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const demo = await createDemoUser();
   const results = await Promise.all([demo.rpc('seed_demo_data'), demo.rpc('seed_demo_data')]);
   expect(results.map((r) => r.error)).toEqual([null, null]);
   const items = await demo.from('recurring_items').select('id');
@@ -61,8 +39,7 @@ it('two seeds at the same time create the data only once', async () => {
 });
 
 it('the seed date cannot be chosen through the API', async () => {
-  const demo = anonymousClient();
-  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const demo = await createDemoUser();
   const old = await demo.rpc('seed_demo_data', { p_today: '2020-01-01' } as never);
   expect(old.error).not.toBeNull();
   const hidden = await demo.schema('private' as never).rpc(
@@ -76,8 +53,7 @@ it('the seed date cannot be chosen through the API', async () => {
 });
 
 it('parallel inserts at the demo limit do not go past it', async () => {
-  const demo = anonymousClient();
-  expect((await demo.auth.signInAnonymously()).error).toBeNull();
+  const demo = await createDemoUser();
   const row = () => ({
     id: crypto.randomUUID(),
     kind: 'income' as const,

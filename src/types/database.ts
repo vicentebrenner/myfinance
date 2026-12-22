@@ -3,25 +3,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "graphql_public": {
-          Tables: {
-            [_ in never]: never
-          }
-          Views: {
-            [_ in never]: never
-          }
-          Functions: {
-            "graphql":
-{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
-                           }
-          }
-          Enums: {
-            [_ in never]: never
-          }
-          CompositeTypes: {
-            [_ in never]: never
-          }
-        },"public": {
+  "public": {
           Tables: {
             "budgets": {
                   Row: {
@@ -278,8 +260,8 @@ isOneToOne: false
               "budget_cents": number,"category_id": string,"name": string,"sort_order": number,"spent_cents": number,"status": string
             }[]
                            },
-"cleanup_anonymous_users":
-{ Args: Record<PropertyKey, never>; Returns: number
+"cleanup_demo_users":
+{ Args: { "p_secret": string }; Returns: number
                            },
 "close_goal":
 { Args: { "p_goal": string }; Returns: undefined
@@ -290,6 +272,11 @@ isOneToOne: false
 "copy_budget":
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
+"create_demo_user":
+{ Args: { "p_language"?: string }; Returns: {
+              "email": string,"password": string
+            }[]
+                           },
 "create_recurring_item":
 { Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
@@ -297,13 +284,16 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "delete_my_account":
-{ Args: { "p_password"?: string }; Returns: undefined
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "drop_pushes":
 { Args: { "p_endpoints": (string)[],"p_secret": string }; Returns: undefined
                            },
 "end_recurring_item":
 { Args: { "p_item": string,"p_last_month": string }; Returns: undefined
+                           },
+"ensure_profile":
+{ Args: { "p_language"?: string }; Returns: undefined
                            },
 "forecast":
 { Args: { "p_months"?: number,"p_today"?: string }; Returns: {
@@ -318,9 +308,6 @@ isOneToOne: false
                            },
 "has_password":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"keepalive":
-{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "list_transactions":
 { Args: { "p_after_amount"?: number,"p_after_date"?: string,"p_after_id"?: string,"p_category_id"?: string,"p_from": string,"p_kind"?: string,"p_limit"?: number,"p_search"?: string,"p_sort"?: string,"p_to": string }; Returns: {
@@ -366,6 +353,9 @@ isOneToOne: false
 { Args: { "p_today"?: string }; Returns: {
               "amount_cents": number,"due_on": string,"key": string,"kind": string,"month": string,"name": string,"ref_id": string
             }[]
+                           },
+"queue_pushes":
+{ Args: { "p_secret": string,"p_today"?: string }; Returns: undefined
                            },
 "recurring_commitments":
 { Args: { "p_month": string,"p_to"?: string }; Returns: {
@@ -540,11 +530,7 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "graphql_public": {
-          Enums: {
-            
-          }
-        },"public": {
+  "public": {
           Enums: {
             
           }

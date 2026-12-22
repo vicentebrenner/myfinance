@@ -13,7 +13,7 @@ const dismissKey = (month: string) => `myfinance:closing-dismissed:${month.slice
 
 /** Sugere fechar o mês anterior, se ele teve movimento e ainda não foi fechado. Na demonstração, não. */
 export function CloseSuggestion() {
-  const demo = useSession().session?.user.is_anonymous;
+  const demo = useSession().session?.user.demo;
   const previous = addMonths(monthOf(todaySP()), -1);
   const summary = useMonthSummary(previous).data;
   const closings = useClosings().data;

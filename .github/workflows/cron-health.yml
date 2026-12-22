@@ -1,8 +1,7 @@
 name: Cron health
 
-# Confere uma vez por dia a limpeza da demonstração (pg_cron em produção) e se a API ainda exige
-# o código de quem ligou a verificação em duas etapas.
-# Se falhou nas últimas 26 h ou não roda há mais de 2 h, o job falha e o GitHub manda e-mail.
+# Confere uma vez por dia se o Worker está limpando a demonstração (roda a cada 3 h) e se o site abre.
+# Se falhar, o GitHub manda e-mail.
 on:
   schedule:
     - cron: '30 12 * * *'
@@ -14,30 +13,15 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Os segredos do Supabase ficam no Environment production (só a main roda nele).
+    # O segredo do banco fica no Environment production (só a main roda nele).
     environment: production
     steps:
-      - name: Query cron.job_run_details through the Management API
+      - name: Check the last demo cleanup
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
         run: |
-          query="select coalesce(count(*) filter (where d.status = 'failed'), 0)::int as failed,
-            coalesce(max(d.end_time) filter (where d.status = 'succeeded') > now() - interval '2 hours', false) as recent_ok,
-            (select coalesce('pgrst.db_pre_request=private.require_mfa' = any(rolconfig), false)
-              from pg_roles where rolname = 'authenticator') as mfa_enforced
-            from cron.job j
-            left join cron.job_run_details d on d.jobid = j.jobid and d.start_time > now() - interval '26 hours'
-            where j.jobname = 'cleanup-anonymous-users'"
-          result=$(jq -n --arg q "$query" '{query: $q}' | curl -sf -X POST \
-            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            -H 'Content-Type: application/json' -d @-)
-          echo "$result"
-          echo "$result" | jq -e 'length == 1 and .[0].failed == 0 and .[0].recent_ok == true' > /dev/null \
-            || { echo '::error::cleanup-anonymous-users falhou ou não rodou nas últimas 2 h'; exit 1; }
-          echo "$result" | jq -e '.[0].mfa_enforced == true' > /dev/null \
-            || { echo '::error::a API não está exigindo a verificação em duas etapas'; exit 1; }
+          ok=$(psql "$DATABASE_URL" -XAtc "select pinged_at > now() - interval '7 hours' from ops.heartbeat")
+          [ "$ok" = t ] || { echo '::error::a limpeza da demonstração não roda há mais de 7 h'; exit 1; }
 
   # Abre o site no ar: páginas, cabeçalhos, imagem de prévia, sitemap e telas de conta.
   site:

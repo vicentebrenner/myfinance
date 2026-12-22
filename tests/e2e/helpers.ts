@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { latestLinkFor } from './mailpit';
+import { latestLinkFor } from '../mails';
 
 export const PASSWORD = 'senha1234';
 

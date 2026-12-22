@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PATTERNS = ['service_role', 'SUPABASE_DB_PASSWORD', '-----BEGIN'];
+const PATTERNS = ['service_role', 'postgresql://', 'napi_', '-----BEGIN'];
 // Chave secreta nova: o prefixo seguido do valor. O prefixo sozinho aparece no supabase-js,
 // que usa o texto para reconhecer (e recusar no navegador) esse tipo de chave.
 const SECRET_KEY = /sb_secret_[A-Za-z0-9_-]{20,}/;

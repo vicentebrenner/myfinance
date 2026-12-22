@@ -1,5 +1,5 @@
 // Prints do README com os dados fictícios da demonstração.
-// Uso: com `npx supabase start` e `npm run dev` rodando, `npm run screenshots`.
+// Uso: com `npm run db:start` e `npm run dev` rodando, `npm run screenshots`.
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';

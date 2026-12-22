@@ -4,19 +4,14 @@ services:
   - type: web
     runtime: static
     name: myfinance
-    # Falha o build se o bundle tiver algo com cara de segredo (ex.: service_role colada por engano).
+    # Falha o build se o bundle tiver algo com cara de segredo.
     buildCommand: npm ci && npm run build && node scripts/check-dist-secrets.mjs
     staticPublishPath: ./dist
     # O deploy é disparado pelo deploy.yml, só depois da migration aprovada.
     autoDeployTrigger: 'off'
     envVars:
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_ANON_KEY
-        sync: false
-      - key: VITE_TURNSTILE_SITE_KEY
-        sync: false
-      - key: VITE_GOOGLE_CLIENT_ID
+      # Endereço público da Data API do Neon.
+      - key: VITE_DATA_API_URL
         sync: false
       # Público: só permite enviar erros, e só a partir do nosso domínio.
       - key: VITE_SENTRY_DSN
@@ -32,7 +27,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://accounts.google.com/gsi/client; frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/; connect-src 'self' https://nlecgmzfnfcbsbgouxsi.supabase.co wss://nlecgmzfnfcbsbgouxsi.supabase.co https://accounts.google.com/gsi/ https://brasilapi.com.br https://o4512050795315200.ingest.us.sentry.io; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        value: "default-src 'self'; script-src 'self'; frame-src 'none'; connect-src 'self' https://*.apirest.c-2.sa-east-1.aws.neon.tech https://brasilapi.com.br https://o4512050795315200.ingest.us.sentry.io; img-src 'self' data: blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000

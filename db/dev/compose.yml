@@ -1,0 +1,33 @@
+# Banco local do MyFinance: npm run db:start / db:stop
+name: myfinance-dev
+services:
+  db:
+    build: .
+    environment: { POSTGRES_HOST_AUTH_METHOD: trust }
+    ports: ['127.0.0.1:54322:5432']
+    volumes:
+      - ..:/db:ro
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 1s
+      retries: 60
+  api:
+    image: public.ecr.aws/supabase/postgrest:v16.8
+    environment:
+      PGRST_DB_URI: postgres://authenticator@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_JWT_SECRET: segredo-local-so-para-desenvolvimento
+    ports: ['127.0.0.1:54321:3000']
+    depends_on: { db: { condition: service_healthy } }
+  auth:
+    image: node:24-alpine
+    working_dir: /app
+    command: node db/dev/auth-server.mjs
+    ports: ['127.0.0.1:54323:54323']
+    volumes: ['../..:/app:ro']
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:54323/auth/ok
+      interval: 1s
+      retries: 60

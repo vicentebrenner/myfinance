@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { tr } from '../../lib/i18n';
-import { codeSchema } from '../mfa/codeSchema';
 
 const email = z.string().trim().email(tr('Digite um e-mail válido.', 'Enter a valid email.'));
 
@@ -22,7 +21,7 @@ const displayName = z
 
 export const emailSchema = z.object({ email });
 
-export const profileSchema = z.object({ displayName, email });
+export const profileSchema = z.object({ displayName });
 
 export const signInSchema = z.object({
   email,
@@ -45,12 +44,7 @@ export const newPasswordSchema = z
     path: ['confirmPassword'],
   });
 
-/** Trocar a senha: a atual só para quem já tem, o código só com duas etapas. */
-export const changePasswordSchema = (ask: { current: boolean; code: boolean }) =>
-  z.object({
-    current: ask.current
-      ? z.string().min(1, tr('Digite a senha atual.', 'Enter your current password.'))
-      : z.string().default(''),
-    password,
-    code: ask.code ? codeSchema : z.string().default(''),
-  });
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, tr('Digite a senha atual.', 'Enter your current password.')),
+  password,
+});

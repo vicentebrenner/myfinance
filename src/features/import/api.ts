@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { decodeText, parseCsv } from '../../lib/csv';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import { fetchAll } from '../export/exportData';
 import type { Json } from '../../types/database';
 import type { Restored } from './backup';
@@ -22,9 +22,9 @@ export async function readFile(file: File): Promise<Sheet[]> {
 /** O que já existe na conta no período do arquivo, para marcar os repetidos. */
 export async function fetchExisting(rows: ImportRow[]) {
   const dates = rows.map((r) => r.occurred_on).sort();
-  const supabase = await loadSupabase();
+  const db = await loadDb();
   return fetchAll((from, to) =>
-    supabase
+    db
       .from('transactions')
       .select('occurred_on, kind, amount_cents, description')
       .gte('occurred_on', dates[0]!)
@@ -36,8 +36,8 @@ export async function fetchExisting(rows: ImportRow[]) {
 
 /** Fixos e receitas sem fim que a conta já tem. */
 export async function fetchFixed() {
-  const supabase = await loadSupabase();
-  const { data, error } = await supabase
+  const db = await loadDb();
+  const { data, error } = await db
     .from('recurring_items')
     .select('name, kind')
     .is('end_month', null);
@@ -64,14 +64,14 @@ function useImportMutation<T, R>(run: (input: T) => Promise<R>) {
 }
 
 async function undo(importId: string) {
-  const supabase = await loadSupabase();
-  const { error } = await supabase.from('transactions').delete().eq('import_id', importId);
+  const db = await loadDb();
+  const { error } = await db.from('transactions').delete().eq('import_id', importId);
   if (error) throw error;
 }
 
 async function fetchNames() {
-  const supabase = await loadSupabase();
-  const { data, error } = await supabase.from('categories').select('id, name, sort_order');
+  const db = await loadDb();
+  const { data, error } = await db.from('categories').select('id, name, sort_order');
   if (error) throw error;
   return data;
 }
@@ -81,9 +81,9 @@ async function ensureCategories(rows: Categorized[]) {
   let categories = await fetchNames();
   const missing = missingCategories(rows, categories);
   if (missing.length > 0) {
-    const supabase = await loadSupabase();
+    const db = await loadDb();
     const last = Math.max(0, ...categories.map((c) => c.sort_order));
-    const { error } = await supabase
+    const { error } = await db
       .from('categories')
       // Cor e ícone são preenchidos no banco, pelo nome.
       .insert(missing.map((name, i) => ({ name, sort_order: last + i + 1 })) as never);
@@ -97,7 +97,7 @@ async function ensureCategories(rows: Categorized[]) {
 export function useImport() {
   return useImportMutation(
     async ({ rows, fallbackId }: { rows: ImportRow[]; fallbackId: string }) => {
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       const byName = await ensureCategories(rows);
 
       const importId = crypto.randomUUID();
@@ -112,7 +112,7 @@ export function useImport() {
           kind === 'income' ? null : (byName.get(plain(categoryName ?? '')) ?? fallbackId),
       }));
       for (let i = 0; i < lines.length; i += BATCH) {
-        const { error } = await supabase.from('transactions').insert(lines.slice(i, i + BATCH));
+        const { error } = await db.from('transactions').insert(lines.slice(i, i + BATCH));
         if (!error) continue;
         if (i > 0) await undo(importId);
         throw error;
@@ -123,8 +123,8 @@ export function useImport() {
 }
 
 async function undoFixed(ids: string[]) {
-  const supabase = await loadSupabase();
-  const { error } = await supabase.from('recurring_items').delete().in('id', ids);
+  const db = await loadDb();
+  const { error } = await db.from('recurring_items').delete().in('id', ids);
   if (error) throw error;
 }
 
@@ -140,12 +140,12 @@ export function useImportFixed() {
       fallbackId: string;
       month: string;
     }) => {
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       const byName = await ensureCategories(rows);
       const ids: string[] = [];
       for (const r of rows) {
         const id = crypto.randomUUID();
-        const { error } = await supabase.rpc('create_recurring_item', {
+        const { error } = await db.rpc('create_recurring_item', {
           p_id: id,
           p_kind: r.kind,
           p_schedule: 'open_ended',
@@ -175,8 +175,8 @@ export function useUndoFixed() {
 /** Traz do backup o que falta na conta. O banco faz tudo de uma vez: se algo falhar, nada entra. */
 export function useRestoreBackup() {
   return useImportMutation(async (data: Json) => {
-    const supabase = await loadSupabase();
-    const { data: restored, error } = await supabase.rpc('restore_backup', { p_data: data });
+    const db = await loadDb();
+    const { data: restored, error } = await db.rpc('restore_backup', { p_data: data });
     // Classes 22 e 23 do Postgres: dado inválido ou que quebra uma regra da tabela.
     if (error && /^2[23]/.test(error.code)) throw new Error('invalid_backup');
     if (error) throw error;
@@ -195,8 +195,8 @@ export function useLastImport() {
     queryKey: ['transactions', userId, 'last-import'],
     enabled: !!userId,
     queryFn: async () => {
-      const supabase = await loadSupabase();
-      const last = await supabase
+      const db = await loadDb();
+      const last = await db
         .from('transactions')
         .select('import_id, created_at')
         .not('import_id', 'is', null)
@@ -205,7 +205,7 @@ export function useLastImport() {
       if (last.error) throw last.error;
       const row = last.data[0];
       if (!row?.import_id) return null;
-      const { count, error } = await supabase
+      const { count, error } = await db
         .from('transactions')
         .select('id', { count: 'exact', head: true })
         .eq('import_id', row.import_id);

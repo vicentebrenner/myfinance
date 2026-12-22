@@ -21,7 +21,7 @@ Live at [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). T
 - **Fixed costs and income:** recurring bills and installments, with one tap to mark as paid.
 - **Budget and savings goals:** a cap per category and goals to save towards.
 - **Closing and forecast:** close the month, see the history and the months ahead.
-- **Account:** e-mail or Google sign-in, two-step verification, light and dark themes, Portuguese and English, four currencies, spreadsheet import (CSV or Excel), data export and backup restore.
+- **Account:** e-mail or Google sign-in, light and dark themes, Portuguese and English, four currencies, spreadsheet import (CSV or Excel), data export and backup restore.
 
 ## Architecture
 
@@ -29,8 +29,9 @@ Live at [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). T
 flowchart LR
   U[Browser] --> CF[Cloudflare Worker]
   CF --> R[Render<br/>static site]
-  U -->|supabase-js + RLS| S[(Supabase<br/>Postgres + Auth)]
-  S -->|hourly pg_cron| S
+  CF -->|/api/auth| S
+  U -->|RLS| S[(Neon<br/>Postgres + Auth)]
+  CF -->|cron| S
   GH[GitHub Actions] -->|migrations and deploy| S
   GH --> R
 ```
@@ -39,7 +40,7 @@ A static SPA with no custom API: Postgres holds the financial rules and RLS isol
 
 ## Stack
 
-React 19, Vite and TypeScript · Tailwind 4 · TanStack Query · Supabase (Postgres, Auth, RLS, pg_cron) · Render · Cloudflare Workers · Vitest, Playwright, axe and pgTAP · GitHub Actions, CodeQL, Dependabot and Lighthouse CI
+React 19, Vite and TypeScript · Tailwind 4 · TanStack Query · Neon (Postgres, Auth, Data API, RLS) · Render · Cloudflare Workers · Vitest, Playwright, axe and pgTAP · GitHub Actions, CodeQL, Dependabot and Lighthouse CI
 
 ## Run locally
 
@@ -49,12 +50,12 @@ You need Node.js LTS, Git and Docker running.
 git clone https://github.com/vicentebrenner/myfinance.git
 cd myfinance
 npm ci
-npx supabase start
+npm run db:start
 Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Fill `.env.local` with the `API URL` and publishable key printed by `supabase start`, then open http://localhost:5173/myfinance/.
+Open http://localhost:5173/myfinance/.
 
 Tests: `npm test` (unit), `npm run db:test` (database), `npm run test:api` (user isolation) and `npm run test:e2e` (screens, mobile and desktop).
 

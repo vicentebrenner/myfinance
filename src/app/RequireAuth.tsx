@@ -1,20 +1,14 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { needsMfaCode } from '../features/mfa/mfa';
 import { ProfileLangSync } from '../features/profile/ProfileLangSync';
 import { isKnownDevice, rememberDevice } from './knownDevice';
-import { Loading } from './Loading';
 import { useSession } from './session';
 import { tr } from '../lib/i18n';
-
-const MfaChallenge = lazy(async () => ({
-  default: (await import('../features/mfa/MfaChallenge')).MfaChallenge,
-}));
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useSession();
   const location = useLocation();
-  const realUser = !!session && !session.user.is_anonymous;
+  const realUser = !!session && !session.user.demo;
   useEffect(() => {
     if (realUser) rememberDevice();
   }, [realUser]);
@@ -38,13 +32,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         state={{ from: location.pathname + location.search + location.hash }}
         replace
       />
-    );
-  }
-  if (needsMfaCode(session)) {
-    return (
-      <Suspense fallback={<Loading />}>
-        <MfaChallenge />
-      </Suspense>
     );
   }
   return (

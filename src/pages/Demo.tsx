@@ -3,23 +3,20 @@ import { useNavigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Alert } from '../components/Alert';
 import { Icon } from '../components/Icon';
-import { authErrorMessage } from '../features/auth/authErrors';
-import { loadSupabase } from '../features/auth/client';
-import { useCaptcha } from '../features/auth/useCaptcha';
+import { signIn } from '../lib/auth';
 import { errorMessage } from '../lib/errors';
 import { lang, tr } from '../lib/i18n';
 
 export function Demo() {
   const { session, loading } = useSession();
   const navigate = useNavigate();
-  const captcha = useCaptcha();
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const running = useRef(false);
   const [signedIn, setSignedIn] = useState(false);
 
-  const realAccount = session !== null && !session.user.is_anonymous;
-  const anonymous = signedIn || session?.user.is_anonymous === true;
+  const realAccount = session !== null && !session.user.demo;
+  const visitor = signedIn || session?.user.demo === true;
 
   useEffect(() => {
     if (loading || running.current || error) return;
@@ -27,22 +24,15 @@ export function Demo() {
       navigate('/inicio', { replace: true });
       return;
     }
-    if (!anonymous && captcha.token === null) return;
     running.current = true;
     (async () => {
-      const supabase = await loadSupabase();
-      if (!anonymous) {
-        const { error } = await supabase.auth.signInAnonymously({
-          options: { captchaToken: captcha.token ?? undefined, data: { lang } },
-        });
-        if (error) {
-          captcha.reset();
-          setError(authErrorMessage(error));
-          return;
-        }
+      const { db, createDemoUser } = await import('../lib/db');
+      if (!visitor) {
+        const account = await createDemoUser(lang);
+        await signIn(account.email, account.password);
         setSignedIn(true);
       }
-      const { error } = await supabase.rpc('seed_demo_data');
+      const { error } = await db.rpc('seed_demo_data');
       if (error) {
         setError(errorMessage(error));
         return;
@@ -53,7 +43,7 @@ export function Demo() {
       .finally(() => {
         running.current = false;
       });
-  }, [loading, realAccount, anonymous, captcha, error, attempt, navigate]);
+  }, [loading, realAccount, visitor, error, attempt, navigate]);
 
   function retry() {
     setError(undefined);
@@ -80,7 +70,6 @@ export function Demo() {
           </p>
         </>
       )}
-      {!anonymous && captcha.widget}
     </main>
   );
 }

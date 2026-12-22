@@ -22,12 +22,6 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             {tr(
-              'Se você ligar a verificação em duas etapas, a chave que confere os códigos do seu app autenticador.',
-              'If you turn on two-step verification, the key that checks the codes from your authenticator app.',
-            )}
-          </li>
-          <li>
-            {tr(
               'Suas preferências, como o tema, o idioma e a moeda.',
               'Your preferences, such as the theme, language and currency.',
             )}
@@ -55,8 +49,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           {tr(
-            'Os dados ficam num banco de dados no Brasil. Para o app funcionar, usamos empresas contratadas de hospedagem, envio de e-mails, proteção contra robôs e registro de erros. Elas só tratam os dados para prestar esse serviço, e parte disso pode acontecer fora do Brasil. O rendimento das caixinhas usa as taxas do dia da BrasilAPI, e nada da sua conta vai nesse pedido. Se você entrar com o Google, recebemos dele só seu nome e seu e-mail, usados para criar e acessar a sua conta.',
-            "The data is stored in a database in Brazil. To run the app, we use contracted companies for hosting, email delivery, protection against bots and error tracking. They only process the data to provide that service, and part of this may happen outside Brazil. The goals page gets the day's rates from BrasilAPI, and nothing from your account is sent in that request. If you sign in with Google, we only receive your name and email from it, used to create and access your account.",
+            'Os dados ficam num banco de dados no Brasil. Para o app funcionar, usamos empresas contratadas de hospedagem, envio de e-mails e registro de erros. Elas só tratam os dados para prestar esse serviço, e parte disso pode acontecer fora do Brasil. O rendimento das caixinhas usa as taxas do dia da BrasilAPI, e nada da sua conta vai nesse pedido. Se você entrar com o Google, recebemos dele só seu nome e seu e-mail, usados para criar e acessar a sua conta.',
+            "The data is stored in a database in Brazil. To run the app, we use contracted companies for hosting, email delivery and error tracking. They only process the data to provide that service, and part of this may happen outside Brazil. The goals page gets the day's rates from BrasilAPI, and nothing from your account is sent in that request. If you sign in with Google, we only receive your name and email from it, used to create and access your account.",
           )}
         </p>
       </>
@@ -97,8 +91,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           {tr(
-            'Enquanto sua conta existir. Ao excluir a conta, todos os seus dados são apagados na hora e de forma definitiva. Na demonstração ("Testar sem conta"), a conta e os dados fictícios são apagados automaticamente em até 25 horas.',
-            'For as long as your account exists. When you delete your account, all your data is deleted immediately and permanently. In the demo ("Try without an account"), the account and the sample data are deleted automatically within 25 hours.',
+            'Enquanto sua conta existir. Ao excluir a conta, todos os seus dados são apagados na hora e de forma definitiva. Na demonstração ("Testar sem conta"), a conta e os dados fictícios são apagados automaticamente em até 27 horas.',
+            'For as long as your account exists. When you delete your account, all your data is deleted immediately and permanently. In the demo ("Try without an account"), the account and the sample data are deleted automatically within 27 hours.',
           )}
         </p>
       </>
@@ -111,8 +105,8 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           {tr(
-            'Em Configurações você pode corrigir seu nome e seu e-mail, trocar a senha, exportar seus dados (em Excel ou tudo em JSON) e excluir a conta. Para qualquer pedido sobre seus dados, escreva para ',
-            'In Settings you can correct your name and email, change your password, export your data (as Excel or everything as JSON) and delete your account. For any request about your data, write to ',
+            'Em Configurações você pode corrigir seu nome, trocar a senha, exportar seus dados (em Excel ou tudo em JSON) e excluir a conta. Para trocar o e-mail da conta ou fazer qualquer pedido sobre seus dados, escreva para ',
+            'In Settings you can correct your name, change your password, export your data (as Excel or everything as JSON) and delete your account. To change the account email or for any request about your data, write to ',
           )}
           <ContactLink />.
         </p>

@@ -1,5 +1,5 @@
 // Lighthouse do Início logado, com dados: entra pela demonstração e mede /inicio.
-// Roda depois do e2e (build em dist/ apontando para o Supabase local). O lhci mede a página pública.
+// Roda depois do e2e (build em dist/ apontando para o ambiente local). O lhci mede a página pública.
 import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

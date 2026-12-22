@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 export interface Suggestion {
   description: string;
@@ -35,8 +35,8 @@ export function useSuggestions(enabled: boolean) {
     queryKey: ['transactions', userId, 'suggestions'],
     enabled: enabled && !!userId,
     queryFn: async (): Promise<Suggestion[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('transactions')
         .select('description, category_id, amount_cents')
         .eq('kind', 'expense')

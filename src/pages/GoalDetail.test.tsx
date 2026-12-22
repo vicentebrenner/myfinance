@@ -22,7 +22,7 @@ function chain(table: string) {
   return builder;
 }
 const rpc = vi.fn(async () => ({ data: null, error: null }));
-vi.mock('../lib/supabase', () => ({ supabase: { rpc, from: chain, auth: {} } }));
+vi.mock('../lib/db', () => ({ db: { rpc, from: chain } }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {

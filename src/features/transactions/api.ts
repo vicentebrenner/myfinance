@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NotFoundError } from '../../lib/errors';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import type { TransactionInput } from './schema';
 
 export interface Transaction extends TransactionInput {
@@ -22,10 +22,10 @@ function useInvalidate() {
 
 /** Insere ignorando o id repetido (duplo toque, nova tentativa): o banco faz `on conflict do nothing`. */
 async function insertOnce(row: Transaction) {
-  const supabase = await loadSupabase();
+  const db = await loadDb();
   // Só as colunas que o app pode gravar: a linha vinda da lista também traz user_id e datas do banco.
   const { id, kind, amount_cents, category_id, occurred_on, description } = row;
-  const { error } = await supabase
+  const { error } = await db
     .from('transactions')
     .upsert(
       { id, kind, amount_cents, category_id, occurred_on, description },
@@ -49,9 +49,9 @@ export function useSaveTransaction() {
     }) => {
       if (isNew) await insertOnce(row);
       if (isNew && !retry) return;
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       const { id, kind, amount_cents, category_id, occurred_on, description } = row;
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('transactions')
         .update({ kind, amount_cents, category_id, occurred_on, description })
         .eq('id', id)
@@ -67,8 +67,8 @@ export function useDeleteTransaction() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: async (id: string) => {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.from('transactions').delete().eq('id', id);
+      const db = await loadDb();
+      const { error } = await db.from('transactions').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: invalidate,

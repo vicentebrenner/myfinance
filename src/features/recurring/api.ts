@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import type { Database } from '../../types/database';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 import type { RecurringCreateArgs } from './schema';
 
 export type RecurringStatusRow =
@@ -16,8 +16,8 @@ export function useRecurringStatus(month: string) {
     queryKey: ['recurring', userId, month],
     enabled: !!userId,
     queryFn: async (): Promise<RecurringStatusRow[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('recurring_status', { p_month: month });
+      const db = await loadDb();
+      const { data, error } = await db.rpc('recurring_status', { p_month: month });
       if (error) throw error;
       return data;
     },
@@ -31,8 +31,8 @@ export function useCommitments(month: string, to?: string) {
     queryKey: ['commitments', userId, month, to],
     enabled: !!userId,
     queryFn: async (): Promise<CommitmentRow[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('recurring_commitments', {
+      const db = await loadDb();
+      const { data, error } = await db.rpc('recurring_commitments', {
         p_month: month,
         ...(to && { p_to: to }),
       });
@@ -63,8 +63,8 @@ function check({ error }: { error: unknown }) {
 /** Cria o item; o id nasce no formulário, e repetir o mesmo id não duplica. */
 export function useCreateRecurring() {
   return useRecurringMutation(async (args: RecurringCreateArgs & { p_id: string }) => {
-    const supabase = await loadSupabase();
-    check(await supabase.rpc('create_recurring_item', args));
+    const db = await loadDb();
+    check(await db.rpc('create_recurring_item', args));
   });
 }
 
@@ -82,9 +82,9 @@ export function useUpdateRecurring() {
       p_amount_cents?: number;
       p_scope?: AmountScope;
     }) => {
-      const supabase = await loadSupabase();
+      const db = await loadDb();
       // Os tipos gerados não marcam categoria e dia como nulos (o banco aceita null).
-      check(await supabase.rpc('update_recurring_item', args as never));
+      check(await db.rpc('update_recurring_item', args as never));
     },
   );
 }
@@ -98,24 +98,24 @@ export function useSetRecurringAmount() {
       p_amount_cents: number;
       p_scope: AmountScope;
     }) => {
-      const supabase = await loadSupabase();
-      check(await supabase.rpc('set_recurring_amount', args));
+      const db = await loadDb();
+      check(await db.rpc('set_recurring_amount', args));
     },
   );
 }
 
 export function useEndRecurring() {
   return useRecurringMutation(async (args: { p_item: string; p_last_month: string }) => {
-    const supabase = await loadSupabase();
-    check(await supabase.rpc('end_recurring_item', args));
+    const db = await loadDb();
+    check(await db.rpc('end_recurring_item', args));
   });
 }
 
 /** Apaga de todos os meses, com versões, ajustes e pagamentos. */
 export function useDeleteRecurring() {
   return useRecurringMutation(async (id: string) => {
-    const supabase = await loadSupabase();
-    check(await supabase.from('recurring_items').delete().eq('id', id));
+    const db = await loadDb();
+    check(await db.from('recurring_items').delete().eq('id', id));
   });
 }
 
@@ -127,17 +127,15 @@ export function useMarkPaid() {
       p_paid_on: string;
       p_amount_cents?: number;
     }) => {
-      const supabase = await loadSupabase();
-      check(await supabase.rpc('mark_paid', args));
+      const db = await loadDb();
+      check(await db.rpc('mark_paid', args));
     },
   );
 }
 
 export function useUnmarkPaid() {
   return useRecurringMutation(async ({ item, month }: { item: string; month: string }) => {
-    const supabase = await loadSupabase();
-    check(
-      await supabase.from('recurring_payments').delete().eq('item_id', item).eq('month', month),
-    );
+    const db = await loadDb();
+    check(await db.from('recurring_payments').delete().eq('item_id', item).eq('month', month));
   });
 }

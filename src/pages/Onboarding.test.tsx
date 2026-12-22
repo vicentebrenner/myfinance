@@ -7,9 +7,9 @@ const rpc = vi.fn();
 let categoriesError = false;
 let onboardingDone = false;
 
-/** Supabase falso: perfil, categorias (que podem falhar) e rpc. */
+/** Banco falso: perfil, categorias (que podem falhar) e rpc. */
 vi.mock('../features/auth/client', () => ({
-  loadSupabase: async () => ({
+  loadDb: async () => ({
     rpc,
     from: (table: string) => {
       const result =
@@ -29,7 +29,7 @@ vi.mock('../features/auth/client', () => ({
         update: () => chain,
         order: () => chain,
         eq: () => chain,
-        single: async () => result,
+        maybeSingle: async () => result,
         then: (resolve: (r: typeof result) => void) => resolve(result),
       };
       return chain;

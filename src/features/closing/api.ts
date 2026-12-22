@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { addMonths, monthOf, todaySP } from '../../lib/dates';
 import type { Database } from '../../types/database';
-import { loadSupabase } from '../auth/client';
+import { loadDb } from '../auth/client';
 
 type Tables = Database['public']['Tables'];
 type Functions = Database['public']['Functions'];
@@ -25,8 +25,8 @@ export function useClosings() {
     queryKey: ['closings', userId],
     enabled: !!userId,
     queryFn: async (): Promise<Closing[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
+      const db = await loadDb();
+      const { data, error } = await db
         .from('month_closings')
         .select('*, closing_adjustments(category_id)');
       if (error) throw error;
@@ -42,8 +42,8 @@ export function useMonthSpending(month: string) {
     queryKey: ['spending', userId, month],
     enabled: !!userId,
     queryFn: async (): Promise<Spending[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('month_spending', { p_month: month });
+      const db = await loadDb();
+      const { data, error } = await db.rpc('month_spending', { p_month: month });
       if (error) throw error;
       return data;
     },
@@ -57,8 +57,8 @@ export function useHistory(to: string) {
     queryKey: ['history', userId, to],
     enabled: !!userId,
     queryFn: async (): Promise<HistoryMonth[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc('month_history', { p_to: to });
+      const db = await loadDb();
+      const { data, error } = await db.rpc('month_history', { p_to: to });
       if (error) throw error;
       return data as HistoryMonth[];
     },
@@ -81,8 +81,8 @@ function useClosingMutation<T>(run: (input: T) => Promise<void>) {
 export function useCloseMonth() {
   return useClosingMutation(
     async ({ month, adjustments }: { month: string; adjustments: Adjustment[] }) => {
-      const supabase = await loadSupabase();
-      const { error } = await supabase.rpc('close_month', {
+      const db = await loadDb();
+      const { error } = await db.rpc('close_month', {
         p_month: month,
         p_adjustments: adjustments,
       });
@@ -93,8 +93,8 @@ export function useCloseMonth() {
 
 export function useReopenMonth() {
   return useClosingMutation(async (month: string) => {
-    const supabase = await loadSupabase();
-    const { error } = await supabase.rpc('reopen_month', { p_month: month });
+    const db = await loadDb();
+    const { error } = await db.rpc('reopen_month', { p_month: month });
     if (error) throw error;
   });
 }

@@ -26,7 +26,7 @@ function chain(data: () => unknown) {
 }
 
 vi.mock('../auth/client', () => ({
-  loadSupabase: async () => ({
+  loadDb: async () => ({
     from: (table: string) =>
       table === 'categories'
         ? chain(() => categoryRows)

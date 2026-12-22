@@ -10,3 +10,5 @@ create schema tap;
 grant usage on schema tap to public;
 create extension pgtap schema tap;
 alter database postgres set search_path = public, tap;
+create role authenticator login noinherit;
+grant authenticated, anonymous to authenticator;
