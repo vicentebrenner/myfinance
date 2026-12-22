@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  U[Navegador] --> CF[Cloudflare Worker<br/>myfinance.vicentebrenner.com]
+  U[Navegador ou app Android] --> CF[Cloudflare Worker<br/>myfinance.vicentebrenner.com]
   CF --> R[Render Static Site<br/>dist/myfinance]
   CF -->|/api/auth| A[Neon Auth]
   U -->|token + RLS| S[(Neon<br/>Postgres + Data API)]
@@ -20,6 +20,34 @@ flowchart LR
 - **Roteamento:** Worker no modo keep.
 - **Deploy:** CI verde na `main` → job no Environment `production` (segredos) → `db/migrate.sh` → deploy hook do Render. Se a migration falhar, o site não sobe.
 
+## Login e acesso aos dados
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant W as Worker
+  participant A as Neon Auth
+  participant D as Data API + Postgres
+  N->>W: e-mail e senha em /api/auth
+  W->>A: repassa só o que é do login
+  A-->>W: cookie de sessão
+  W-->>N: cookie do próprio site
+  N->>W: pede um token
+  W->>A: confere a sessão
+  A-->>N: JWT de 15 minutos
+  N->>D: consulta com o JWT
+  D-->>N: só as linhas do dono (RLS)
+```
+
+## Do commit ao ar
+
+```mermaid
+flowchart LR
+  C[push na main] --> L[lint e tipos] & T[testes: código, banco, API e telas] & B[build e Lighthouse]
+  L & T & B --> M[migration atômica]
+  M --> S[deploy do site]
+```
+
 ## Pastas
 
 | Pasta              | O que tem                                                     |
@@ -35,3 +63,4 @@ flowchart LR
 | `tests/smoke`      | teste de fumaça em produção                                   |
 | `scripts`          | checagens do build e prints do README (`npm run screenshots`) |
 | `infra/cloudflare` | Worker: rotas, login, e-mails e avisos                        |
+| `mobile`           | app Android (Flutter)                                         |

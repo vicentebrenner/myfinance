@@ -10,6 +10,8 @@ erDiagram
   users ||--o{ recurring_items : tem
   users ||--o{ budgets : tem
   users ||--o{ savings_goals : tem
+  users ||--o{ month_closings : fecha
+  users ||--o{ notification_reads : leu
   savings_goals ||--o{ savings_movements : "guardado e resgatado"
   month_closings ||--o{ closing_adjustments : "total informado"
   categories ||--o{ closing_adjustments : "categoria ajustada"
@@ -36,3 +38,18 @@ erDiagram
 ```
 
 Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fixo ou limite só aponte para categoria (ou item) do mesmo dono.
+
+## Principais funções
+
+| Função                                       | O que faz                                                   |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `month_summary`, `month_history`             | sobra realizada e prevista de um mês, e o histórico         |
+| `budget_status`, `set_budget`, `copy_budget` | situação do limite de cada categoria, definir e copiar      |
+| `recurring_status`, `mark_paid`              | o que vence, está atrasado ou foi pago                      |
+| `set_recurring_amount`                       | muda o valor de um fixo só neste mês ou daqui para a frente |
+| `goal_deposit`, `goal_withdraw`              | movimenta uma caixinha sem deixar o saldo negativo          |
+| `close_month`, `reopen_month`                | fecha o mês, com ajuste por categoria, e reabre             |
+| `forecast`, `notifications`                  | sobra dos próximos meses e avisos calculados na hora        |
+| `restore_backup`                             | restaura um backup sem repetir o que já existe              |
+
+As fórmulas estão em [Regras financeiras](financial-rules.md). As migrations ficam em `db/migrations` e rodam inteiras ou não rodam.

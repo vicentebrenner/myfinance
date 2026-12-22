@@ -4,26 +4,33 @@
 [![CodeQL](https://github.com/vicentebrenner/myfinance/actions/workflows/codeql.yml/badge.svg)](https://github.com/vicentebrenner/myfinance/actions/workflows/codeql.yml)
 [![Deploy](https://github.com/vicentebrenner/myfinance/actions/workflows/deploy.yml/badge.svg)](https://github.com/vicentebrenner/myfinance/actions/workflows/deploy.yml)
 
-Painel financeiro pessoal: o que entra, os gastos fixos e do dia a dia, quanto sobra no mês e o orçamento por categoria.
+Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim do mês?** Projeto completo e no ar: design, front, banco, login, app Android, testes e deploy.
 
-No ar em [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). Para ver sem criar conta: [Testar sem conta](https://myfinance.vicentebrenner.com/demonstracao) (dados fictícios, apagados em 24 horas). [English](README.en.md)
+**[Abrir o app](https://myfinance.vicentebrenner.com/)** · **[Testar sem conta](https://myfinance.vicentebrenner.com/demonstracao)** (dados fictícios) · [English](README.en.md)
 
-<p>
-  <img src="docs/screenshots/inicio-claro-celular.webp" alt="Início no celular, tema claro: sobra prevista, entradas, saídas e vencimentos" width="260">
-  <img src="docs/screenshots/inicio-escuro-celular.webp" alt="Início no celular, tema escuro" width="260">
-</p>
-<img src="docs/screenshots/lancamentos-claro-computador.webp" alt="Lançamentos no computador, tema claro, com pesquisa e filtros" width="800">
+![Início do MyFinance no computador, tema claro, e no celular, tema escuro](docs/screenshots/capa.webp)
 
 ## O que faz
 
-- **Início:** sobra do mês, orçamento e o que vence nos próximos 7 dias.
-- **Lançamentos:** lançar em poucos toques, pesquisar e filtrar.
+- **Início:** sobra prevista do mês, orçamento e o que vence nos próximos 7 dias.
+- **Lançamentos:** lançar em poucos toques, pesquisar, filtrar e desfazer.
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
-- **Orçamento e caixinhas:** limite por categoria e metas para guardar dinheiro.
-- **Fechamento e previsão:** fechar o mês, ver o histórico e os próximos meses.
-- **Conta:** login com e-mail ou Google, tema claro e escuro, português e inglês, quatro moedas, importação de planilha (CSV ou Excel), exportação dos dados e restauração de backup.
-- **Avisos:** lembrete das contas perto de vencer, no celular ou no computador.
-- **Android:** app em Flutter que abre o MyFinance em tela cheia e acompanha cada atualização do site.
+- **Orçamento e caixinhas:** limite por categoria e metas que dizem quanto guardar por mês.
+- **Fechamento e previsão:** histórico dos meses e a sobra dos próximos seis.
+- **Seus dados:** importação de planilha (CSV ou Excel), exportação e restauração de backup.
+- **Em todo lugar:** site instalável, app Android, avisos de contas a vencer, tema claro e escuro, português e inglês, quatro moedas.
+
+<p align="center">
+  <img src="docs/screenshots/fixos.webp" alt="Gastos fixos no celular, com o total do mês e as contas pagas" width="24%">
+  <img src="docs/screenshots/orcamento.webp" alt="Orçamento no celular, com o que ainda pode gastar" width="24%">
+  <img src="docs/screenshots/caixinhas.webp" alt="Caixinhas no celular, tema escuro" width="24%">
+  <img src="docs/screenshots/proximos-meses.webp" alt="Previsão dos próximos meses no celular, tema escuro" width="24%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/lancamentos.webp" alt="Lançamentos no computador, com pesquisa, filtros e gráfico por categoria" width="49%">
+  <img src="docs/screenshots/historico.webp" alt="Histórico no computador, tema escuro, com gráfico de entradas, saídas e sobra" width="49%">
+</p>
 
 ## Arquitetura
 
@@ -31,22 +38,71 @@ No ar em [myfinance.vicentebrenner.com](https://myfinance.vicentebrenner.com/). 
 flowchart LR
   U[Navegador ou app Android] --> CF[Cloudflare Worker]
   CF --> R[Render<br/>site estático]
-  CF -->|/api/auth| S
-  U -->|RLS| S[(Neon<br/>Postgres + Auth)]
+  CF -->|/api/auth| A[Neon Auth]
+  U -->|token + RLS| S[(Neon Postgres<br/>Data API)]
+  A --> S
   CF -->|avisos| S
-  GH[GitHub Actions] -->|migrations e deploy| S
-  GH --> R
+  GH[GitHub Actions] -->|migrations| S
+  GH -->|deploy| R
 ```
 
-SPA estática sem API própria: o Postgres guarda as regras financeiras e o RLS isola cada usuário.
+**Decisões que valem a leitura:**
+
+- **Regras financeiras no banco.** Sobra, orçamento e previsão são funções SQL, então site e app sempre mostram o mesmo número.
+- **Isolamento no Postgres.** RLS em todas as tabelas de usuário, e chaves estrangeiras compostas impedem apontar para dados de outra pessoa.
+- **Dinheiro em centavos inteiros.** Somas exatas, sem erro de arredondamento.
+- **Login no próprio domínio.** O Worker repassa a autenticação, para o cookie ser do site e funcionar também no Safari.
+- **Deploy em ordem segura.** CI verde, depois migration atômica, depois o site. Se a migration falhar, o site não sobe.
+
+Mais em [Arquitetura](docs/architecture.md).
+
+## Banco de dados
+
+```mermaid
+erDiagram
+  users ||--o{ categories : ""
+  users ||--o{ savings_goals : ""
+  users ||--o{ month_closings : ""
+  categories ||--o{ transactions : ""
+  categories ||--o{ recurring_items : ""
+  categories ||--o{ budgets : ""
+  recurring_items ||--o{ recurring_amounts : ""
+  recurring_items ||--o{ recurring_overrides : ""
+  recurring_items ||--o{ recurring_payments : ""
+  savings_goals ||--o{ savings_movements : ""
+  month_closings ||--o{ closing_adjustments : ""
+```
+
+Todas as tabelas têm dono. Colunas, relações e funções em [Banco de dados](docs/database.md); fórmulas em [Regras financeiras](docs/financial-rules.md).
+
+## Qualidade
+
+| Camada         | Como é testada                                                                       |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Banco          | mais de 400 verificações pgTAP das regras e do RLS                                   |
+| Código         | mais de 290 testes no Vitest                                                         |
+| API            | um usuário tentando ler e mudar os dados de outro                                    |
+| Telas          | mais de 70 cenários no Playwright, no celular e no computador                        |
+| Acessibilidade | axe dentro dos testes de tela                                                        |
+| Desempenho     | Lighthouse com nota mínima de 90 e limite de 170 KB (gzip) para o JavaScript inicial |
+| Segurança      | CodeQL, Dependabot, CSP restrita e busca de segredos no build                        |
+
+Tudo isso roda no GitHub Actions a cada envio, antes do deploy.
 
 ## Stack
 
-React 19, Vite e TypeScript · Tailwind 4 · TanStack Query · Neon (Postgres, Auth, Data API, RLS) · Render · Cloudflare Workers · Flutter (Android) · Sentry · Vitest, Playwright, axe e pgTAP · GitHub Actions, CodeQL, Dependabot e Lighthouse CI
+| Parte    | Tecnologias                                                     |
+| -------- | --------------------------------------------------------------- |
+| Front    | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Zod |
+| Dados    | PostgreSQL (Neon), Neon Auth, Data API, RLS, PL/pgSQL           |
+| Borda    | Cloudflare Workers: rotas, login, e-mails e avisos push         |
+| Android  | Flutter                                                         |
+| Testes   | Vitest, Playwright, axe, pgTAP, Lighthouse CI                   |
+| Operação | GitHub Actions, Render, Docker, Sentry                          |
 
 ## Rodar localmente
 
-Precisa de Node.js LTS, Git e Docker aberto.
+Precisa de Node.js LTS, Git e Docker aberto. Banco e login sobem no Docker, sem criar conta em nada.
 
 ```powershell
 git clone https://github.com/vicentebrenner/myfinance.git
@@ -59,12 +115,10 @@ npm run dev
 
 Abra http://localhost:5173/myfinance/.
 
-Testes: `npm test` (unitários), `npm run db:test` (banco), `npm run test:api` (isolamento entre usuários) e `npm run test:e2e` (telas, no celular e no computador). Para desligar o banco: `npm run db:stop`.
+Testes: `npm test`, `npm run db:test`, `npm run test:api` e `npm run test:e2e`. Para desligar o banco: `npm run db:stop`.
 
-## Documentação
+## Autor
 
-[Arquitetura](docs/architecture.md) · [Banco de dados](docs/database.md) · [Regras financeiras](docs/financial-rules.md)
+Vicente Brenner · [vicentebrenner.com](https://vicentebrenner.com/) · [GitHub](https://github.com/vicentebrenner)
 
-## Licença
-
-MIT
+Licença [MIT](LICENSE).
