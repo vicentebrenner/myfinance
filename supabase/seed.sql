@@ -1,1 +1,0 @@
--- Somente dados fictícios. Nunca dados reais de ninguém.

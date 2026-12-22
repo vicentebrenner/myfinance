@@ -30,7 +30,6 @@ dist-ssr
 SITUACAO.md
 notas/
 .superpowers/
-supabase/.temp
 playwright-report
 test-results
 .lighthouseci
