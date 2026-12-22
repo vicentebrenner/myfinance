@@ -15,6 +15,7 @@ test('security and cache headers are present', async ({ request, page }) => {
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(headers['strict-transport-security']).toBe('max-age=31536000');
   expect(headers['x-content-type-options']).toBe('nosniff');
+  expect(headers['cross-origin-opener-policy']).toBe('same-origin');
 
   await page.goto(PROD_URL);
   const asset = await page.locator('script[type=module]').first().getAttribute('src');

@@ -57,11 +57,16 @@
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
-/* Seções da página inicial surgem ao rolar. Navegador sem suporte mostra tudo parado. */
+/* Seções da página inicial deslizam ao rolar, sem transparência: o texto fica sempre legível. */
+@keyframes slide-up {
+  from {
+    transform: translateY(28px);
+  }
+}
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
-      animation: rise linear both;
+      animation: slide-up linear both;
       animation-timeline: view();
       animation-range: entry 0 entry 14rem;
     }

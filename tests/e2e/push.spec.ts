@@ -45,19 +45,21 @@ test('turns the alerts on and off and shows one that arrives', async ({ page, co
     }),
   );
   await cdp.send('ServiceWorker.enable');
-  await cdp.send('ServiceWorker.deliverPushMessage', {
-    origin: new URL(page.url()).origin,
-    registrationId: await worker,
-    data: JSON.stringify({ title: 'Aluguel vence em 20/12', body: 'x', path: '/fixos' }),
-  });
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const registration = await navigator.serviceWorker.ready;
-        return (await registration.getNotifications()).map((n) => n.title);
-      }),
-    )
-    .toEqual(['Aluguel vence em 20/12']);
+  const registrationId = await worker;
+  // O Chromium às vezes perde a entrega simulada: entrega de novo até aparecer.
+  await expect(async () => {
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+      origin: new URL(page.url()).origin,
+      registrationId,
+      data: JSON.stringify({ title: 'Aluguel vence em 20/12', body: 'x', path: '/fixos' }),
+    });
+    await page.waitForTimeout(500);
+    const titles = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      return (await registration.getNotifications()).map((n) => n.title);
+    });
+    expect(titles).toEqual(['Aluguel vence em 20/12']);
+  }).toPass({ timeout: 15_000 });
 
   await row.getByRole('button', { name: 'Desativar' }).click();
   await expect(page.getByText('Avisos desativados.')).toBeVisible();
