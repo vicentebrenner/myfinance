@@ -5,7 +5,8 @@ import base from './playwright.config.ts';
 export default defineConfig({
   ...base,
   // A varredura de acessibilidade demora mais neles.
-  timeout: 90_000,
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
   projects: [
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'iphone', use: { ...devices['iPhone 15'] } },

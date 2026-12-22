@@ -1,0 +1,32 @@
+name: Browsers
+
+# Os mesmos testes de tela nos outros navegadores: toda segunda ou quando pedir.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: firefox, browser: firefox }
+          - { project: iphone, browser: webkit }
+          - { project: ipad, browser: webkit }
+          - { project: edge, browser: msedge }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run db:start
+      - run: cp .env.example .env.local
+      - run: npm run test:browsers -- --project=${{ matrix.project }}

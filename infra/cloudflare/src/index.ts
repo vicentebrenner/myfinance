@@ -1,6 +1,7 @@
 import { ASSET_LINKS, assetLinks } from './assetLinks';
 import { AUTH_PATH, authRequest, authResponse } from './authProxy';
 import { sendAuthMail, WEBHOOK_PATH, type MailEnv } from './authWebhook';
+import { pageStatus } from './pages';
 import { rpc, sendPushes, type PushEnv } from './pushes';
 import {
   fixHeaders,
@@ -13,9 +14,16 @@ import {
 
 interface Env extends PushEnv, MailEnv {
   ORIGIN: string;
+  AUTH_LIMIT: RateLimit;
 }
 
 const CLEANUP = '0 */3 * * *';
+
+/** Por endereço: quem erra demais não gasta o limite de login das outras pessoas. */
+async function allowed(request: Request, env: Env): Promise<boolean> {
+  const key = request.headers.get('cf-connecting-ip') ?? 'sem-ip';
+  return (await env.AUTH_LIMIT.limit({ key })).success;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -27,8 +35,11 @@ export default {
     if (url.hostname === HOST && url.protocol === 'https:') {
       if (url.pathname === WEBHOOK_PATH && request.method === 'POST')
         return sendAuthMail(request, env);
-      if (url.pathname.startsWith(AUTH_PATH))
+      if (url.pathname.startsWith(AUTH_PATH)) {
+        if (request.method === 'POST' && !(await allowed(request, env)))
+          return new Response(null, { status: 429, headers: { 'retry-after': '60' } });
         return authResponse(await fetch(authRequest(request, env.AUTH_URL)));
+      }
     }
     const target = rewriteToOrigin(url, env.ORIGIN);
 
@@ -47,8 +58,11 @@ export default {
       return new Response(rootManifest(await upstream.text()), { headers });
     }
     return new Response(upstream.body, {
-      status: upstream.status,
-      statusText: upstream.statusText,
+      status: pageStatus(
+        url.hostname === HOST ? url.pathname.replace(/^\/myfinance(?=\/)/, '') : '/',
+        upstream.status,
+        headers.get('content-type'),
+      ),
       headers,
     });
   },

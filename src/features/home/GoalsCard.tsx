@@ -38,7 +38,7 @@ export function GoalsCard() {
               <li key={g.id}>
                 <Link
                   to={`/caixinhas/${g.id}`}
-                  className="flex h-full flex-col items-center gap-2 rounded-2xl bg-fill/60 p-4 text-center hover:bg-fill"
+                  className="flex h-full flex-col items-center gap-2 rounded-2xl bg-fill/60 px-2 py-4 text-center hover:bg-fill"
                 >
                   <Ring
                     percent={goalPercent(g)}
@@ -47,7 +47,7 @@ export function GoalsCard() {
                     <span className="text-sm font-semibold tabular-nums">{goalPercent(g)}%</span>
                   </Ring>
                   <span className="font-medium">{g.name}</span>
-                  <span className="text-sm text-muted">
+                  <span className="max-w-full text-sm wrap-anywhere text-muted">
                     {tr(
                       `${formatMoney(g.balance_cents)} de ${formatMoney(g.target_cents)}`,
                       `${formatMoney(g.balance_cents)} of ${formatMoney(g.target_cents)}`,

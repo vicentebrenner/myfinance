@@ -30,6 +30,19 @@ test('link preview image and sitemap are live', async ({ request, page }) => {
   expect(sitemap.headers()['content-type']).toContain('xml');
 });
 
+test('search and browser files are live and unknown pages answer 404', async ({ request }) => {
+  const robots = await request.get(`${PROD_URL}robots.txt`);
+  expect(await robots.text()).toContain(
+    'Sitemap: https://myfinance.vicentebrenner.com/sitemap.xml',
+  );
+  const icon = await request.get(`${PROD_URL}favicon.ico`);
+  expect(icon.headers()['content-type']).toMatch(/^image\//);
+  for (const path of ['', 'entrar', 'inicio', 'caixinhas/1'])
+    expect((await request.get(PROD_URL + path)).status(), path).toBe(200);
+  for (const path of ['nao-existe', 'nao-existe.js'])
+    expect((await request.get(PROD_URL + path)).status(), path).toBe(404);
+});
+
 test('the old address leads to the new one', async ({ request }) => {
   const res = await request.get('https://vicentebrenner.com/myfinance/entrar?a=1', {
     maxRedirects: 0,

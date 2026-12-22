@@ -115,13 +115,13 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: 'navegador',
-    title: tr('Armazenamento no navegador', 'Browser storage'),
+    title: tr('Cookies e armazenamento no navegador', 'Cookies and browser storage'),
     content: (
       <>
         <p>
           {tr(
-            'Guardamos no seu navegador só o necessário para manter você conectado e lembrar suas preferências. Não há cookies de publicidade.',
-            'We store in your browser only what is needed to keep you signed in and remember your preferences. There are no advertising cookies.',
+            'Usamos só o cookie de login, que mantém você conectado, e guardamos no navegador as suas preferências. Como são necessários para o app funcionar, não pedimos consentimento. Não há cookies de publicidade nem de análise.',
+            'We only use the sign-in cookie, which keeps you signed in, and store your preferences in the browser. Since the app needs them to work, we do not ask for consent. There are no advertising or analytics cookies.',
           )}
         </p>
       </>
@@ -133,7 +133,7 @@ export function Privacy() {
   return (
     <LegalPage
       title={tr('Política de Privacidade', 'Privacy Policy')}
-      date={tr('18/12/2026', '12/18/2026')}
+      date={tr('22/12/2026', '12/22/2026')}
       intro={
         <>
           <p>
