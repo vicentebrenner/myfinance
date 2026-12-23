@@ -3,17 +3,11 @@ import { AUTH_PATH, authRequest, authResponse } from './authProxy';
 import { sendAuthMail, WEBHOOK_PATH, type MailEnv } from './authWebhook';
 import { pageStatus } from './pages';
 import { rpc, sendPushes, type PushEnv } from './pushes';
-import {
-  fixHeaders,
-  HOST,
-  newAddress,
-  originRequest,
-  rewriteToOrigin,
-  rootManifest,
-} from './rewrite';
+import { HOST, newAddress, rootManifest, toBuild } from './rewrite';
+import { fromBuild, siteHeaders } from './site';
 
 interface Env extends PushEnv, MailEnv {
-  ORIGIN: string;
+  ASSETS: Fetcher;
   AUTH_LIMIT: RateLimit;
 }
 
@@ -41,7 +35,7 @@ export default {
         return authResponse(await fetch(authRequest(request, env.AUTH_URL)));
       }
     }
-    const target = rewriteToOrigin(url, env.ORIGIN);
+    const target = toBuild(url);
 
     if (target === 'redirect-https') {
       url.protocol = 'https:';
@@ -50,17 +44,17 @@ export default {
     if (target === 'redirect-root') return Response.redirect(newAddress(url), 301);
     if (target === null) return fetch(request);
 
-    const upstream = await fetch(originRequest(target, request), { redirect: 'manual' });
-    const headers = fixHeaders(upstream.headers);
-    if (url.hostname === HOST && target.pathname.endsWith('/manifest.webmanifest') && upstream.ok) {
+    const file = await fromBuild(target, request, env.ASSETS);
+    const headers = siteHeaders(file.headers, target.pathname);
+    if (url.hostname === HOST && target.pathname.endsWith('/manifest.webmanifest') && file.ok) {
       headers.delete('content-length');
       headers.delete('etag');
-      return new Response(rootManifest(await upstream.text()), { headers });
+      return new Response(rootManifest(await file.text()), { headers });
     }
-    return new Response(upstream.body, {
+    return new Response(file.body, {
       status: pageStatus(
         url.hostname === HOST ? url.pathname.replace(/^\/myfinance(?=\/)/, '') : '/',
-        upstream.status,
+        file.status,
         headers.get('content-type'),
       ),
       headers,

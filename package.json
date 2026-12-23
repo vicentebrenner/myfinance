@@ -23,7 +23,8 @@
     "lighthouse:app": "node scripts/lighthouse-app.mjs",
     "test:browsers": "playwright test -c playwright.browsers.config.ts",
     "test:prod": "playwright test -c playwright.prod.config.ts",
-    "edge:deploy": "wrangler deploy -c infra/cloudflare/wrangler.toml",
+    "build:live": "node scripts/build-live.mjs",
+    "edge:deploy": "npm run build:live && wrangler deploy -c infra/cloudflare/wrangler.toml",
     "screenshots": "node scripts/screenshots.mjs",
     "db:stop": "docker compose -f db/dev/compose.yml down -v"
   },

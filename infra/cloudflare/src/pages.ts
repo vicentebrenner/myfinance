@@ -29,7 +29,7 @@ export const PAGES = [
   '/configuracoes/categorias',
 ];
 
-/** O Render responde 200 com o app para qualquer endereço; aqui o que não existe vira 404. */
+/** O app responde a qualquer endereço; aqui o que não existe vira 404. */
 export function pageStatus(pathname: string, status: number, contentType: string | null): number {
   if (status !== 200 || !contentType?.startsWith('text/html') || pathname.endsWith('.html'))
     return status;

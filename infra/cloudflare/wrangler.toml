@@ -14,6 +14,14 @@ routes = [
   { pattern = "vicentebrenner.com/.well-known/assetlinks.json", zone_name = "vicentebrenner.com" },
 ]
 
+# O build do site (npm run build:live). O Worker decide a rota, os cabeçalhos e o 404.
+[assets]
+directory = "../../dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
 # Pedidos de login por pessoa.
 [[ratelimits]]
 name = "AUTH_LIMIT"
@@ -25,7 +33,6 @@ simple = { limit = 20, period = 60 }
 crons = ["0 */3 * * *", "*/5 12-13 * * *"]
 
 [vars]
-ORIGIN = "https://myfinance-cumh.onrender.com"
 # Endereços públicos do Neon.
 AUTH_URL = "https://ep-fancy-hall-b6tw3sy7.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth"
 DATA_API_URL = "https://ep-fancy-hall-b6tw3sy7.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1"

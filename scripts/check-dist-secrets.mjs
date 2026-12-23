@@ -1,4 +1,4 @@
-// Falha se o build tiver algo com cara de segredo. Roda na CI e no build do Render.
+// Falha se o build tiver algo com cara de segredo. Roda na CI e no build de produção.
 import { findSecrets } from './find-secrets.mjs';
 
 const found = findSecrets('dist');

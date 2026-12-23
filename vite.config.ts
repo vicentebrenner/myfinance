@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
     server: { proxy },
     preview: { proxy },
     base: '/myfinance/',
-    // Os arquivos ficam em dist/myfinance: o Render serve dist e o caminho é o mesmo do domínio.
+    // Os arquivos ficam em dist/myfinance: o Worker serve dist e o caminho é o mesmo do endereço antigo.
     // O mapa deixa o Sentry apontar o arquivo e a linha originais.
     build: {
       outDir: 'dist/myfinance',
