@@ -56,6 +56,8 @@ it('sends the e-mail in the language of the screen, with a link to the site', as
     'https://myfinance.vicentebrenner.com/api/auth/verify-email?token=T&callbackURL=',
   );
   expect(mail.html).not.toContain('neonauth');
+  expect(mail.html).toContain('<html lang="en">');
+  expect(mail.html).toContain('src="https://myfinance.vicentebrenner.com/email-logo.png"');
 });
 
 it('refuses a changed body, an old request and one without signature', async () => {
