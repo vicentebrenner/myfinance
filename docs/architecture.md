@@ -2,23 +2,22 @@
 
 ```mermaid
 flowchart LR
-  U[Navegador ou app Android] --> CF[Cloudflare Worker<br/>myfinance.vicentebrenner.com]
-  CF --> R[Render Static Site<br/>dist/myfinance]
+  U[Navegador ou app Android] --> CF[Cloudflare Worker + arquivos do site<br/>myfinance.vicentebrenner.com]
   CF -->|/api/auth| A[Neon Auth]
   U -->|token + RLS| S[(Neon<br/>Postgres + Data API)]
   A --> S
   A -->|webhook de e-mail| CF
   CF -->|avisos e limpeza da demonstração| S
   GH[GitHub Actions] -->|migrations| S
-  GH -->|deploy hook| R
+  GH -->|deploy| CF
 ```
 
 - **Front:** React + Vite + TypeScript, SPA em `/myfinance/` (`base` do Vite e `basename` do React Router). Tema claro e escuro por tokens CSS (Tailwind 4).
 - **Idiomas:** português e inglês, lado a lado no código com `tr('texto', 'text')` (`src/lib/i18n.ts`).
 - **Login:** Neon Auth. O Worker repassa `/api/auth`, para o cookie ser do próprio site. O app usa um token de 15 minutos para falar com o banco.
 - **Dados:** Neon. Toda tabela de usuário tem RLS `own_rows`; o papel `anonymous` não lê nada. Regras financeiras ficam no banco.
-- **Roteamento:** Worker no modo keep.
-- **Deploy:** CI verde na `main` → job no Environment `production` (segredos) → `db/migrate.sh` → deploy hook do Render. Se a migration falhar, o site não sobe.
+- **Site:** o Worker serve o build (`dist`), com os cabeçalhos de segurança, o cache e o 404 em `infra/cloudflare/src/site.ts` e `pages.ts`.
+- **Deploy:** CI verde na `main` → build sem segredos → job no Environment `production` → `db/migrate.sh` → `wrangler deploy`. Se a migration falhar, o site não sobe.
 
 ## Login e acesso aos dados
 

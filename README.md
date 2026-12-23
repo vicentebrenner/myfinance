@@ -36,14 +36,13 @@ Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim 
 
 ```mermaid
 flowchart LR
-  U[Navegador ou app Android] --> CF[Cloudflare Worker]
-  CF --> R[Render<br/>site estático]
+  U[Navegador ou app Android] --> CF[Cloudflare Worker<br/>site + borda]
   CF -->|/api/auth| A[Neon Auth]
   U -->|token + RLS| S[(Neon Postgres<br/>Data API)]
   A --> S
   CF -->|avisos| S
   GH[GitHub Actions] -->|migrations| S
-  GH -->|deploy| R
+  GH -->|deploy| CF
 ```
 
 **Decisões que valem a leitura:**
@@ -98,7 +97,7 @@ Tudo isso roda no GitHub Actions a cada envio, antes do deploy.
 | Borda    | Cloudflare Workers: rotas, login, e-mails e avisos push         |
 | Android  | Flutter                                                         |
 | Testes   | Vitest, Playwright, axe, pgTAP, Lighthouse CI                   |
-| Operação | GitHub Actions, Render, Docker, Sentry                          |
+| Operação | GitHub Actions, Cloudflare Workers, Docker, Sentry              |
 
 ## Rodar localmente
 

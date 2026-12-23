@@ -36,14 +36,13 @@ A personal finance dashboard that answers one question: **how much will be left 
 
 ```mermaid
 flowchart LR
-  U[Browser or Android app] --> CF[Cloudflare Worker]
-  CF --> R[Render<br/>static site]
+  U[Browser or Android app] --> CF[Cloudflare Worker<br/>site + edge]
   CF -->|/api/auth| A[Neon Auth]
   U -->|token + RLS| S[(Neon Postgres<br/>Data API)]
   A --> S
   CF -->|reminders| S
   GH[GitHub Actions] -->|migrations| S
-  GH -->|deploy| R
+  GH -->|deploy| CF
 ```
 
 **Decisions worth reading:**
@@ -98,7 +97,7 @@ All of it runs on GitHub Actions on every push, before deployment.
 | Edge       | Cloudflare Workers: routing, sign-in, e-mails and push          |
 | Android    | Flutter                                                         |
 | Testing    | Vitest, Playwright, axe, pgTAP, Lighthouse CI                   |
-| Operations | GitHub Actions, Render, Docker, Sentry                          |
+| Operations | GitHub Actions, Cloudflare Workers, Docker, Sentry              |
 
 ## Run locally
 

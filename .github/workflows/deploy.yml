@@ -16,15 +16,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Sem segredos aqui: é o único job que roda scripts de instalação de dependência.
+  build:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npm run build:live
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      # Sem npm ci: nenhum script de instalação de dependência roda perto dos segredos de produção.
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
       - name: Apply migrations
         env:
           DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
@@ -35,7 +57,8 @@ jobs:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: npx -y neon@9.22.5 data-api refresh-schema --project-id "${{ vars.NEON_PROJECT_ID }}" --branch production
       # Mesmo job: o site nunca sobe se a migration falhar.
-      - name: Deploy site on Render
+      - name: Deploy to Cloudflare
         env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4.176.0 deploy -c infra/cloudflare/wrangler.toml
