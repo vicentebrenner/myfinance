@@ -40,6 +40,13 @@ function ownLink(linkUrl: string, site: string): URL {
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
+/** Logo e nome no topo de todos os e-mails. Tabela, e não flex, por causa do Outlook. */
+const header = (site: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="padding-right: 12px"><img src="${site}/email-icon.png" width="48" height="48" alt="" style="display: block; border: 0"></td>
+<td style="font-size: 26px; font-weight: bold; color: #ffffff">MyFinance</td>
+</tr></table>`;
+
 export function authMail(type: LinkType, linkUrl: string, site: string) {
   const link = ownLink(linkUrl, site);
   const back = link.searchParams.get('callbackURL');
@@ -58,7 +65,7 @@ export function authMail(type: LinkType, linkUrl: string, site: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f5f1" style="background: #f4f5f1; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
 <tr><td align="center" style="padding: 32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width: 480px; background: #ffffff; border-radius: 20px; overflow: hidden">
-<tr><td align="center" bgcolor="#1e5a3c" style="background: #1e5a3c; padding: 28px 24px; border-radius: 20px 20px 0 0"><img src="${site}/email-logo.png" width="176" height="45" alt="MyFinance" style="display: block; border: 0; color: #ffffff; font-size: 24px; font-weight: bold"></td></tr>
+<tr><td align="center" bgcolor="#1e5a3c" style="background: #1e5a3c; padding: 24px; border-radius: 20px 20px 0 0">${header(site)}</td></tr>
 <tr><td align="center" style="padding: 36px 28px 32px">
 <h1 style="margin: 0 0 12px; font-size: 26px; line-height: 1.25; color: #14281d">${t.title}</h1>
 <p style="margin: 0 0 28px; font-size: 16px; line-height: 1.5; color: #54645a">${t.body}</p>

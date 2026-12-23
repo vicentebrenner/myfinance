@@ -64,7 +64,7 @@ export async function sendAuthMail(request: Request, env: MailEnv): Promise<Resp
       'idempotency-key': event.event_id,
     },
     body: JSON.stringify({
-      from: 'MyFinance <no-reply@vicentebrenner.com>',
+      from: 'MyFinance <myfinance@vicentebrenner.com>',
       to: event.user.email,
       ...authMail(type as LinkType, url, `https://${HOST}`),
     }),

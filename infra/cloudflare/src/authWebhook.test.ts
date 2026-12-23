@@ -51,13 +51,17 @@ it('sends the e-mail in the language of the screen, with a link to the site', as
   const res = await sendAuthMail(await request(JSON.stringify(event)), env);
   expect(res.status).toBe(204);
   const mail = JSON.parse(sent.mock.calls[0]![0].body as string) as Record<string, string>;
-  expect(mail).toMatchObject({ to: 'ana@exemplo.com', subject: 'Confirm your email · MyFinance' });
+  expect(mail).toMatchObject({
+    from: 'MyFinance <myfinance@vicentebrenner.com>',
+    to: 'ana@exemplo.com',
+    subject: 'Confirm your email · MyFinance',
+  });
   expect(mail.text).toContain(
     'https://myfinance.vicentebrenner.com/api/auth/verify-email?token=T&callbackURL=',
   );
   expect(mail.html).not.toContain('neonauth');
   expect(mail.html).toContain('<html lang="en">');
-  expect(mail.html).toContain('src="https://myfinance.vicentebrenner.com/email-logo.png"');
+  expect(mail.html).toContain('src="https://myfinance.vicentebrenner.com/email-icon.png"');
 });
 
 it('refuses a changed body, an old request and one without signature', async () => {
