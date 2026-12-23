@@ -36,6 +36,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     defaults:
       run:
         working-directory: mobile
@@ -65,12 +68,21 @@ jobs:
           name: myfinance-aab
           path: mobile/build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
+      # O GitHub se identifica direto no Google, sem chave guardada; só vale para a main.
+      - name: Sign in to Google
+        id: auth
+        if: env.PLAY_READY == 'true'
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/518165351671/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: play-release@myfinance-518016.iam.gserviceaccount.com
       - name: Send to Google Play
         if: env.PLAY_READY == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
           packageName: com.vicentebrenner.myfinance
           releaseFiles: mobile/build/app/outputs/bundle/release/app-release.aab
-          track: production
+          # Teste fechado; trocar para production quando o app for liberado.
+          track: alpha
           status: completed
