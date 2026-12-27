@@ -1,4 +1,4 @@
-import { addMonthsToDate, lastDayOf, monthOf } from '../../lib/dates';
+import { addMonths, addMonthsToDate, lastDayOf, monthOf } from '../../lib/dates';
 import { plain } from '../import/mapping';
 
 export interface Charge {
@@ -18,6 +18,7 @@ export interface Subscription {
   due_day: number;
   next_on: string;
   raise: { from_cents: number; on: string } | null;
+  yearly: boolean;
 }
 
 export interface DoubleCharge {
@@ -47,6 +48,10 @@ const INSTALLMENT = /\b(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/;
 const NOISE_RATE = 0.02;
 const MAX_STEP = 1.6;
 const ACTIVE_DAYS = 60;
+/** As mensais saem só dos últimos meses: uma pausa antiga não esconde a assinatura de hoje. */
+const MONTHLY_WINDOW = 6;
+const YEAR_DAYS = [350, 380] as const;
+const YEARLY_NAME = /\b(anual|anuidade|annual|yearly)\b/;
 const DOUBLE_DAYS = 10;
 const DOUBLE_RECENT_DAYS = 90;
 const DOUBLE_MIN_CENTS = 3000;
@@ -66,7 +71,10 @@ export const chargeName = (description: string | null) => plain(words(descriptio
 /** O mesmo nome para mostrar, com os acentos: "SEGURO SAÚDE" vira "Seguro Saúde". */
 const shownName = (description: string | null) =>
   words(description)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    // "iCloud" já vem escrito do jeito certo.
+    .map((w) =>
+      /\p{Ll}\p{Lu}/u.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+    )
     .join(' ')
     .slice(0, 60);
 
@@ -186,19 +194,39 @@ function lastRaise(charges: Charge[]): Subscription['raise'] {
   return null;
 }
 
-/** Cobranças que se repetem todo mês com quase o mesmo valor e ainda estão ativas, da mais cara à mais barata. */
+/** Uma cobrança por ano com valor parecido, ou uma que já diz "anual" no nome. */
+function isYearly(charges: Charge[]) {
+  if (charges.length === 1) return YEARLY_NAME.test(plain(charges[0]!.description ?? ''));
+  return charges.every((b, i) => {
+    const a = charges[i - 1];
+    if (!a) return true;
+    const days = daysBetween(a.occurred_on, b.occurred_on);
+    return (
+      days >= YEAR_DAYS[0] && days <= YEAR_DAYS[1] && closeAmount(a.amount_cents, b.amount_cents)
+    );
+  });
+}
+
+const recentOnly = (charges: Charge[], today: string) => {
+  const from = addMonths(monthOf(today), -MONTHLY_WINDOW);
+  return charges.filter((c) => c.occurred_on >= from);
+};
+
+/** Cobranças que se repetem todo mês ou todo ano e ainda estão ativas, da mais cara à mais barata. */
 export function findSubscriptions(charges: Charge[], today: string): Subscription[] {
   const found: Subscription[] = [];
   for (const [key, all] of groups(charges)) {
-    const months = withoutDoubles(all);
-    if (!isMonthly(months)) continue;
-    const last = months.at(-1)!;
-    if (daysBetween(last.occurred_on, today) > ACTIVE_DAYS) continue;
+    const recent = withoutDoubles(recentOnly(all, today));
+    const monthly = isMonthly(recent);
+    const series = monthly ? recent : withoutDoubles(all);
+    if (!monthly && !isYearly(series)) continue;
+    const last = series.at(-1)!;
+    if (daysBetween(last.occurred_on, today) > (monthly ? ACTIVE_DAYS : YEAR_DAYS[1])) continue;
     // No fim do mês o dia encolhe (31, 30, 28): vale o maior.
     const day = Number(last.occurred_on.slice(8));
     const due_day =
-      last.occurred_on === lastDayOf(monthOf(last.occurred_on))
-        ? Math.max(...months.map((c) => Number(c.occurred_on.slice(8))))
+      monthly && last.occurred_on === lastDayOf(monthOf(last.occurred_on))
+        ? Math.max(...series.map((c) => Number(c.occurred_on.slice(8))))
         : day;
     found.push({
       key,
@@ -209,9 +237,10 @@ export function findSubscriptions(charges: Charge[], today: string): Subscriptio
       due_day,
       next_on: addMonthsToDate(
         `${last.occurred_on.slice(0, 8)}${String(due_day).padStart(2, '0')}`,
-        1,
+        monthly ? 1 : 12,
       ),
-      raise: lastRaise(months),
+      raise: lastRaise(series),
+      yearly: !monthly,
     });
   }
   return found.sort((a, b) => b.amount_cents - a.amount_cents);
@@ -220,7 +249,7 @@ export function findSubscriptions(charges: Charge[], today: string): Subscriptio
 /** Mesma cobrança duas vezes: assinatura repetida em poucos dias, ou compra igual no mesmo dia. */
 export function findDoubleCharges(charges: Charge[], today: string): DoubleCharge[] {
   const found: DoubleCharge[] = [];
-  for (const all of groups(charges).values()) {
+  for (const all of groups(recentOnly(charges, today)).values()) {
     const monthly = isMonthly(withoutDoubles(all));
     for (let i = 1; i < all.length; i++) {
       const [a, b] = [all[i - 1]!, all[i]!];

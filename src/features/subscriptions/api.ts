@@ -1,12 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
 import { addMonths, monthOf, todaySP } from '../../lib/dates';
 import { loadDb } from '../auth/client';
 import { fetchAll } from '../export/exportData';
 import type { Bill } from './find';
 
-const MONTHS = 6;
+/** Dois anos e pouco, para comparar uma cobrança anual com a anterior. */
+const MONTHS = 26;
 
 /** Gastos fixos da conta, com os valores de cada época. */
 export async function fetchBills(): Promise<Bill[]> {
@@ -44,7 +44,7 @@ export function useBills() {
   });
 }
 
-/** Gastos dos últimos meses, de onde saem as assinaturas. */
+/** Gastos de onde saem as assinaturas. */
 export function useCharges() {
   const userId = useSession().session?.user.id;
   return useQuery({
@@ -66,27 +66,31 @@ export function useCharges() {
   });
 }
 
-/** O que a pessoa disse que não é assinatura ou cobrança repetida, guardado neste aparelho. */
+/** O que a pessoa disse que não é assinatura ou cobrança repetida. */
 export function useDismissed() {
-  const storageKey = `myfinance.assinaturas.${useSession().session?.user.id}`;
-  const [keys, setKeys] = useState<string[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-      return Array.isArray(saved) ? saved.map(String) : [];
-    } catch {
-      return [];
-    }
+  const userId = useSession().session?.user.id;
+  const client = useQueryClient();
+  const queryKey = ['dismissed-charges', userId];
+  const query = useQuery({
+    queryKey,
+    enabled: !!userId,
+    queryFn: async (): Promise<string[]> => {
+      const db = await loadDb();
+      const rows = await fetchAll((from, to) =>
+        db.from('dismissed_charges').select('key').order('key').range(from, to),
+      );
+      return rows.map((r) => r.key);
+    },
   });
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(keys));
-    } catch {
-      // Sem armazenamento, vale só até fechar a página.
-    }
-  }, [storageKey, keys]);
-  return {
-    has: (key: string) => keys.includes(key),
-    add: (key: string) => setKeys((all) => [...all, key]),
-    remove: (key: string) => setKeys((all) => all.filter((k) => k !== key)),
-  };
+  const change = useMutation({
+    mutationFn: async ({ key, dismissed }: { key: string; dismissed: boolean }) => {
+      const table = (await loadDb()).from('dismissed_charges');
+      const { error } = dismissed
+        ? await table.upsert({ key }, { onConflict: 'user_id,key', ignoreDuplicates: true })
+        : await table.delete().eq('key', key);
+      if (error) throw error;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  });
+  return { query, change };
 }

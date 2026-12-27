@@ -45,6 +45,7 @@ async function fetchEverything() {
     month_closings,
     closing_adjustments,
     notification_reads,
+    dismissed_charges,
   ] = await Promise.all([
     fetchAll((f, t) => db.from('profiles').select('*').order('user_id').range(f, t)),
     fetchCategories(),
@@ -76,6 +77,7 @@ async function fetchEverything() {
       db.from('closing_adjustments').select('*').order('month').order('category_id').range(f, t),
     ),
     fetchAll((f, t) => db.from('notification_reads').select('*').order('key').range(f, t)),
+    fetchAll((f, t) => db.from('dismissed_charges').select('*').order('key').range(f, t)),
   ]);
   return {
     profiles,
@@ -91,6 +93,7 @@ async function fetchEverything() {
     month_closings,
     closing_adjustments,
     notification_reads,
+    dismissed_charges,
   };
 }
 

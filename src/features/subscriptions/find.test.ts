@@ -55,6 +55,7 @@ describe('findSubscriptions', () => {
         due_day: 6,
         next_on: '2027-01-06',
         raise: null,
+        yearly: false,
       },
     ]);
   });
@@ -94,6 +95,38 @@ describe('findSubscriptions', () => {
   it('shows the name with its accents', () => {
     const [found] = findSubscriptions(monthly('SEGURO SAÚDE', [9000, 9000]), TODAY);
     expect(found).toMatchObject({ key: 'seguro saude', name: 'Seguro Saúde' });
+  });
+
+  it('keeps names that already mix upper and lower case', () => {
+    expect(findSubscriptions(monthly('iCloud', [1490, 1490]), TODAY)[0]!.name).toBe('iCloud');
+  });
+
+  it('a pause long ago does not hide it', () => {
+    const rows = [charge('2025-08-05', 'Netflix', 3990), ...monthly('Netflix', [3990, 3990, 3990])];
+    expect(findSubscriptions(rows, TODAY)).toMatchObject([{ yearly: false }]);
+  });
+
+  it('finds what is charged once a year, with the raise', () => {
+    const rows = [
+      charge('2025-03-10', 'Antivírus', 9900),
+      charge('2026-03-12', 'Antivírus', 11900),
+    ];
+    expect(findSubscriptions(rows, TODAY)).toMatchObject([
+      { name: 'Antivírus', yearly: true, next_on: '2027-03-12', raise: { from_cents: 9900 } },
+    ]);
+    // Um ano e pouco sem cobrar: acabou.
+    expect(findSubscriptions(rows, '2027-04-01')).toEqual([]);
+  });
+
+  it('one charge is enough only when the name says it is yearly', () => {
+    const found = findSubscriptions([charge('2026-05-10', 'Plano anual Alura', 90000)], TODAY);
+    expect(found).toMatchObject([{ yearly: true, next_on: '2027-05-10' }]);
+    expect(findSubscriptions([charge('2026-05-10', 'Loja', 90000)], TODAY)).toEqual([]);
+  });
+
+  it('two purchases a year apart with other ones in between are not yearly', () => {
+    const rows = ['2025-05-10', '2025-09-20', '2026-05-12'].map((d) => charge(d, 'Loja', 20000));
+    expect(findSubscriptions(rows, TODAY)).toEqual([]);
   });
 
   it('forgets what stopped being charged', () => {

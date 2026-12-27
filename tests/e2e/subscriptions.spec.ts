@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { signUpConfirmed, startDemo } from './helpers';
+import { greeting, signIn, signUpConfirmed, startDemo } from './helpers';
 
 /** Dia 5 de `back` meses atrás; no começo do mês, conta a partir do mês passado. */
 function day5(back: number, day = 5) {
@@ -22,8 +22,11 @@ async function importCsv(page: Page, lines: string[]) {
   return dialog;
 }
 
-test('finds subscriptions in the bill and turns one into a fixed expense', async ({ page }) => {
-  await signUpConfirmed(page);
+test('finds subscriptions in the bill and turns one into a fixed expense', async ({
+  page,
+  browser,
+}) => {
+  const email = await signUpConfirmed(page);
   await page.goto('./assinaturas');
   await expect(page.getByText('Nenhuma assinatura encontrada.')).toBeVisible();
   await page.getByRole('main').getByRole('button', { name: 'Importar' }).click();
@@ -32,6 +35,8 @@ test('finds subscriptions in the bill and turns one into a fixed expense', async
     `${day5(2)};NETFLIX.COM;Lazer;-39,90`,
     `${day5(1)};NETFLIX.COM;Lazer;-39,90`,
     `${day5(0)};NETFLIX.COM;Lazer;-44,90`,
+    `${day5(12)};Antivírus;Assinaturas;-108,00`,
+    `${day5(0)};Antivírus;Assinaturas;-120,00`,
     `${day5(0, 7)};Mercado Central;Mercado;-150,00`,
     `${day5(0, 7)};Mercado Central;Mercado;-150,00`,
   ]);
@@ -39,9 +44,12 @@ test('finds subscriptions in the bill and turns one into a fixed expense', async
   await dialog.getByRole('link', { name: 'Ver assinaturas' }).click();
   await expect(dialog).toBeHidden();
 
-  const list = page.getByRole('list', { name: 'Assinaturas' });
+  const list = page.getByRole('list', { name: 'Todo mês' });
   await expect(list.getByRole('listitem')).toHaveCount(2);
-  await expect(page.getByText('R$ 66,80', { exact: true })).toBeVisible();
+  await expect(page.getByText('R$ 76,80', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Uma vez por ano' }).getByText('Antivírus'),
+  ).toBeVisible();
   await expect(page.getByText('Netflix ficou mais caro')).toBeVisible();
   await expect(page.getByText('Mercado Central pode ter cobrado duas vezes')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -62,6 +70,17 @@ test('finds subscriptions in the bill and turns one into a fixed expense', async
   await form.getByRole('button', { name: 'Salvar' }).click();
   await expect(form).toBeHidden();
   await expect(list.getByText('Já está nos fixos')).toHaveCount(1);
+
+  // O que saiu da lista vale também em outro aparelho.
+  await page.getByRole('button', { name: 'Não é assinatura: Antivírus' }).click();
+  await expect(page.getByText('Antivírus saiu da lista.')).toBeVisible();
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, email);
+  await expect(greeting(other)).toBeVisible();
+  await other.goto('./assinaturas');
+  await expect(other.getByRole('list', { name: 'Todo mês' }).getByRole('listitem')).toHaveCount(2);
+  await expect(other.getByText('Antivírus')).toHaveCount(0);
+  await other.context().close();
 
   // A próxima fatura não conta a Netflix de novo.
   await page.goto('./lancamentos');
@@ -110,7 +129,7 @@ test('a purchase keeps its warranty', async ({ page }) => {
 test('the demo shows only real subscriptions', async ({ page }) => {
   await startDemo(page);
   await page.goto('./assinaturas');
-  const list = page.getByRole('list', { name: 'Assinaturas' });
+  const list = page.getByRole('list', { name: 'Todo mês' });
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list.getByText('Spotify')).toBeVisible();
   await expect(list.getByText('iCloud')).toBeVisible();
