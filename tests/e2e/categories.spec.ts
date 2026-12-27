@@ -7,11 +7,11 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   await page.goto('./configuracoes');
   await page.getByRole('link', { name: 'Organizar' }).click();
   const active = page.getByRole('list', { name: 'Categorias ativas' });
-  await expect(active.getByRole('listitem')).toHaveCount(11);
+  await expect(active.getByRole('listitem')).toHaveCount(12);
 
   await page.getByLabel('Nova categoria').fill('Pets');
   await page.getByRole('button', { name: 'Criar' }).click();
-  await expect(active.getByRole('listitem')).toHaveCount(12);
+  await expect(active.getByRole('listitem')).toHaveCount(13);
   await expect(active.getByRole('listitem').last()).toContainText('Pets');
 
   await page.getByRole('button', { name: 'Editar Pets' }).click();
@@ -23,7 +23,7 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   // A ordem muda arrastando; pelo teclado, as setas aparecem com o foco.
   await page.getByRole('button', { name: 'Subir Pet' }).focus();
   await page.keyboard.press('Enter');
-  await expect(active.getByRole('listitem').nth(10)).toContainText('Pet');
+  await expect(active.getByRole('listitem').nth(11)).toContainText('Pet');
 
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
@@ -36,7 +36,7 @@ test('categories can be created, renamed, reordered, archived and restored', asy
   await page.getByText('Arquivadas (1)').click();
   const archived = page.getByRole('list', { name: 'Categorias arquivadas' });
   await expect(archived.getByText('Pet', { exact: true })).toBeVisible();
-  await expect(active.getByRole('listitem')).toHaveCount(11);
+  await expect(active.getByRole('listitem')).toHaveCount(12);
 
   await page.getByRole('button', { name: 'Lançar' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
