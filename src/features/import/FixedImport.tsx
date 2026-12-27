@@ -7,12 +7,12 @@ import { QueryStatus } from '../../components/QueryStatus';
 import { monthInText, monthOf, todaySP } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
-import { fetchFixed, useImportFixed, useUndoFixed } from './api';
+import { fetchFixed, fetchKnown, useImportFixed, useUndoFixed } from './api';
 import type { Fixed } from './detect';
 import { ALREADY, countOf, joined, type OnFailure } from './helpers';
 import { plain } from './mapping';
 import { Finished, Preview } from './parts';
-import { useFallback } from './useFallback';
+import { useCategoryGuess } from './useCategoryGuess';
 
 const keyOf = (r: { name: string; kind: string }) => `${r.kind}|${plain(r.name)}`;
 
@@ -28,10 +28,15 @@ export function FixedReview({
 }) {
   const run = useImportFixed();
   const [id] = useState(() => crypto.randomUUID());
-  const existing = useQuery({ queryKey: ['import-check', id], queryFn: fetchFixed, gcTime: 0 });
-  const known = new Set((existing.data ?? []).map(keyOf));
+  const existing = useQuery({
+    queryKey: ['import-check', id],
+    queryFn: () => Promise.all([fetchFixed(), fetchKnown()]),
+    gcTime: 0,
+  });
+  const [saved = [], history = []] = existing.data ?? [];
+  const known = new Set(saved.map(keyOf));
   const selected = items.filter((r) => !known.has(keyOf(r)));
-  const fallback = useFallback(selected);
+  const category = useCategoryGuess(selected, history, (r) => r.name);
   const today = monthOf(todaySP());
   // Planilha do ano que vem começa em janeiro.
   const month = year && year > Number(today.slice(0, 4)) ? `${year}-01-01` : today;
@@ -54,13 +59,13 @@ export function FixedReview({
           )}
         </p>
       </div>
-      {fallback.fields}
+      {category.fields}
       <Preview
         items={items.map((r) => ({
           key: r.line,
           title: r.name,
           detail: joined(
-            r.kind === 'income' ? tr('Receita', 'Income') : r.categoryName,
+            r.kind === 'income' ? tr('Receita', 'Income') : category.labelOf(r),
             r.due_day !== null && tr(`dia ${r.due_day}`, `day ${r.due_day}`),
             known.has(keyOf(r)) && ALREADY,
           ),
@@ -71,11 +76,11 @@ export function FixedReview({
       />
       <Button
         busy={run.isPending}
-        disabled={selected.length === 0 || fallback.blocked}
+        disabled={selected.length === 0 || category.blocked}
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected, fallbackId: fallback.fallbackId, month },
+            { rows: selected.map((r) => ({ ...r, categoryId: category.idOf(r) })), month },
             { onSuccess: (ids) => onDone(ids, month), onError: (e) => onFailure(errorMessage(e)) },
           );
         }}

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
+import { earliestDate } from '../../lib/dates';
 import { decodeText, parseCsv } from '../../lib/csv';
 import { loadDb } from '../auth/client';
 import { fetchAll } from '../export/exportData';
 import type { Json } from '../../types/database';
+import type { Known } from './guess';
 import type { Restored } from './backup';
 import type { FixedRow, Sheet } from './detect';
 import { plain, type ImportRow } from './mapping';
@@ -32,6 +34,32 @@ export async function fetchExisting(rows: ImportRow[]) {
       .order('id')
       .range(from, to),
   );
+}
+
+/** Como a pessoa já classificou cada nome, nos lançamentos do último ano e nos fixos. */
+export async function fetchKnown(): Promise<Known[]> {
+  const db = await loadDb();
+  const [transactions, items] = await Promise.all([
+    fetchAll((from, to) =>
+      db
+        .from('transactions')
+        .select('text:description, category_id')
+        .eq('kind', 'expense')
+        .not('description', 'is', null)
+        .gte('occurred_on', earliestDate())
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      db
+        .from('recurring_items')
+        .select('text:name, category_id')
+        .eq('kind', 'expense')
+        .order('id')
+        .range(from, to),
+    ),
+  ]);
+  return [...transactions, ...items];
 }
 
 /** Fixos e receitas sem fim que a conta já tem. */
@@ -93,33 +121,42 @@ async function ensureCategories(rows: Categorized[]) {
   return new Map(categories.map((c) => [plain(c.name), c.id]));
 }
 
+/** `categoryId`: escolhida pelo app ou pela pessoa, quando o arquivo não traz a categoria. */
+type WithCategory<T> = T & { categoryId: string | undefined };
+
+function categoryOf(
+  r: { categoryName: string | null; categoryId: string | undefined },
+  byName: Map<string, string>,
+) {
+  const id = r.categoryId || byName.get(plain(r.categoryName ?? ''));
+  if (!id) throw new Error('missing_category');
+  return id;
+}
+
 /** Cria as categorias que faltam e grava tudo com o mesmo `import_id`. Se um lote falhar, nenhum fica. */
 export function useImport() {
-  return useImportMutation(
-    async ({ rows, fallbackId }: { rows: ImportRow[]; fallbackId: string }) => {
-      const db = await loadDb();
-      const byName = await ensureCategories(rows);
+  return useImportMutation(async (rows: WithCategory<ImportRow>[]) => {
+    const db = await loadDb();
+    const byName = await ensureCategories(rows);
 
-      const importId = crypto.randomUUID();
-      const lines = rows.map(({ kind, amount_cents, occurred_on, description, categoryName }) => ({
-        id: crypto.randomUUID(),
-        import_id: importId,
-        kind,
-        amount_cents,
-        occurred_on,
-        description,
-        category_id:
-          kind === 'income' ? null : (byName.get(plain(categoryName ?? '')) ?? fallbackId),
-      }));
-      for (let i = 0; i < lines.length; i += BATCH) {
-        const { error } = await db.from('transactions').insert(lines.slice(i, i + BATCH));
-        if (!error) continue;
-        if (i > 0) await undo(importId);
-        throw error;
-      }
-      return { importId, count: lines.length };
-    },
-  );
+    const importId = crypto.randomUUID();
+    const lines = rows.map((r) => ({
+      id: crypto.randomUUID(),
+      import_id: importId,
+      kind: r.kind,
+      amount_cents: r.amount_cents,
+      occurred_on: r.occurred_on,
+      description: r.description,
+      category_id: r.kind === 'income' ? null : categoryOf(r, byName),
+    }));
+    for (let i = 0; i < lines.length; i += BATCH) {
+      const { error } = await db.from('transactions').insert(lines.slice(i, i + BATCH));
+      if (!error) continue;
+      if (i > 0) await undo(importId);
+      throw error;
+    }
+    return { importId, count: lines.length };
+  });
 }
 
 async function undoFixed(ids: string[]) {
@@ -131,15 +168,7 @@ async function undoFixed(ids: string[]) {
 /** Cadastra os gastos fixos e as receitas da planilha. Se um falhar, nenhum fica. */
 export function useImportFixed() {
   return useImportMutation(
-    async ({
-      rows,
-      fallbackId,
-      month,
-    }: {
-      rows: FixedRow[];
-      fallbackId: string;
-      month: string;
-    }) => {
+    async ({ rows, month }: { rows: WithCategory<FixedRow>[]; month: string }) => {
       const db = await loadDb();
       const byName = await ensureCategories(rows);
       const ids: string[] = [];
@@ -154,7 +183,7 @@ export function useImportFixed() {
           p_amount_cents: r.amount_cents,
           ...(r.due_day && { p_due_day: r.due_day }),
           ...(r.kind === 'expense' && {
-            p_category_id: byName.get(plain(r.categoryName ?? '')) ?? fallbackId,
+            p_category_id: categoryOf(r, byName),
           }),
         });
         if (error) {

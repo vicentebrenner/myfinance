@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
@@ -181,4 +182,30 @@ test('restores a backup without changing or repeating what is there', async ({ p
     .getByLabel('Arquivo da planilha')
     .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await expect(other.getByText('Esse arquivo não é um backup do MyFinance.')).toBeVisible();
+});
+
+test('recognizes the category by the name and asks when unsure', async ({ page }) => {
+  await signUpConfirmed(page);
+  const file = (day: string) =>
+    `Data;Descrição;Valor\n${day}/12/2026;UBER *TRIP;-18,00\n${day}/12/2026;Padaria do Zé;-12,00\n${day}/12/2026;Loja Azul;-90,00\n${day}/12/2026;Loja Verde;-80,00\n`;
+  const dialog = await importCsv(page, file('05'));
+  await expect(dialog.getByText('Categorias que o app reconheceu: 1')).toBeVisible();
+  // Em dúvida: vem com um palpite para conferir. Sem ideia: só importa depois de escolher.
+  await expect(
+    dialog.getByLabel('Categoria de Padaria do Zé').locator('option:checked'),
+  ).toHaveText('Alimentação');
+  const save = dialog.getByRole('button', { name: 'Importar', exact: true });
+  await expect(save).toBeDisabled();
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Pôr os 2 que faltam em Outros' }).click();
+  await dialog.getByLabel('Categoria de Loja Azul').selectOption('Lazer');
+  await save.click();
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
+  await expect(page.getByRole('button', { name: /UBER \*TRIP/ })).toContainText('Transporte');
+  await expect(page.getByRole('button', { name: /Loja Azul/ })).toContainText('Lazer');
+
+  // Na próxima vez, o app já sabe.
+  const again = await importCsv(page, file('06'));
+  await expect(again.getByText('Categorias que o app reconheceu: 4')).toBeVisible();
+  await expect(again.getByRole('button', { name: 'Importar', exact: true })).toBeEnabled();
 });

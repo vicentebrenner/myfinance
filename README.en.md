@@ -18,7 +18,7 @@ A personal finance dashboard that answers one question: **how much will be left 
 - **Subscriptions:** finds what repeats every month in your transactions, what got more expensive and double charges.
 - **Budget and savings goals:** a cap per category and goals that tell you how much to save each month.
 - **Closing and forecast:** month history and the surplus for the next six.
-- **Your data:** spreadsheet import (CSV or Excel), export and backup restore.
+- **Your data:** spreadsheet import (CSV or Excel) that recognizes each category and asks when unsure, export and backup restore.
 - **Everywhere:** installable site, Android app, bill reminders, light and dark themes, Portuguese and English, four currencies.
 
 <p align="center">

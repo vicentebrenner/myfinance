@@ -15,7 +15,7 @@ import { formatMoney } from '../../lib/money';
 import type { Cell } from '../../lib/xlsx';
 import { fetchBills } from '../subscriptions/api';
 import { findFixedRows } from '../subscriptions/find';
-import { fetchExisting, readFile, useImport, useUndoImport } from './api';
+import { fetchExisting, fetchKnown, readFile, useImport, useUndoImport } from './api';
 import { parseBackup, type Backup } from './backup';
 import { detect, type Fixed, type Transactions } from './detect';
 import { FixedDone, FixedReview } from './FixedImport';
@@ -31,7 +31,7 @@ import {
 } from './mapping';
 import { Finished, Preview } from './parts';
 import { RestoreDone, RestoreReview } from './RestoreBackup';
-import { useFallback } from './useFallback';
+import { useCategoryGuess } from './useCategoryGuess';
 
 const MAX_BYTES = 5_000_000;
 const MAX_BACKUP_BYTES = 30_000_000;
@@ -409,15 +409,15 @@ function Review({
   const [id] = useState(() => crypto.randomUUID());
   const existing = useQuery({
     queryKey: ['import-check', id],
-    queryFn: () => Promise.all([fetchExisting(rows), fetchBills()]),
+    queryFn: () => Promise.all([fetchExisting(rows), fetchBills(), fetchKnown()]),
     gcTime: 0,
   });
-  const [saved = [], bills = []] = existing.data ?? [];
+  const [saved = [], bills = [], known = []] = existing.data ?? [];
   // O mês já soma os gastos fixos: a mesma conta no extrato entraria duas vezes.
   const inFixed = findFixedRows(rows, bills);
   const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed]);
   const selected = rows.filter((_, i) => withDuplicates || !duplicates.has(i));
-  const fallback = useFallback(selected);
+  const category = useCategoryGuess(selected, known, (r) => r.description);
   const expenses = countOf(selected, 'expense');
   const incomes = countOf(selected, 'income');
 
@@ -465,14 +465,14 @@ function Review({
           </ul>
         </details>
       )}
-      {fallback.fields}
+      {category.fields}
       <Preview
         items={rows.map((r, i) => ({
           key: r.line,
           title: r.description ?? r.categoryName ?? tr('Sem descrição', 'No description'),
           detail: joined(
             formatDate(r.occurred_on),
-            r.categoryName,
+            category.labelOf(r),
             inFixed.has(i) ? IN_FIXED : duplicates.has(i) && ALREADY,
           ),
           kind: r.kind,
@@ -482,11 +482,11 @@ function Review({
       />
       <Button
         busy={run.isPending}
-        disabled={selected.length === 0 || fallback.blocked}
+        disabled={selected.length === 0 || category.blocked}
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected, fallbackId: fallback.fallbackId },
+            selected.map((r) => ({ ...r, categoryId: category.idOf(r) })),
             { onSuccess: onDone, onError: (e) => onFailure(errorMessage(e)) },
           );
         }}
