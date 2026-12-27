@@ -29,6 +29,7 @@ import {
   type Mapping,
   type Positive,
 } from './mapping';
+import { ownMoney } from './ownMoney';
 import { Finished, Preview } from './parts';
 import { RestoreDone, RestoreReview } from './RestoreBackup';
 import { useCategoryGuess } from './useCategoryGuess';
@@ -51,6 +52,11 @@ interface Loaded extends Transactions {
 }
 
 const IN_FIXED = tr('já está nos fixos', 'already in fixed expenses');
+
+const OWN = {
+  bill: tr('pagamento de fatura', 'card bill payment'),
+  savings: tr('aplicação ou resgate', 'savings transfer'),
+};
 
 const cellText = (cell: Cell | undefined) =>
   cell instanceof Date ? formatDate(cell.toISOString().slice(0, 10)) : String(cell ?? '');
@@ -289,7 +295,15 @@ function Check({
       />
     );
   }
-  return <Review {...built} onAdjust={onAdjust} onFailure={onFailure} onDone={onDone} />;
+  return (
+    <Review
+      {...built}
+      cardBill={positive === 'expense'}
+      onAdjust={onAdjust}
+      onFailure={onFailure}
+      onDone={onDone}
+    />
+  );
 }
 
 function Question({
@@ -394,17 +408,20 @@ function Columns({
 function Review({
   good: rows,
   bad,
+  cardBill,
   onAdjust,
   onFailure,
   onDone,
 }: {
   good: ImportRow[];
   bad: { line: string; reason: string }[];
+  cardBill: boolean;
   onAdjust: () => void;
   onFailure: OnFailure;
   onDone: (result: { importId: string; count: number }) => void;
 }) {
   const [withDuplicates, setWithDuplicates] = useState(false);
+  const [withOwn, setWithOwn] = useState(false);
   const run = useImport();
   const [id] = useState(() => crypto.randomUUID());
   const existing = useQuery({
@@ -416,7 +433,10 @@ function Review({
   // O mês já soma os gastos fixos: a mesma conta no extrato entraria duas vezes.
   const inFixed = findFixedRows(rows, bills);
   const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed]);
-  const selected = rows.filter((_, i) => withDuplicates || !duplicates.has(i));
+  const own = rows.map((r) => ownMoney(r.description, cardBill));
+  const ownCount = own.filter((o, i) => o && !duplicates.has(i)).length;
+  const skipped = (i: number) => (duplicates.has(i) && !withDuplicates) || (!!own[i] && !withOwn);
+  const selected = rows.filter((_, i) => !skipped(i));
   const category = useCategoryGuess(selected, known, (r) => r.description);
   const expenses = countOf(selected, 'expense');
   const incomes = countOf(selected, 'income');
@@ -451,6 +471,28 @@ function Review({
           )}
         </label>
       )}
+      {ownCount > 0 && (
+        <label className="flex items-center gap-3 rounded-2xl bg-alert-soft p-3 text-sm">
+          <input
+            type="checkbox"
+            checked={withOwn}
+            onChange={(e) => setWithOwn(e.target.checked)}
+            className="size-5 shrink-0 accent-primary-btn"
+          />
+          <span>
+            {tr(
+              `Incluir pagamento de fatura e aplicações (${ownCount})`,
+              `Include card bill payments and savings transfers (${ownCount})`,
+            )}
+            <span className="block text-muted">
+              {tr(
+                'Ficam de fora porque contariam o mesmo dinheiro duas vezes.',
+                'Left out because they would count the same money twice.',
+              )}
+            </span>
+          </span>
+        </label>
+      )}
       {bad.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer text-muted">
@@ -474,10 +516,11 @@ function Review({
             formatDate(r.occurred_on),
             category.labelOf(r),
             inFixed.has(i) ? IN_FIXED : duplicates.has(i) && ALREADY,
+            !!own[i] && OWN[own[i]],
           ),
           kind: r.kind,
           cents: r.amount_cents,
-          skipped: duplicates.has(i) && !withDuplicates,
+          skipped: skipped(i),
         }))}
       />
       <Button

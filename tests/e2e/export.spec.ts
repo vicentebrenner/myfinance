@@ -109,7 +109,11 @@ test('asks about a card bill, where spending has no minus sign', async ({ page }
     dialog.getByText('"Mercado", de R$ 30,00, foi um gasto ou uma entrada?'),
   ).toBeVisible();
   await dialog.getByRole('button', { name: /^Gasto/ }).click();
+  // O pagamento da própria fatura fica de fora, e dá para incluir.
+  await expect(dialog.getByText('Gastos: 2 · Entradas: 0')).toBeVisible();
+  await dialog.getByLabel(/^Incluir pagamento de fatura e aplicações \(1\)/).check();
   await expect(dialog.getByText('Gastos: 2 · Entradas: 1')).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 
   // Dá para corrigir na mão o que ele entendeu.
   await dialog.getByRole('button', { name: /Ajustar colunas/ }).click();
