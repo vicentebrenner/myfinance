@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { signUpConfirmed } from './helpers';
+import { signUpConfirmed, startDemo } from './helpers';
 
 /** Dia 5 de `back` meses atrás; no começo do mês, conta a partir do mês passado. */
 function day5(back: number, day = 5) {
@@ -105,4 +105,13 @@ test('a purchase keeps its warranty', async ({ page }) => {
   await expect(edit).toBeHidden();
   await page.getByRole('button', { name: /^Notificações/ }).click();
   await expect(page.getByText('A garantia de Fone está acabando')).toBeVisible();
+});
+
+test('the demo shows only real subscriptions', async ({ page }) => {
+  await startDemo(page);
+  await page.goto('./assinaturas');
+  const list = page.getByRole('list', { name: 'Assinaturas' });
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByText('Spotify')).toBeVisible();
+  await expect(list.getByText('iCloud')).toBeVisible();
 });
