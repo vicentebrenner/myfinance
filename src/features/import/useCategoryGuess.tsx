@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { tr } from '../../lib/i18n';
 import { useCategories } from '../categories/api';
-import { chargeName } from '../subscriptions/find';
+import { chargeName, payee } from '../subscriptions/find';
 import { CategoryChoices, type Group } from './CategoryChoices';
 import { missingCategories } from './api';
-import { categoryGuesser, type Known } from './guess';
+import { categoryGuesser, SUGGESTED, type Known } from './guess';
+import { plain } from './mapping';
+
+/** Marca uma categoria sugerida que a conta ainda não tem. */
+const NEW = 'new:';
+const OTHER = ['Outros', 'Other'];
 
 interface Item {
   kind: 'expense' | 'income';
@@ -22,7 +27,12 @@ export function useCategoryGuess<T extends Item>(
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const categories = useCategories().data ?? [];
   const active = categories.filter((c) => !c.archived_at);
-  const guess = categoryGuesser(known, active);
+  const taken = new Set(categories.map((c) => plain(c.name)));
+  const suggested = SUGGESTED.filter((name) => !taken.has(plain(name))).map((name) => ({
+    id: `${NEW}${name}`,
+    name,
+  }));
+  const guess = categoryGuesser(known, [...active, ...suggested]);
   const needs = (r: T) => r.kind === 'expense' && !r.categoryName;
   const keyOf = (r: T) => chargeName(textOf(r));
 
@@ -39,7 +49,7 @@ export function useCategoryGuess<T extends Item>(
     const found = guess(text);
     groups.set(key, {
       key,
-      title: text || tr('Sem descrição', 'No description'),
+      title: payee(text) || tr('Sem descrição', 'No description'),
       count: 1,
       cents: r.amount_cents,
       categoryId: answers[key] ?? found?.categoryId ?? '',
@@ -50,15 +60,25 @@ export function useCategoryGuess<T extends Item>(
   const ask = all.filter((g) => !g.sure);
   const recognized = all.filter((g) => g.sure);
   const missing = ask.filter((g) => !g.categoryId);
-  const created = missingCategories(rows, categories);
-  const last = active.at(-1);
-  const nameOf = new Map(active.map((c) => [c.id, c.name]));
+  const used = new Set(all.map((g) => g.categoryId));
+  const created = [
+    ...missingCategories(rows, categories),
+    ...suggested.filter((s) => used.has(s.id)).map((s) => s.name),
+  ];
+  const last = active.find((c) => OTHER.includes(c.name)) ?? active.at(-1);
+  const nameOf = new Map([...active, ...suggested].map((c) => [c.id, c.name]));
   const answer = (key: string, id: string) => setAnswers((a) => ({ ...a, [key]: id }));
 
   return {
     blocked: missing.length > 0,
-    /** Categoria que o app ou a pessoa escolheu; `undefined` quando vem do arquivo. */
-    idOf: (r: T) => (needs(r) ? groups.get(keyOf(r))?.categoryId : undefined),
+    /** A linha com a categoria que o app ou a pessoa escolheu; a do arquivo fica como veio. */
+    withCategory: (r: T) => {
+      const id = needs(r) ? groups.get(keyOf(r))?.categoryId : undefined;
+      // Uma sugerida ainda não existe: vai pelo nome, e a importação cria.
+      return id?.startsWith(NEW)
+        ? { ...r, categoryName: id.slice(NEW.length), categoryId: undefined }
+        : { ...r, categoryId: id };
+    },
     labelOf: (r: T) =>
       needs(r) ? (nameOf.get(groups.get(keyOf(r))?.categoryId ?? '') ?? null) : r.categoryName,
     fields: (
@@ -82,7 +102,12 @@ export function useCategoryGuess<T extends Item>(
                 )}
               </p>
             </div>
-            <CategoryChoices groups={ask} categories={active} onChange={answer} />
+            <CategoryChoices
+              groups={ask}
+              categories={active}
+              suggested={suggested}
+              onChange={answer}
+            />
             {missing.length > 1 && last && (
               <Button
                 small
@@ -112,7 +137,12 @@ export function useCategoryGuess<T extends Item>(
               )}
             </summary>
             <div className="mt-2">
-              <CategoryChoices groups={recognized} categories={active} onChange={answer} />
+              <CategoryChoices
+                groups={recognized}
+                categories={active}
+                suggested={suggested}
+                onChange={answer}
+              />
             </div>
           </details>
         )}

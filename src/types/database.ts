@@ -286,6 +286,9 @@ isOneToOne: false
 "create_recurring_item":
 { Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
+"delete_closed_goal":
+{ Args: { "p_goal": string }; Returns: undefined
+                           },
 "delete_goal_movement":
 { Args: { "p_id": string }; Returns: undefined
                            },

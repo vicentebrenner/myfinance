@@ -80,7 +80,7 @@ export function FixedReview({
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected.map((r) => ({ ...r, categoryId: category.idOf(r) })), month },
+            { rows: selected.map((r) => category.withCategory(r)), month },
             { onSuccess: (ids) => onDone(ids, month), onError: (e) => onFailure(errorMessage(e)) },
           );
         }}

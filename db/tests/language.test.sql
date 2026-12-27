@@ -34,7 +34,7 @@ select is((select count(*) from public.categories where name in ('Groceries', 'B
 select pg_temp.claims('00000000-0000-0000-0000-0000000000f2', false);
 select is((select language from public.profiles), null, 'unknown language is ignored');
 select is((select array_agg(name order by sort_order) from public.categories), array['Assinaturas', 'Contas',
-  'Impostos', 'Educação', 'Lazer', 'Moradia', 'Mercado', 'Alimentação', 'Saúde', 'Transporte', 'Outros'],
+  'Impostos', 'Educação', 'Lazer', 'Moradia', 'Mercado', 'Alimentação', 'Saúde', 'Transporte', 'Compras', 'Outros'],
   'defaults stay in Portuguese, in the same order');
 select throws_ok($$ select public.set_language('fr') $$, '22023', 'invalid_language', 'only pt and en');
 

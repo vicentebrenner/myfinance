@@ -31,6 +31,10 @@ describe('chargeName', () => {
     ['Spotify P3A2B1C', 'spotify'],
     ['Compra no débito - iFood Clube', 'ifood clube'],
     ['99 12', '99 12'],
+    [
+      'Transferência enviada pelo Pix - ANA SOUZA - •••.123.456-•• - NU PAGAMENTOS - IP',
+      'ana souza',
+    ],
     [null, ''],
   ])('%s → %s', (text, name) => expect(chargeName(text)).toBe(name));
 });

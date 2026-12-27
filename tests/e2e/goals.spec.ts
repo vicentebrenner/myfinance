@@ -74,6 +74,18 @@ test('goal: save, withdraw, never negative, undo and close', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Guardar' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Voltar para Caixinhas' }).click();
   await expect(page.getByText('Encerradas (1)')).toBeVisible();
+
+  // Excluída, ela some da lista e do Guardado do mês.
+  await page.getByText('Encerradas (1)').click();
+  await page.getByRole('link', { name: /Viagem/ }).click();
+  await page.getByRole('button', { name: 'Excluir' }).click();
+  const sure = page.getByRole('dialog', { name: 'Excluir caixinha?' });
+  await sure.getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByText('Caixinha excluída.')).toBeVisible();
+  await expect(page.getByText('Encerradas (1)')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Início' }).first().click();
+  await expect(page.getByText('Sobra prevista')).toBeVisible();
+  await expect(page.getByText(/^Resgatado R/)).toHaveCount(0);
 });
 
 test('a goal without movements is deleted with undo', async ({ page }) => {

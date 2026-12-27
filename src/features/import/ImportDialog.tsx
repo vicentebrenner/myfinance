@@ -486,7 +486,7 @@ function Review({
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            selected.map((r) => ({ ...r, categoryId: category.idOf(r) })),
+            selected.map((r) => category.withCategory(r)),
             { onSuccess: onDone, onError: (e) => onFailure(errorMessage(e)) },
           );
         }}

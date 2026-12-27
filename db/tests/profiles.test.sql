@@ -23,7 +23,7 @@ set local request.jwt.claims = '{"role":"authenticated"}';
 select throws_ok('select public.ensure_profile()', 'P0001', 'not signed in', 'needs an account');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select lives_ok($$ select public.ensure_profile('en') $$, 'creates the profile');
-select is((select language || ' ' || (select count(*) from public.categories) from public.profiles), 'en 11', 'with language and categories');
+select is((select language || ' ' || (select count(*) from public.categories) from public.profiles), 'en 12', 'with language and categories');
 select public.ensure_profile('pt');
 select is((select language from public.profiles), 'en', 'a second call changes nothing');
 reset role;

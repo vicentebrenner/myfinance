@@ -7,7 +7,7 @@ it('user B cannot read, rename, archive or reorder user A categories', async () 
 
   const own = await a.from('categories').select('id, sort_order').order('sort_order');
   expect(own.error).toBeNull();
-  expect(own.data).toHaveLength(11);
+  expect(own.data).toHaveLength(12);
   const target = own.data![0]!;
 
   const read = await b.from('categories').select('*').eq('id', target.id);

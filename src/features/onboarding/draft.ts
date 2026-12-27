@@ -46,6 +46,7 @@ export const SPENDING: Choice[] = [
   { name: tr('Transporte', 'Transport'), icon: 'car', color: 'teal' },
   { name: tr('Alimentação', 'Dining'), icon: 'food', color: 'orange' },
   { name: HEALTH, icon: 'heart', color: 'red' },
+  { name: tr('Compras', 'Shopping'), icon: 'bag', color: 'indigo' },
   { name: tr('Roupas', 'Clothes'), icon: 'shirt', color: 'purple' },
 ];
 

@@ -187,7 +187,7 @@ test('restores a backup without changing or repeating what is there', async ({ p
 test('recognizes the category by the name and asks when unsure', async ({ page }) => {
   await signUpConfirmed(page);
   const file = (day: string) =>
-    `Data;Descrição;Valor\n${day}/12/2026;UBER *TRIP;-18,00\n${day}/12/2026;Padaria do Zé;-12,00\n${day}/12/2026;Loja Azul;-90,00\n${day}/12/2026;Loja Verde;-80,00\n`;
+    `Data;Descrição;Valor\n${day}/12/2026;UBER *TRIP;-18,00\n${day}/12/2026;Padaria do Zé;-12,00\n${day}/12/2026;Ana Azul;-90,00\n${day}/12/2026;Bruno Verde;-80,00\n`;
   const dialog = await importCsv(page, file('05'));
   await expect(dialog.getByText('Categorias que o app reconheceu: 1')).toBeVisible();
   // Em dúvida: vem com um palpite para conferir. Sem ideia: só importa depois de escolher.
@@ -198,11 +198,13 @@ test('recognizes the category by the name and asks when unsure', async ({ page }
   await expect(save).toBeDisabled();
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
   await dialog.getByRole('button', { name: 'Pôr os 2 que faltam em Outros' }).click();
-  await dialog.getByLabel('Categoria de Loja Azul').selectOption('Lazer');
+  // Uma sugerida que a conta não tem é criada junto.
+  await dialog.getByLabel('Categoria de Ana Azul').selectOption('Viagens');
+  await expect(dialog.getByText('Categorias novas: Viagens.')).toBeVisible();
   await save.click();
   await dialog.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.getByRole('button', { name: /UBER \*TRIP/ })).toContainText('Transporte');
-  await expect(page.getByRole('button', { name: /Loja Azul/ })).toContainText('Lazer');
+  await expect(page.getByRole('button', { name: /Ana Azul/ })).toContainText('Viagens');
 
   // Na próxima vez, o app já sabe.
   const again = await importCsv(page, file('06'));

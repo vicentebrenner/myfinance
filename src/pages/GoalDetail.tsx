@@ -15,6 +15,7 @@ import { useToast } from '../components/useToast';
 import { colorLook } from '../features/categories/look';
 import {
   useCloseGoal,
+  useDeleteClosedGoal,
   useDeleteGoal,
   useDeleteMovement,
   useGoalMovements,
@@ -39,7 +40,7 @@ import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
 import { formatMoney } from '../lib/money';
 
-type Open = 'deposit' | 'withdrawal' | 'edit' | 'close' | 'sure';
+type Open = 'deposit' | 'withdrawal' | 'edit' | 'close' | 'sure' | 'delete';
 
 function Movements({ goal }: { goal: Goal }) {
   const movements = useGoalMovements(goal.id);
@@ -151,6 +152,7 @@ export function GoalDetail() {
   const navigate = useNavigate();
   const close = useCloseGoal();
   const remove = useDeleteGoal();
+  const removeClosed = useDeleteClosedGoal();
   const restore = useSaveGoal();
 
   function done(message: string) {
@@ -162,6 +164,16 @@ export function GoalDetail() {
     close.mutate(g.id, {
       onSuccess: () => done(tr('Caixinha encerrada.', 'Goal closed.')),
       onError: (e) => toast.show(errorMessage(e)),
+    });
+  }
+
+  function deleteClosed(g: Goal) {
+    removeClosed.mutate(g.id, {
+      onError: (e) => toast.show(errorMessage(e)),
+      onSuccess: () => {
+        void navigate('/caixinhas');
+        toast.show(tr('Caixinha excluída.', 'Goal deleted.'));
+      },
     });
   }
 
@@ -220,7 +232,11 @@ export function GoalDetail() {
       description={goal.archived_at ? tr('Encerrada', 'Closed') : undefined}
       back={back}
       actions={
-        !goal.archived_at && (
+        goal.archived_at ? (
+          <Button variant="secondary" icon="trash" onClick={() => setOpen('delete')}>
+            {tr('Excluir', 'Delete')}
+          </Button>
+        ) : (
           <Menu
             label={tr('Opções da caixinha', 'Goal options')}
             items={[
@@ -324,6 +340,31 @@ export function GoalDetail() {
                 {goal.balance_cents > 0
                   ? tr('Resgatar e encerrar', 'Withdraw and close')
                   : tr('Encerrar', 'Close goal')}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {open === 'delete' && (
+        <Dialog title={tr('Excluir caixinha?', 'Delete goal?')} onClose={() => setOpen(undefined)}>
+          <div className="flex flex-col gap-4">
+            <p>
+              <strong>{goal.name}</strong>
+              {tr(
+                ' sai do app com todas as movimentações, e os valores dela deixam de contar nos meses. Não dá para desfazer.',
+                " is removed with all its movements, and its amounts no longer count in your months. This can't be undone.",
+              )}
+            </p>
+            <div className="flex gap-2 [&>*]:flex-1">
+              <Button variant="secondary" onClick={() => setOpen(undefined)}>
+                {tr('Cancelar', 'Cancel')}
+              </Button>
+              <Button
+                variant="danger"
+                busy={removeClosed.isPending}
+                onClick={() => deleteClosed(goal)}
+              >
+                {tr('Excluir', 'Delete')}
               </Button>
             </div>
           </div>

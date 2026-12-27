@@ -13,17 +13,17 @@ insert into neon_auth.session (token, "expiresAt", "createdAt", "updatedAt", "us
 select is((select color || ' ' || icon from public.categories
   where user_id = '00000000-0000-0000-0000-0000000000e1' and name = 'Mercado'), 'green cart', 'default look');
 select is((select count(distinct color) from public.categories
-  where user_id = '00000000-0000-0000-0000-0000000000e1')::int, 11, 'each default category has its own color');
+  where user_id = '00000000-0000-0000-0000-0000000000e1')::int, 11, 'only one color repeats in the default categories');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
 
-insert into public.categories (id, name, sort_order) values ('00000000-0000-0000-0000-00000000e101', 'Pets', 12);
-select isnt((select color from public.categories where name = 'Pets'), null, 'a new category gets a color');
-select is((select icon from public.categories where name = 'Pets'), 'tag', 'and the generic icon');
-select lives_ok($$ update public.categories set color = 'teal', icon = 'paw' where name = 'Pets' $$, 'color and icon change');
-select throws_ok($$ update public.categories set color = 'neon' where name = 'Pets' $$, '23514', null, 'unknown color');
-select throws_ok($$ update public.categories set icon = '<svg>' where name = 'Pets' $$, '23514', null, 'invalid icon');
+insert into public.categories (id, name, sort_order) values ('00000000-0000-0000-0000-00000000e101', 'Violão', 12);
+select isnt((select color from public.categories where name = 'Violão'), null, 'a new category gets a color');
+select is((select icon from public.categories where name = 'Violão'), 'tag', 'and the generic icon');
+select lives_ok($$ update public.categories set color = 'teal', icon = 'paw' where name = 'Violão' $$, 'color and icon change');
+select throws_ok($$ update public.categories set color = 'neon' where name = 'Violão' $$, '23514', null, 'unknown color');
+select throws_ok($$ update public.categories set icon = '<svg>' where name = 'Violão' $$, '23514', null, 'invalid icon');
 update public.categories set name = 'Mercado novo' where name = 'Mercado';
 select is((select color from public.categories where name = 'Mercado novo'), 'green', 'renaming keeps the color');
 

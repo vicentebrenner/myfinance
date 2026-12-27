@@ -116,6 +116,15 @@ export function useDeleteGoal() {
   });
 }
 
+/** Apaga a caixinha encerrada e as movimentações dela. */
+export function useDeleteClosedGoal() {
+  return useGoalMutation(async (id: string) => {
+    const db = await loadDb();
+    const { error } = await db.rpc('delete_closed_goal', { p_goal: id });
+    if (error) throw error;
+  });
+}
+
 export function useCloseGoal() {
   return useGoalMutation(async (id: string) => {
     const db = await loadDb();

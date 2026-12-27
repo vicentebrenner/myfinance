@@ -78,8 +78,8 @@ from generate_series(1, 30) n;
 select throws_ok($$ select public.create_recurring_item(gen_random_uuid(), 'income', 'open_ended', 'Mais',
   '2027-01-01', 100) $$, 'P0001', 'demo_limit', 'recurring 31 refused');
 
--- Categorias: 11 padrão + 19 = 30; a 31ª é recusada.
-insert into public.categories (name, sort_order) select 'Extra ' || n, 100 + n from generate_series(1, 19) n;
+-- Categorias: 12 padrão + 18 = 30; a 31ª é recusada.
+insert into public.categories (name, sort_order) select 'Extra ' || n, 100 + n from generate_series(1, 18) n;
 select throws_ok($$ insert into public.categories (name, sort_order) values ('Mais uma', 200) $$,
   'P0001', 'demo_limit', 'category 31 refused');
 -- Orçamentos: 200 tetos; o 201º é recusado (editar um que já existe continua valendo).

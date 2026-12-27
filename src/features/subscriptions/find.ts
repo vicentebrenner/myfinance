@@ -56,8 +56,15 @@ const DOUBLE_DAYS = 10;
 const DOUBLE_RECENT_DAYS = 90;
 const DOUBLE_MIN_CENTS = 3000;
 
+/** Quem recebeu, no texto do banco: "Transferência enviada pelo Pix - Ana - •••.123 - BANCO" vira "Ana". */
+export function payee(description: string | null): string {
+  const text = description ?? '';
+  const parts = text.split(/\s+[-–]\s+/);
+  return parts[1] && /^(transfer|pix|compra|pagamento)/.test(plain(text)) ? parts[1] : text;
+}
+
 function words(description: string | null): string[] {
-  const all = (description ?? '')
+  const all = payee(description)
     .replace(MIDDLEMAN, '')
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);

@@ -16,10 +16,12 @@ export interface Group {
 export function CategoryChoices({
   groups,
   categories,
+  suggested,
   onChange,
 }: {
   groups: Group[];
   categories: Category[];
+  suggested: { id: string; name: string }[];
   onChange: (key: string, id: string) => void;
 }) {
   return (
@@ -47,6 +49,15 @@ export function CategoryChoices({
                 {c.name}
               </option>
             ))}
+            {suggested.length > 0 && (
+              <optgroup label={tr('Criar categoria', 'Create a category')}>
+                {suggested.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </li>
       ))}

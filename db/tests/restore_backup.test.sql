@@ -33,7 +33,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","r
 
 select is(public.restore_backup((select data from backup)),
   '{"transactions": 2, "recurring": 1, "goals": 1, "budgets": 1, "closings": 1}'::jsonb, 'says what came back');
-select is((select count(*) from public.categories)::int, 12, 'joins categories by name and creates the missing one');
+select is((select count(*) from public.categories)::int, 13, 'joins categories by name and creates the missing one');
 select is((select c.name from public.transactions t join public.categories c on c.id = t.category_id),
   'Mercado', 'the transaction points to the category of the account');
 select is((select sum(amount_cents) from public.recurring_status('2026-12-01'))::int, 9000, 'fixed expenses keep the amount of the month');

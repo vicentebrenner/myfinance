@@ -9,23 +9,23 @@ select is(
   (select array_agg(name order by sort_order) from public.categories
     where user_id = '00000000-0000-0000-0000-0000000000c1'),
   array['Assinaturas','Contas','Impostos','Educação','Lazer','Moradia','Mercado','Alimentação',
-        'Saúde','Transporte','Outros'],
-  'new user gets the 11 default categories in order');
+        'Saúde','Transporte','Compras','Outros'],
+  'new user gets the 12 default categories in order');
 select is(
   (select array_agg(sort_order order by sort_order) from public.categories
     where user_id = '00000000-0000-0000-0000-0000000000c1'),
-  array[1,2,3,4,5,6,7,8,9,10,11], 'default sort_order is 1..11');
+  array[1,2,3,4,5,6,7,8,9,10,11,12], 'default sort_order is 1..12');
 
 select public.seed_default_categories('00000000-0000-0000-0000-0000000000c1');
 select is((select count(*) from public.categories
-  where user_id = '00000000-0000-0000-0000-0000000000c1')::int, 11, 'seeding again does not duplicate');
+  where user_id = '00000000-0000-0000-0000-0000000000c1')::int, 12, 'seeding again does not duplicate');
 select ok((select relrowsecurity from pg_class where oid = 'public.categories'::regclass), 'RLS enabled');
 select set_config('test.b_ids', (select string_agg(id::text, ',') from public.categories
   where user_id = '00000000-0000-0000-0000-0000000000c2'), true);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
-select is((select count(*) from public.categories)::int, 11, 'A sees only own categories');
+select is((select count(*) from public.categories)::int, 12, 'A sees only own categories');
 select is_empty($$ update public.categories set name = 'x'
   where user_id = '00000000-0000-0000-0000-0000000000c2' returning 1 $$, 'A cannot rename B categories');
 select lives_ok($$ insert into public.categories (id, name, sort_order)
@@ -54,7 +54,7 @@ select is((select array_agg(name order by sort_order) from public.categories whe
 reset role;
 select is((select array_agg(sort_order order by sort_order) from public.categories
   where user_id = '00000000-0000-0000-0000-0000000000c2'),
-  array[1,2,3,4,5,6,7,8,9,10,11], 'B order is untouched');
+  array[1,2,3,4,5,6,7,8,9,10,11,12], 'B order is untouched');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select lives_ok(format($$ select public.reorder_categories(array[%L]::uuid[]) $$,

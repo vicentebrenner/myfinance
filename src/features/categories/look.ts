@@ -31,6 +31,7 @@ export function categoryIcon(icon: string | undefined): IconName {
 export const CATEGORY_ICONS: { icon: IconName; label: string }[] = [
   { icon: 'tag', label: tr('Etiqueta', 'Tag') },
   { icon: 'cart', label: tr('Carrinho', 'Cart') },
+  { icon: 'bag', label: tr('Sacola', 'Bag') },
   { icon: 'food', label: tr('Talheres', 'Cutlery') },
   { icon: 'coffee', label: tr('Café', 'Coffee') },
   { icon: 'home', label: tr('Casa', 'House') },

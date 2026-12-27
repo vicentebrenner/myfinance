@@ -1,3 +1,4 @@
+import { tr } from '../../lib/i18n';
 import { chargeName } from '../subscriptions/find';
 import { plain } from './mapping';
 
@@ -35,7 +36,7 @@ const RULES: Rule[] = [
   {
     names: ['Lazer', 'Leisure'],
     sure: 'cinema|cinemark|cinepolis|ingresso|steam|playstation|xbox|nintendo|teatro',
-    maybe: 'show|bar|clube|hotel|airbnb',
+    maybe: 'show|bar|clube',
   },
   {
     names: ['Moradia', 'Housing'],
@@ -62,10 +63,46 @@ const RULES: Rule[] = [
     sure: 'uber|cabify|combustivel|gasolina|ipiranga|estacionamento|pedagio|sem parar|onibus|fuel',
     maybe: 'posto|shell|metro|taxi',
   },
+  {
+    names: ['Compras', 'Shopping'],
+    sure: 'decathlon|centauro|netshoes|kabum|aliexpress',
+    maybe:
+      'mercado livre|mercadolivre|amazon|shopee|magalu|magazine luiza|casas bahia|havan|loja|lojas|shopping',
+  },
+  {
+    names: ['Roupas', 'Clothes'],
+    sure: 'renner|riachuelo|marisa|shein|zara|roupa|roupas|clothes',
+    maybe: 'calcados|modas|boutique',
+  },
+  {
+    names: ['Viagens', 'Travel'],
+    sure: 'booking|decolar|latam|azul linhas|passagem|passagens',
+    maybe: 'hotel|airbnb|pousada|hostel',
+  },
+  {
+    names: ['Cuidados pessoais', 'Personal care'],
+    sure: 'barbearia|cabeleireiro|manicure|sephora',
+    maybe: 'salao|estetica|boticario|natura|perfumaria',
+  },
+  { names: ['Pets'], sure: 'petz|cobasi|petlove|petshop|pet shop|veterinaria|racao' },
+  { names: ['Presentes', 'Gifts'], sure: 'presente|presentes', maybe: 'floricultura' },
+  {
+    names: ['Taxas e juros', 'Fees and interest'],
+    sure: 'juros|tarifa|multa|anuidade',
+    maybe: 'taxa',
+  },
 ];
 
-/** Lojas que vendem de tudo: o nome não diz nada. */
-const ANYTHING = ['mercado livre', 'mercadolivre', 'mercado pago', 'amazon', 'shopee', 'magalu'];
+/** Categorias que o app oferece e só cria se a pessoa usar. */
+export const SUGGESTED = [
+  tr('Compras', 'Shopping'),
+  tr('Roupas', 'Clothes'),
+  tr('Viagens', 'Travel'),
+  tr('Cuidados pessoais', 'Personal care'),
+  'Pets',
+  tr('Presentes', 'Gifts'),
+  tr('Taxas e juros', 'Fees and interest'),
+];
 
 const PHRASES = RULES.flatMap(({ names, sure, maybe = '' }) => [
   ...sure.split('|').map((phrase) => ({ phrase, names, sure: true })),
@@ -82,14 +119,13 @@ function byWords(name: string, categories: { id: string; name: string }[]): Gues
   const hits = PHRASES.filter((p) => within(p.phrase, name));
   // A frase mais longa manda: "uber eats" é comida, "uber" é transporte.
   const longest = Math.max(0, ...hits.map((h) => size(h.phrase)));
-  if (ANYTHING.some((p) => within(p, name) && size(p) >= longest)) return null;
   const best = hits.filter((h) => size(h.phrase) === longest);
   const first = best.find((h) => h.sure) ?? best[0];
   const category = categories.find((c) => first?.names.some((n) => plain(n) === plain(c.name)));
   if (!first || !category) return null;
   return {
     categoryId: category.id,
-    sure: first.sure && best.every((h) => h.names === first.names),
+    sure: first.sure && best.every((h) => !h.sure || h.names === first.names),
   };
 }
 

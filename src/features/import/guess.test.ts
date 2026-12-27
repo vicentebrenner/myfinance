@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { categoryGuesser } from './guess';
 
-const categories = ['Assinaturas', 'Alimentação', 'Transporte', 'Mercado', 'Saúde', 'Lazer'].map(
-  (name) => ({ id: name, name }),
-);
+const categories = [
+  'Assinaturas',
+  'Alimentação',
+  'Transporte',
+  'Mercado',
+  'Saúde',
+  'Lazer',
+  'Compras',
+  'Pets',
+  'Roupas',
+].map((name) => ({ id: name, name }));
 const guess = categoryGuesser([], categories);
 
 describe('categoryGuesser', () => {
@@ -14,6 +22,8 @@ describe('categoryGuesser', () => {
     ['IFOOD.COM', 'Alimentação'],
     ['DROGARIA SÃO JOÃO', 'Saúde'],
     ['Supermercado Nacional', 'Mercado'],
+    ['Pet Shop Amigo', 'Pets'],
+    ['Compra no débito - LOJAS RENNER', 'Roupas'],
   ])('is sure about %s', (text, categoryId) =>
     expect(guess(text)).toEqual({ categoryId, sure: true }),
   );
@@ -22,6 +32,10 @@ describe('categoryGuesser', () => {
     ['Padaria do Zé', 'Alimentação'],
     ['Google Play', 'Assinaturas'],
     ['Posto Avenida', 'Transporte'],
+    // "Mercado Livre" não é mercado.
+    ['Mercado Livre', 'Compras'],
+    ['AMAZON BR', 'Compras'],
+    ['Lojas Azul', 'Compras'],
     // Dois sinais diferentes no mesmo nome.
     ['Restaurante Cinema', 'Alimentação'],
   ])('asks to confirm %s', (text, categoryId) => {
@@ -30,9 +44,8 @@ describe('categoryGuesser', () => {
     if (text !== 'Restaurante Cinema') expect(found?.categoryId).toBe(categoryId);
   });
 
-  it.each(['Mercado Livre', 'AMAZON BR', 'João da Silva', 'Timbauva', '', null])(
-    'does not guess %s',
-    (text) => expect(guess(text)).toBeNull(),
+  it.each(['João da Silva', 'Timbauva', '', null])('does not guess %s', (text) =>
+    expect(guess(text)).toBeNull(),
   );
 
   it('what the person did before wins', () => {
