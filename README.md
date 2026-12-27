@@ -13,8 +13,9 @@ Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim 
 ## O que faz
 
 - **Início:** sobra prevista do mês, orçamento e o que vence nos próximos 7 dias.
-- **Lançamentos:** lançar em poucos toques, pesquisar, filtrar e desfazer.
+- **Lançamentos:** lançar em poucos toques, pesquisar, filtrar, desfazer e guardar a garantia da compra.
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
+- **Assinaturas:** acha nos lançamentos o que se repete todo mês, o que ficou mais caro e cobranças em dobro.
 - **Orçamento e caixinhas:** limite por categoria e metas que dizem quanto guardar por mês.
 - **Fechamento e previsão:** histórico dos meses e a sobra dos próximos seis.
 - **Seus dados:** importação de planilha (CSV ou Excel), exportação e restauração de backup.

@@ -8,6 +8,7 @@ import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
 import { useSubmit } from '../../components/useSubmit';
 import { addMonths, earliestDate, monthOf, todaySP } from '../../lib/dates';
+import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
@@ -22,17 +23,24 @@ const SCHEDULES: { value: Schedule; label: string }[] = [
   { value: 'installment', label: tr('Parcelado', 'Installments') },
 ];
 
+/** Valores já preenchidos: exemplos prontos e assinaturas encontradas. */
+export interface RecurringPreset {
+  name?: string;
+  amount_cents?: number;
+  category_id?: string | null;
+  due_day?: number;
+}
+
 /** Cadastro de gasto fixo ou renda. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
 export function RecurringForm({
   kind,
   month,
-  name,
+  preset = {},
   onDone,
 }: {
   kind: 'expense' | 'income';
   month: string;
-  /** Nome já preenchido (exemplos prontos). */
-  name?: string | undefined;
+  preset?: RecurringPreset;
   onDone: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
@@ -67,7 +75,7 @@ export function RecurringForm({
         maxLength={60}
         autoComplete="off"
         data-autofocus
-        defaultValue={name}
+        defaultValue={preset.name}
         error={errors.name}
       />
       <MoneyField
@@ -77,9 +85,12 @@ export function RecurringForm({
             : tr('Valor', 'Amount')
         }
         name="amount"
+        defaultValue={preset.amount_cents ? centsToInput(preset.amount_cents) : ''}
         error={errors.amount}
       />
-      {kind === 'expense' && <CategoryChoice error={errors.category_id} />}
+      {kind === 'expense' && (
+        <CategoryChoice current={preset.category_id} error={errors.category_id} />
+      )}
       <NumberField
         label={
           kind === 'income'
@@ -87,6 +98,7 @@ export function RecurringForm({
             : tr('Dia de vencimento (opcional)', 'Due day (optional)')
         }
         name="due_day"
+        defaultValue={preset.due_day}
         error={errors.due_day}
       />
 

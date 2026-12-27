@@ -24,11 +24,11 @@ function useInvalidate() {
 async function insertOnce(row: Transaction) {
   const db = await loadDb();
   // Só as colunas que o app pode gravar: a linha vinda da lista também traz user_id e datas do banco.
-  const { id, kind, amount_cents, category_id, occurred_on, description } = row;
+  const { id, kind, amount_cents, category_id, occurred_on, description, warranty_until } = row;
   const { error } = await db
     .from('transactions')
     .upsert(
-      { id, kind, amount_cents, category_id, occurred_on, description },
+      { id, kind, amount_cents, category_id, occurred_on, description, warranty_until },
       { onConflict: 'id', ignoreDuplicates: true },
     );
   if (error) throw error;
@@ -50,10 +50,10 @@ export function useSaveTransaction() {
       if (isNew) await insertOnce(row);
       if (isNew && !retry) return;
       const db = await loadDb();
-      const { id, kind, amount_cents, category_id, occurred_on, description } = row;
+      const { id, kind, amount_cents, category_id, occurred_on, description, warranty_until } = row;
       const { data, error } = await db
         .from('transactions')
-        .update({ kind, amount_cents, category_id, occurred_on, description })
+        .update({ kind, amount_cents, category_id, occurred_on, description, warranty_until })
         .eq('id', id)
         .select('id');
       if (error) throw error;

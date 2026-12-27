@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
+import { buttonClass } from '../../components/buttonClass';
 import { Dialog } from '../../components/Dialog';
 import { Icon } from '../../components/Icon';
 import { QueryStatus } from '../../components/QueryStatus';
@@ -11,6 +13,8 @@ import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Cell } from '../../lib/xlsx';
+import { fetchBills } from '../subscriptions/api';
+import { findFixedRows } from '../subscriptions/find';
 import { fetchExisting, readFile, useImport, useUndoImport } from './api';
 import { parseBackup, type Backup } from './backup';
 import { detect, type Fixed, type Transactions } from './detect';
@@ -45,6 +49,8 @@ interface Loaded extends Transactions {
   /** A resposta da pessoa, quando o sinal dos valores deixa dúvida. */
   positive?: Positive;
 }
+
+const IN_FIXED = tr('já está nos fixos', 'already in fixed expenses');
 
 const cellText = (cell: Cell | undefined) =>
   cell instanceof Date ? formatDate(cell.toISOString().slice(0, 10)) : String(cell ?? '');
@@ -403,10 +409,13 @@ function Review({
   const [id] = useState(() => crypto.randomUUID());
   const existing = useQuery({
     queryKey: ['import-check', id],
-    queryFn: () => fetchExisting(rows),
+    queryFn: () => Promise.all([fetchExisting(rows), fetchBills()]),
     gcTime: 0,
   });
-  const duplicates = findDuplicates(rows, existing.data ?? []);
+  const [saved = [], bills = []] = existing.data ?? [];
+  // O mês já soma os gastos fixos: a mesma conta no extrato entraria duas vezes.
+  const inFixed = findFixedRows(rows, bills);
+  const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed]);
   const selected = rows.filter((_, i) => withDuplicates || !duplicates.has(i));
   const fallback = useFallback(selected);
   const expenses = countOf(selected, 'expense');
@@ -461,7 +470,11 @@ function Review({
         items={rows.map((r, i) => ({
           key: r.line,
           title: r.description ?? r.categoryName ?? tr('Sem descrição', 'No description'),
-          detail: joined(formatDate(r.occurred_on), r.categoryName, duplicates.has(i) && ALREADY),
+          detail: joined(
+            formatDate(r.occurred_on),
+            r.categoryName,
+            inFixed.has(i) ? IN_FIXED : duplicates.has(i) && ALREADY,
+          ),
           kind: r.kind,
           cents: r.amount_cents,
           skipped: duplicates.has(i) && !withDuplicates,
@@ -511,6 +524,9 @@ function Done({
         undo.mutate(importId, { onSuccess: onClose, onError: (e) => onFailure(errorMessage(e)) })
       }
     >
+      <Link to="/assinaturas" className={buttonClass('soft')} onClick={onClose}>
+        {tr('Ver assinaturas', 'See subscriptions')}
+      </Link>
       <Button onClick={onClose}>{tr('Pronto', 'Done')}</Button>
     </Finished>
   );

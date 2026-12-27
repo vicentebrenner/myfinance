@@ -22,6 +22,7 @@ const LOOK: Record<Notification['kind'], { icon: IconName; tone: string }> = {
   budget_80: { icon: 'plan', tone: 'bg-alert-soft text-alert-text' },
   goal_behind: { icon: 'piggy', tone: 'bg-alert-soft text-alert-text' },
   goal_reached: { icon: 'piggy', tone: 'bg-primary-soft text-primary' },
+  warranty: { icon: 'shield', tone: 'bg-alert-soft text-alert-text' },
   closing: { icon: 'flag', tone: 'bg-fill text-text' },
 };
 

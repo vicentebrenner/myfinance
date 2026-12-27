@@ -12,6 +12,10 @@ describe('message', () => {
       path: '/fixos?mes=2026-12',
     });
     expect(message([over], 'en').title).toBe('Lazer went over budget');
+    expect(message([{ ...due, kind: 'warranty', name: 'Fone' }], 'pt')).toMatchObject({
+      title: 'A garantia de Fone está acabando',
+      path: '/lancamentos?mes=2026-12',
+    });
   });
 
   it('puts several alerts in one message', () => {

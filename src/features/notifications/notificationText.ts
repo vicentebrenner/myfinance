@@ -1,4 +1,4 @@
-import { formatDayMonth, formatMonth } from '../../lib/dates';
+import { formatDate, formatDayMonth, formatMonth } from '../../lib/dates';
 import { formatMoney } from '../../lib/money';
 import { tr } from '../../lib/i18n';
 
@@ -23,6 +23,7 @@ export type Notification = Base &
         amount_cents: number;
       }
     | { kind: 'goal_reached'; ref_id: string; name: string; amount_cents: number }
+    | { kind: 'warranty'; ref_id: string; month: string; name: string; due_on: string }
     | { kind: 'closing'; month: string }
   );
 
@@ -71,6 +72,12 @@ export function notificationText(n: Notification): { title: string; detail: stri
           `Target of ${formatMoney(n.amount_cents)}`,
         ),
         to: `/caixinhas/${n.ref_id}`,
+      };
+    case 'warranty':
+      return {
+        title: tr(`A garantia de ${n.name} está acabando`, `The warranty for ${n.name} is ending`),
+        detail: tr(`Vale até ${formatDate(n.due_on)}`, `Valid until ${formatDate(n.due_on)}`),
+        to: `/lancamentos?mes=${n.month.slice(0, 7)}`,
       };
     case 'closing':
       return {

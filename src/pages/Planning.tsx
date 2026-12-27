@@ -40,6 +40,16 @@ const AREAS: Area[] = [
     ),
   },
   {
+    to: '/assinaturas',
+    icon: 'play',
+    tone: 'bg-cat-pink',
+    title: tr('Assinaturas', 'Subscriptions'),
+    text: tr(
+      'O que se repete todo mês nos seus lançamentos.',
+      'What repeats every month in your transactions.',
+    ),
+  },
+  {
     to: '/receitas',
     icon: 'wallet',
     tone: 'bg-cat-teal',

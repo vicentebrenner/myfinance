@@ -1,4 +1,4 @@
-import { formatDayMonth } from '../../lib/dates';
+import { formatDate, formatDayMonth, todaySP } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Category } from '../categories/api';
@@ -42,6 +42,12 @@ export function TransactionRow({
           <span className="text-sm text-muted">
             {label}
             {showDate && ` · ${formatDayMonth(t.occurred_on)}`}
+            {t.warranty_until &&
+              t.warranty_until >= todaySP() &&
+              tr(
+                ` · garantia até ${formatDate(t.warranty_until)}`,
+                ` · warranty until ${formatDate(t.warranty_until)}`,
+              )}
             {afterClosing && tr(' · depois do fechamento', ' · after closing')}
           </span>
         </span>

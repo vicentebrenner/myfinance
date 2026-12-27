@@ -7,6 +7,7 @@ const APP = [
   'caixinhas',
   'historico',
   'proximos-meses',
+  'assinaturas',
   'planejamento',
   'fixos',
   'orcamento',

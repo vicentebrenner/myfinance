@@ -11,6 +11,7 @@ import { centsToInput, formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
 import { CategoryPicker } from '../categories/CategoryPicker';
+import { WarrantyField } from './WarrantyField';
 import { useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
 import { useSuggestions, type Suggestion } from './suggestions';
@@ -45,6 +46,7 @@ export function TransactionForm({
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const tried = useRef(false);
   const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense');
+  const [date, setDate] = useState(initial?.occurred_on ?? todaySP());
   const [errors, setErrors] = useState<FieldErrors>({});
   const { failure, send } = useSubmit();
   const categories = useCategoryOptions(initial?.category_id);
@@ -139,7 +141,8 @@ export function TransactionForm({
         label={tr('Data', 'Date')}
         name="occurred_on"
         min={earliestDate(initial?.occurred_on)}
-        defaultValue={initial?.occurred_on ?? todaySP()}
+        value={date}
+        onChange={setDate}
         error={errors.occurred_on}
       />
       <Field
@@ -150,6 +153,13 @@ export function TransactionForm({
         defaultValue={base?.description ?? ''}
         error={errors.description}
       />
+      {kind === 'expense' && (
+        <WarrantyField
+          bought={date}
+          initial={initial?.warranty_until}
+          error={errors.warranty_until}
+        />
+      )}
 
       {/* Preso embaixo: o Salvar fica à vista mesmo sem rolar. */}
       <div className="sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex gap-2 bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:-mx-6 md:-mb-6 md:px-6 md:pb-6 [&>*]:flex-1">

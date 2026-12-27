@@ -81,6 +81,7 @@ describe('TransactionForm', () => {
       amount_cents: 1250,
       category_id: 'c3',
       description: null,
+      warranty_until: null,
     });
     expect(upsert.mock.calls[0]![1]).toEqual({ onConflict: 'id', ignoreDuplicates: true });
   });
@@ -159,6 +160,7 @@ describe('TransactionForm', () => {
       category_id: null,
       occurred_on: '2026-12-05',
       description: null,
+      warranty_until: null,
     };
     const { onDone } = renderForm({ initial });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -177,6 +179,7 @@ describe('TransactionForm', () => {
       category_id: 'old',
       occurred_on: '2026-12-05',
       description: 'mensalidade',
+      warranty_until: null,
     };
     const { onDone } = renderForm({ initial });
     expect(await screen.findByRole('radio', { name: 'Academia' })).toBeChecked();
@@ -189,6 +192,7 @@ describe('TransactionForm', () => {
       category_id: 'old',
       occurred_on: '2026-12-05',
       description: 'mensalidade',
+      warranty_until: null,
     });
     expect(upsert).not.toHaveBeenCalled();
   });

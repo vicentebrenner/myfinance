@@ -34,6 +34,7 @@ export function toSheets(all: Everything): Sheet[] {
         text(tr('Categoria', 'Category'), 22),
         text(tr('Descrição', 'Description'), 40),
         money(tr('Valor', 'Amount')),
+        date(tr('Garantia até', 'Warranty until')),
       ],
       rows: all.transactions.map((t) => [
         t.occurred_on,
@@ -41,6 +42,7 @@ export function toSheets(all: Everything): Sheet[] {
         name(t.category_id),
         t.description,
         t.amount_cents,
+        t.warranty_until,
       ]),
     },
     {

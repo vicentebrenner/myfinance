@@ -90,6 +90,10 @@ export function createAppRouter() {
               { path: 'planejamento', lazy: page(() => import('../pages/Planning'), 'Planning') },
               { path: 'fechamento', lazy: page(() => import('../pages/Closing'), 'Closing') },
               { path: 'fixos', lazy: page(() => import('../pages/Fixed'), 'Fixed') },
+              {
+                path: 'assinaturas',
+                lazy: page(() => import('../pages/Subscriptions'), 'Subscriptions'),
+              },
               { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },
               { path: 'orcamento', lazy: page(() => import('../pages/Budget'), 'Budget') },
               {

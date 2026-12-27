@@ -9,6 +9,7 @@ const PAGES = [
   'historico',
   'fechamento',
   'proximos-meses',
+  'assinaturas',
   'planejamento',
   'fixos',
   'receitas',
@@ -26,6 +27,8 @@ async function axe(page: Page) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`every app page passes axe in the ${scheme} theme`, async ({ page }) => {
+    // Passa por todas as páginas num teste só.
+    test.slow();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await startDemo(page);
     if (scheme === 'dark') {

@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string
+                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string,"warranty_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Relationships: [
                     {
@@ -320,7 +320,7 @@ isOneToOne: false
 "kind": string,
 "occurred_on": string,
 "updated_at": string,
-"user_id": string
+"user_id": string,"warranty_until": string | null
             }[]
                           SetofOptions: {
         from: "*"

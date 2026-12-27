@@ -23,6 +23,7 @@ describe('transactionSchema', () => {
       category_id: 'c1',
       occurred_on: '2027-01-31',
       description: null,
+      warranty_until: null,
     });
   });
 
@@ -51,5 +52,17 @@ describe('transactionSchema', () => {
   it('rejects an invalid date', () => {
     expect(errorOf({ occurred_on: '2027-02-30' })).toBe('Data inválida.');
     expect(errorOf({ occurred_on: '' })).toBe('Data inválida.');
+  });
+});
+
+describe('warranty', () => {
+  it('is kept for expenses only', () => {
+    const input = { ...base, occurred_on: '2026-12-10', warranty_until: '2027-12-10' };
+    expect(transactionSchema.parse(input).warranty_until).toBe('2027-12-10');
+    expect(transactionSchema.parse({ ...input, kind: 'income' }).warranty_until).toBeNull();
+  });
+  it('ends after the purchase', () => {
+    const input = { ...base, occurred_on: '2026-12-10', warranty_until: '2026-12-09' };
+    expect(transactionSchema.safeParse(input).success).toBe(false);
   });
 });

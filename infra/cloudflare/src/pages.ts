@@ -23,6 +23,7 @@ export const PAGES = [
   '/planejamento',
   '/fechamento',
   '/fixos',
+  '/assinaturas',
   '/receitas',
   '/orcamento',
   '/configuracoes',

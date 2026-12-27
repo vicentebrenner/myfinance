@@ -13,8 +13,9 @@ A personal finance dashboard that answers one question: **how much will be left 
 ## Features
 
 - **Home:** projected surplus, budget and bills due in the next 7 days.
-- **Transactions:** quick entry, search, filters and undo.
+- **Transactions:** quick entry, search, filters, undo and purchase warranties.
 - **Fixed expenses and income:** recurring bills and installments, with one tap to mark as paid.
+- **Subscriptions:** finds what repeats every month in your transactions, what got more expensive and double charges.
 - **Budget and savings goals:** a cap per category and goals that tell you how much to save each month.
 - **Closing and forecast:** month history and the surplus for the next six.
 - **Your data:** spreadsheet import (CSV or Excel), export and backup restore.

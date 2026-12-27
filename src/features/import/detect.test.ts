@@ -94,6 +94,15 @@ describe('finding the columns', () => {
     expect(found.tables.map((t) => t.sheet)).toEqual(['Jan', 'Fev']);
   });
 
+  it('does not take the warranty for the date of the purchase', () => {
+    const found = one([
+      ['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Garantia até'],
+      ['05/12/2026', 'Gasto', 'Lazer', 'Fone', 350, '05/12/2027'],
+    ]);
+    expect(found.mapping.date).toBe(0);
+    expect(found.options.date).toEqual([0]);
+  });
+
   it('says it found nothing when there is no date and no monthly bill', () => {
     expect(
       one([

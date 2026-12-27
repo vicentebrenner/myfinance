@@ -26,6 +26,14 @@ export function addMonths(month: string, n: number): string {
   return `${year}-${String(m).padStart(2, '0')}-01`;
 }
 
+/** Soma n meses a um 'YYYY-MM-DD'; 31/01 mais um mês é o último dia de fevereiro. */
+export function addMonthsToDate(date: string, n: number): string {
+  const month = addMonths(monthOf(date), n);
+  const last = lastDayOf(month);
+  const same = `${month.slice(0, 8)}${date.slice(8)}`;
+  return same < last ? same : last;
+}
+
 /** Primeira data que dá para escolher: um ano atrás, ou o mês de `saved` se for mais antigo. */
 export function earliestDate(saved?: string): string {
   const yearAgo = addMonths(monthOf(todaySP()), -12);

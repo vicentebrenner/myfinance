@@ -352,7 +352,7 @@ export function RecurringPage({ kind }: { kind: Kind }) {
           <RecurringForm
             kind={kind}
             month={month}
-            name={creating.name}
+            preset={creating}
             onDone={() => {
               setCreating(undefined);
               toast.show(texts.saved);

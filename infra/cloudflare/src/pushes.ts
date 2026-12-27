@@ -10,7 +10,7 @@ export interface PushEnv {
 }
 
 interface Alert {
-  kind: 'late' | 'due' | 'budget_80' | 'budget_over';
+  kind: 'late' | 'due' | 'budget_80' | 'budget_over' | 'warranty';
   name: string;
   month: string;
   due_on: string | null;
@@ -31,6 +31,8 @@ function line(a: Alert, en: boolean): string {
       return en ? `${a.name} is late` : `${a.name} está atrasado`;
     case 'due':
       return en ? `${a.name} is due on ${month}/${day}` : `${a.name} vence em ${day}/${month}`;
+    case 'warranty':
+      return en ? `The warranty for ${a.name} is ending` : `A garantia de ${a.name} está acabando`;
     case 'budget_over':
       return en ? `${a.name} went over budget` : `${a.name} passou do orçamento`;
     case 'budget_80':
@@ -43,7 +45,11 @@ export function message(alerts: Alert[], language: string | null) {
   const en = language === 'en';
   const [first] = alerts;
   if (alerts.length === 1 && first) {
-    const screen = first.kind.startsWith('budget') ? 'orcamento' : 'fixos';
+    const screen = first.kind.startsWith('budget')
+      ? 'orcamento'
+      : first.kind === 'warranty'
+        ? 'lancamentos'
+        : 'fixos';
     return {
       title: line(first, en),
       body: en ? 'Tap to see it in MyFinance.' : 'Toque para ver no MyFinance.',

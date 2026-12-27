@@ -20,17 +20,29 @@ export const transactionSchema = z
       .string()
       .trim()
       .max(140, tr('Use até 140 caracteres.', 'Use up to 140 characters.')),
+    warranty_until: z.string().default(''),
   })
   .refine((v) => v.kind === 'income' || !!v.category_id, {
     message: tr('Escolha uma categoria.', 'Choose a category.'),
     path: ['category_id'],
   })
+  .refine(
+    (v) => !v.warranty_until || (isRealDate(v.warranty_until) && v.warranty_until >= v.occurred_on),
+    {
+      message: tr(
+        'A garantia precisa acabar depois da compra.',
+        'The warranty must end after the purchase.',
+      ),
+      path: ['warranty_until'],
+    },
+  )
   .transform((v) => ({
     kind: v.kind,
     amount_cents: v.amount,
     category_id: v.kind === 'expense' ? v.category_id! : null,
     occurred_on: v.occurred_on,
     description: v.description || null,
+    warranty_until: v.kind === 'expense' ? v.warranty_until || null : null,
   }));
 
 export type TransactionInput = z.output<typeof transactionSchema>;

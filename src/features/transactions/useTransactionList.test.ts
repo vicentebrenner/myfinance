@@ -9,6 +9,7 @@ const row = (id: string): Transaction => ({
   category_id: 'c1',
   occurred_on: '2027-01-31',
   description: null,
+  warranty_until: null,
 });
 
 describe('nextPageParam', () => {

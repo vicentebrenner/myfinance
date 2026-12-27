@@ -13,12 +13,12 @@ export interface News {
 
 /** Última novidade do app. Trocar a cada versão que tenha algo para contar. */
 export const NEWS: News = {
-  id: '2026-12-redesign',
-  since: '2026-12-19',
-  icon: 'sparkle',
-  title: tr('O MyFinance está de cara nova', 'MyFinance has a new look'),
-  detail: tr('Agora dá para importar a sua planilha', 'You can now import your spreadsheet'),
-  to: '/configuracoes#dados',
+  id: '2026-12-subscriptions',
+  since: '2026-12-28',
+  icon: 'play',
+  title: tr('Veja quanto vai em assinaturas', 'See how much goes to subscriptions'),
+  detail: tr('O app acha o que se repete todo mês', 'The app finds what repeats every month'),
+  to: '/assinaturas',
 };
 
 export function pendingNews(

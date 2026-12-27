@@ -30,6 +30,13 @@ describe('notificationText', () => {
       '/orcamento?mes=2027-01',
     ]);
   });
+  it('says until when the warranty goes', () => {
+    expect(read({ ...base, name: 'Fone', kind: 'warranty', due_on: '2028-01-10' })).toEqual([
+      'A garantia de Fone está acabando',
+      'Vale até 10/01/2028',
+      '/lancamentos?mes=2027-01',
+    ]);
+  });
   it('links goals to their page', () => {
     expect(read({ ...base, kind: 'goal_behind' })).toEqual([
       'Mercado está atrás do ritmo',
