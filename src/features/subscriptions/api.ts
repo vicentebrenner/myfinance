@@ -58,6 +58,8 @@ export function useCharges() {
           .select('id, occurred_on, description, amount_cents, category_id')
           .eq('kind', 'expense')
           .not('description', 'is', null)
+          // Parcela também repete todo mês, mas não é assinatura.
+          .is('purchase_id', null)
           .gte('occurred_on', addMonths(monthOf(todaySP()), -MONTHS))
           .order('id')
           .range(from, to),

@@ -15,9 +15,10 @@ A personal finance dashboard that answers one question: **how much will be left 
 - **Home:** projected surplus, budget and bills due in the next 7 days.
 - **Transactions:** quick entry, search, filters, undo and purchase warranties.
 - **Fixed expenses and income:** recurring bills and installments, with one tap to mark as paid.
+- **Cards:** each month's bill, purchases in installments and a reminder before it is due.
 - **Subscriptions:** finds what repeats every month in your transactions, what got more expensive and double charges.
 - **Budget and savings goals:** a cap per category and goals that tell you how much to save each month.
-- **Closing and forecast:** month history and the surplus for the next six.
+- **Closing and forecast:** what changed in the month, history and the surplus for the next six.
 - **Your data:** bank statement, card bill or spreadsheet import (OFX, CSV or Excel) that recognizes each category and asks when unsure, export and backup restore.
 - **Everywhere:** installable site, Android app, bill reminders, light and dark themes, Portuguese and English, four currencies.
 
@@ -63,6 +64,9 @@ erDiagram
   users ||--o{ categories : ""
   users ||--o{ savings_goals : ""
   users ||--o{ month_closings : ""
+  users ||--o{ cards : ""
+  cards ||--o{ transactions : ""
+  cards ||--o{ card_payments : ""
   categories ||--o{ transactions : ""
   categories ||--o{ recurring_items : ""
   categories ||--o{ budgets : ""

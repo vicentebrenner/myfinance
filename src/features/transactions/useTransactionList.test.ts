@@ -10,6 +10,7 @@ const row = (id: string): Transaction => ({
   occurred_on: '2027-01-31',
   description: null,
   warranty_until: null,
+  card_id: null,
 });
 
 describe('nextPageParam', () => {

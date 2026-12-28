@@ -40,6 +40,16 @@ const AREAS: Area[] = [
     ),
   },
   {
+    to: '/cartoes',
+    icon: 'card',
+    tone: 'bg-cat-indigo',
+    title: tr('Cartões', 'Cards'),
+    text: tr(
+      'Quanto já tem na fatura e quando vence.',
+      'How much is on the bill and when it is due.',
+    ),
+  },
+  {
     to: '/assinaturas',
     icon: 'play',
     tone: 'bg-cat-pink',

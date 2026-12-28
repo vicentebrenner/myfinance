@@ -15,6 +15,7 @@ Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim 
 - **Início:** sobra prevista do mês, orçamento e o que vence nos próximos 7 dias.
 - **Lançamentos:** lançar em poucos toques, pesquisar, filtrar, desfazer e guardar a garantia da compra.
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
+- **Cartões:** a fatura de cada mês, compras parceladas e aviso antes de vencer.
 - **Assinaturas:** acha nos lançamentos o que se repete todo mês, o que ficou mais caro e cobranças em dobro.
 - **Orçamento e caixinhas:** limite por categoria e metas que dizem quanto guardar por mês.
 - **Fechamento e previsão:** resumo do que mudou no mês, histórico e a sobra dos próximos seis.
@@ -63,6 +64,9 @@ erDiagram
   users ||--o{ categories : ""
   users ||--o{ savings_goals : ""
   users ||--o{ month_closings : ""
+  users ||--o{ cards : ""
+  cards ||--o{ transactions : ""
+  cards ||--o{ card_payments : ""
   categories ||--o{ transactions : ""
   categories ||--o{ recurring_items : ""
   categories ||--o{ budgets : ""

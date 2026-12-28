@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { earliestDate } from '../../lib/dates';
+import { addDays, earliestDate } from '../../lib/dates';
 import { decodeText, parseCsv } from '../../lib/csv';
 import { loadDb } from '../auth/client';
 import { fetchAll } from '../export/exportData';
@@ -31,9 +31,10 @@ export async function fetchExisting(rows: ImportRow[]) {
   return fetchAll((from, to) =>
     db
       .from('transactions')
-      .select('occurred_on, kind, amount_cents, description, external_id')
-      .gte('occurred_on', dates[0]!)
-      .lte('occurred_on', dates.at(-1)!)
+      .select('occurred_on, kind, amount_cents, description, external_id, card_id, purchase_id')
+      // Folga de 3 dias: a parcela lançada à mão pode ter outra data na fatura.
+      .gte('occurred_on', addDays(dates[0]!, -3))
+      .lte('occurred_on', addDays(dates.at(-1)!, 3))
       .order('id')
       .range(from, to),
   );
@@ -138,29 +139,32 @@ function categoryOf(
 
 /** Cria as categorias que faltam e grava tudo com o mesmo `import_id`. Se um lote falhar, nenhum fica. */
 export function useImport() {
-  return useImportMutation(async (rows: WithCategory<ImportRow>[]) => {
-    const db = await loadDb();
-    const byName = await ensureCategories(rows);
+  return useImportMutation(
+    async ({ rows, cardId }: { rows: WithCategory<ImportRow>[]; cardId: string | null }) => {
+      const db = await loadDb();
+      const byName = await ensureCategories(rows);
 
-    const importId = crypto.randomUUID();
-    const lines = rows.map((r) => ({
-      id: crypto.randomUUID(),
-      import_id: importId,
-      kind: r.kind,
-      amount_cents: r.amount_cents,
-      occurred_on: r.occurred_on,
-      description: r.description,
-      external_id: r.external_id,
-      category_id: r.kind === 'income' ? null : categoryOf(r, byName),
-    }));
-    for (let i = 0; i < lines.length; i += BATCH) {
-      const { error } = await db.from('transactions').insert(lines.slice(i, i + BATCH));
-      if (!error) continue;
-      if (i > 0) await undo(importId);
-      throw error;
-    }
-    return { importId, count: lines.length };
-  });
+      const importId = crypto.randomUUID();
+      const lines = rows.map((r) => ({
+        id: crypto.randomUUID(),
+        import_id: importId,
+        kind: r.kind,
+        amount_cents: r.amount_cents,
+        occurred_on: r.occurred_on,
+        description: r.description,
+        external_id: r.external_id,
+        card_id: cardId,
+        category_id: r.kind === 'income' ? null : categoryOf(r, byName),
+      }));
+      for (let i = 0; i < lines.length; i += BATCH) {
+        const { error } = await db.from('transactions').insert(lines.slice(i, i + BATCH));
+        if (!error) continue;
+        if (i > 0) await undo(importId);
+        throw error;
+      }
+      return { importId, count: lines.length };
+    },
+  );
 }
 
 async function undoFixed(ids: string[]) {

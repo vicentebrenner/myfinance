@@ -13,12 +13,15 @@ function signedAmount(t: Pick<Transaction, 'kind' | 'amount_cents'>) {
 export function TransactionRow({
   transaction: t,
   category,
+  card,
   showDate = false,
   afterClosing = false,
   onOpen,
 }: {
   transaction: Transaction;
   category: Category | undefined;
+  /** Nome do cartão, se foi pago com um. */
+  card?: string | undefined;
   /** Fora dos grupos por dia (ordem por valor), a linha diz a data. */
   showDate?: boolean;
   afterClosing?: boolean;
@@ -41,6 +44,7 @@ export function TransactionRow({
           <span className="truncate font-medium">{t.description ?? label}</span>
           <span className="text-sm text-muted">
             {label}
+            {card && ` · ${card}`}
             {showDate && ` · ${formatDayMonth(t.occurred_on)}`}
             {t.warranty_until &&
               t.warranty_until >= todaySP() &&

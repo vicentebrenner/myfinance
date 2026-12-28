@@ -10,9 +10,11 @@ import { earliestDate, todaySP } from '../../lib/dates';
 import { centsToInput, formatMoney } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCategoryOptions, useRecentCategoryIds, type Category } from '../categories/api';
+import { CardFields } from '../cards/CardFields';
+import { split } from '../cards/installments';
 import { CategoryPicker } from '../categories/CategoryPicker';
 import { WarrantyField } from './WarrantyField';
-import { useSaveTransaction, type Transaction } from './api';
+import { useSaveInstallments, useSaveTransaction, type Transaction } from './api';
 import { transactionSchema } from './schema';
 import { useSuggestions, type Suggestion } from './suggestions';
 import { tr } from '../../lib/i18n';
@@ -37,11 +39,14 @@ export function TransactionForm({
   initial,
   onDone,
   onDelete,
+  onDeleteAll,
 }: {
   initial?: Transaction | undefined;
   onDone: (saved: Transaction) => void;
   /** Só na edição: apaga e fecha; se falhar, o erro aparece no formulário. */
   onDelete?: (() => Promise<void>) | undefined;
+  /** Só nas compras parceladas. */
+  onDeleteAll?: (() => Promise<void>) | undefined;
 }) {
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
   const tried = useRef(false);
@@ -52,19 +57,25 @@ export function TransactionForm({
   const categories = useCategoryOptions(initial?.category_id);
   const recent = useRecentCategoryIds();
   const save = useSaveTransaction();
+  const saveInstallments = useSaveInstallments();
   const [deleting, setDeleting] = useState(false);
 
-  async function remove() {
+  async function remove(run: () => Promise<void>) {
     setDeleting(true);
-    await send(onDelete!);
+    await send(run);
     setDeleting(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = parseForm(transactionSchema, event.currentTarget);
+    const count = Number(new FormData(event.currentTarget).get('installments') ?? 1);
     if (parsed.errors) {
       setErrors(parsed.errors);
+      return;
+    }
+    if (parsed.data.amount_cents < count) {
+      setErrors({ amount: tr('O valor é baixo demais para parcelar.', 'Too small to split.') });
       return;
     }
     setErrors({});
@@ -72,6 +83,20 @@ export function TransactionForm({
     await send(async () => {
       const retry = tried.current;
       tried.current = true;
+      if (count > 1) {
+        // O mesmo id do formulário em todas: reenviar não repete a compra.
+        const rows = split(row.amount_cents, count, row.occurred_on, row.description).map(
+          (part, i) => ({
+            ...row,
+            ...part,
+            id: crypto.randomUUID(),
+            purchase_id: id,
+            warranty_until: i === 0 ? row.warranty_until : null,
+          }),
+        );
+        await saveInstallments.mutateAsync({ rows, retry });
+        return onDone(row);
+      }
       await save.mutateAsync({ row, isNew: !initial, retry });
       onDone(row);
     });
@@ -153,6 +178,11 @@ export function TransactionForm({
         defaultValue={base?.description ?? ''}
         error={errors.description}
       />
+      {kind === 'expense' ? (
+        <CardFields initial={initial?.card_id} installments={!initial} />
+      ) : (
+        <input type="hidden" name="card_id" value={initial?.card_id ?? ''} />
+      )}
       {kind === 'expense' && (
         <WarrantyField
           bought={date}
@@ -161,14 +191,34 @@ export function TransactionForm({
         />
       )}
 
+      {onDeleteAll && (
+        <Button
+          variant="plain"
+          className="self-start"
+          disabled={deleting || save.isPending}
+          onClick={() => void remove(onDeleteAll)}
+        >
+          {tr('Apagar todas as parcelas', 'Delete all installments')}
+        </Button>
+      )}
+
       {/* Preso embaixo: o Salvar fica à vista mesmo sem rolar. */}
       <div className="sticky bottom-0 z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] flex gap-2 bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:-mx-6 md:-mb-6 md:px-6 md:pb-6 [&>*]:flex-1">
         {onDelete && (
-          <Button variant="secondary" busy={deleting} disabled={save.isPending} onClick={remove}>
+          <Button
+            variant="secondary"
+            busy={deleting}
+            disabled={save.isPending}
+            onClick={() => void remove(onDelete)}
+          >
             {tr('Apagar', 'Delete')}
           </Button>
         )}
-        <Button type="submit" busy={save.isPending} disabled={deleting}>
+        <Button
+          type="submit"
+          busy={save.isPending || saveInstallments.isPending}
+          disabled={deleting}
+        >
           {tr('Salvar', 'Save')}
         </Button>
       </div>

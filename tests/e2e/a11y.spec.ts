@@ -10,6 +10,7 @@ const PAGES = [
   'fechamento',
   'proximos-meses',
   'assinaturas',
+  'cartoes',
   'planejamento',
   'fixos',
   'receitas',

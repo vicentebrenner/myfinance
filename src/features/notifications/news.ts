@@ -13,12 +13,15 @@ export interface News {
 
 /** Última novidade do app. Trocar a cada versão que tenha algo para contar. */
 export const NEWS: News = {
-  id: '2026-12-subscriptions',
-  since: '2026-12-28',
-  icon: 'play',
-  title: tr('Veja quanto vai em assinaturas', 'See how much goes to subscriptions'),
-  detail: tr('O app acha o que se repete todo mês', 'The app finds what repeats every month'),
-  to: '/assinaturas',
+  id: '2026-12-cards',
+  since: '2026-12-29',
+  icon: 'card',
+  title: tr('Acompanhe a fatura do cartão', 'Follow your card bill'),
+  detail: tr(
+    'Com parcelas e aviso antes de vencer',
+    'With installments and a reminder before it is due',
+  ),
+  to: '/cartoes',
 };
 
 export function pendingNews(

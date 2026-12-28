@@ -94,6 +94,7 @@ export function createAppRouter() {
                 path: 'assinaturas',
                 lazy: page(() => import('../pages/Subscriptions'), 'Subscriptions'),
               },
+              { path: 'cartoes', lazy: page(() => import('../pages/Cards'), 'Cards') },
               { path: 'receitas', lazy: page(() => import('../pages/Incomes'), 'Incomes') },
               { path: 'orcamento', lazy: page(() => import('../pages/Budget'), 'Budget') },
               {

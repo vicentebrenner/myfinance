@@ -11,6 +11,9 @@ erDiagram
   users ||--o{ budgets : tem
   users ||--o{ savings_goals : tem
   users ||--o{ month_closings : fecha
+  users ||--o{ cards : tem
+  cards ||--o{ transactions : pagou
+  cards ||--o{ card_payments : "fatura paga"
   users ||--o{ notification_reads : leu
   savings_goals ||--o{ savings_movements : "guardado e resgatado"
   month_closings ||--o{ closing_adjustments : "total informado"
@@ -24,7 +27,9 @@ erDiagram
 
   profiles { uuid user_id PK text display_name text theme text language text currency text news_seen bool onboarding_done }
   categories { uuid id PK text name text color text icon int sort_order timestamptz archived_at }
-  transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description uuid import_id }
+  transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description uuid import_id text external_id date warranty_until uuid card_id uuid purchase_id }
+  cards { uuid id PK text name smallint closing_day smallint due_day }
+  card_payments { uuid card_id PK date month PK date paid_on }
   recurring_items { uuid id PK text kind text schedule text name uuid category_id smallint due_day date start_month date end_month smallint installments_total }
   recurring_amounts { uuid id PK uuid item_id date effective_month bigint amount_cents }
   recurring_overrides { uuid item_id PK date month PK bigint amount_cents }
@@ -47,6 +52,7 @@ Chaves estrangeiras compostas `(x_id, user_id)` garantem que um lançamento, fix
 | `budget_status`, `set_budget`, `copy_budget` | situação do limite de cada categoria, definir e copiar      |
 | `recurring_status`, `mark_paid`              | o que vence, está atrasado ou foi pago                      |
 | `set_recurring_amount`                       | muda o valor de um fixo só neste mês ou daqui para a frente |
+| `card_bills`                                 | faturas dos cartões, com total, vencimento e situação       |
 | `goal_deposit`, `goal_withdraw`              | movimenta uma caixinha sem deixar o saldo negativo          |
 | `close_month`, `reopen_month`                | fecha o mês, com ajuste por categoria, e reabre             |
 | `forecast`, `notifications`                  | sobra dos próximos meses e avisos calculados na hora        |

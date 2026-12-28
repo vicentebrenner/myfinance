@@ -14,6 +14,7 @@ const categories = [
   { id: 'c4', name: 'Lazer', sort_order: 4, archived_at: null },
   { id: 'old', name: 'Academia', sort_order: 5, archived_at: '2027-01-01T00:00:00Z' },
 ];
+let cards: { id: string; name: string }[] = [];
 let recent: { category_id: string }[] = [];
 let categoryRows: typeof categories = categories;
 
@@ -30,17 +31,20 @@ vi.mock('../auth/client', () => ({
     from: (table: string) =>
       table === 'categories'
         ? chain(() => categoryRows)
-        : {
-            ...chain(() => recent),
-            upsert,
-            update: (changes: unknown) => ({ eq: () => ({ select: () => update(changes) }) }),
-          },
+        : table === 'cards'
+          ? chain(() => cards)
+          : {
+              ...chain(() => recent),
+              upsert,
+              update: (changes: unknown) => ({ eq: () => ({ select: () => update(changes) }) }),
+            },
   }),
 }));
 
 afterEach(() => {
   vi.clearAllMocks();
   recent = [];
+  cards = [];
   categoryRows = categories;
   onlineManager.setOnline(true);
 });
@@ -76,12 +80,13 @@ describe('TransactionForm', () => {
     fireEvent.click(save);
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(upsert).toHaveBeenCalledTimes(1);
-    expect(upsert.mock.calls[0]![0]).toMatchObject({
+    expect(upsert.mock.calls[0]![0][0]).toMatchObject({
       kind: 'expense',
       amount_cents: 1250,
       category_id: 'c3',
       description: null,
       warranty_until: null,
+      card_id: null,
     });
     expect(upsert.mock.calls[0]![1]).toEqual({ onConflict: 'id', ignoreDuplicates: true });
   });
@@ -99,8 +104,27 @@ describe('TransactionForm', () => {
     expect(screen.getByLabelText('Valor')).toHaveValue('1.000');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    expect(upsert.mock.calls[1]![0].id).toBe(upsert.mock.calls[0]![0].id);
-    expect(upsert.mock.calls[0]![0]).toMatchObject({ kind: 'income', category_id: null });
+    expect(upsert.mock.calls[1]![0][0].id).toBe(upsert.mock.calls[0]![0][0].id);
+    expect(upsert.mock.calls[0]![0][0]).toMatchObject({ kind: 'income', category_id: null });
+  });
+
+  it('splits a card purchase into monthly installments', async () => {
+    cards = [{ id: 'k1', name: 'Nubank' }];
+    upsert.mockResolvedValue({ error: null });
+    const { onDone } = renderForm();
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '100,00' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mercado' }));
+    fireEvent.change(await screen.findByLabelText('Pago com'), { target: { value: 'k1' } });
+    fireEvent.change(screen.getByLabelText('Parcelas'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const rows = upsert.mock.calls[0]![0] as Record<string, unknown>[];
+    expect(rows.map((r) => [r.amount_cents, r.description, r.card_id])).toEqual([
+      [3334, '(1/3)', 'k1'],
+      [3333, '(2/3)', 'k1'],
+      [3333, '(3/3)', 'k1'],
+    ]);
+    expect(new Set(rows.map((r) => r.purchase_id)).size).toBe(1);
   });
 
   it('says the categories did not load when offline without cache', async () => {
@@ -161,6 +185,7 @@ describe('TransactionForm', () => {
       occurred_on: '2026-12-05',
       description: null,
       warranty_until: null,
+      card_id: null,
     };
     const { onDone } = renderForm({ initial });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -180,6 +205,7 @@ describe('TransactionForm', () => {
       occurred_on: '2026-12-05',
       description: 'mensalidade',
       warranty_until: null,
+      card_id: null,
     };
     const { onDone } = renderForm({ initial });
     expect(await screen.findByRole('radio', { name: 'Academia' })).toBeChecked();
@@ -193,6 +219,7 @@ describe('TransactionForm', () => {
       occurred_on: '2026-12-05',
       description: 'mensalidade',
       warranty_until: null,
+      card_id: null,
     });
     expect(upsert).not.toHaveBeenCalled();
   });

@@ -9,6 +9,7 @@ const APP = [
   'fechamento',
   'proximos-meses',
   'assinaturas',
+  'cartoes',
   'planejamento',
   'fixos',
   'orcamento',

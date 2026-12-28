@@ -19,8 +19,8 @@ describe('DueSoonList', () => {
   it('shows the error of the next month near the end of the month', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-28T15:00:00Z'));
-    rpc.mockImplementation(async (_name: string, args: { p_month: string }) =>
-      args.p_month === '2027-01-01'
+    rpc.mockImplementation(async (_name: string, args?: { p_month: string }) =>
+      args?.p_month === '2027-01-01'
         ? { data: null, error: { message: 'boom', code: 'X' } }
         : { data: [], error: null },
     );

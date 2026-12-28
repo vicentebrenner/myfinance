@@ -8,7 +8,7 @@ interface Base {
 export type Notification = Base &
   (
     | {
-        kind: 'late' | 'due';
+        kind: 'late' | 'due' | 'card_late' | 'card_due';
         ref_id: string;
         month: string;
         name: string;
@@ -41,6 +41,19 @@ export function notificationText(n: Notification): { title: string; detail: stri
           `${formatMoney(n.amount_cents)} · ${n.kind === 'late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
         ),
         to: `/fixos?mes=${n.month.slice(0, 7)}`,
+      };
+    case 'card_late':
+    case 'card_due':
+      return {
+        title:
+          n.kind === 'card_late'
+            ? tr(`A fatura ${n.name} está atrasada`, `Your ${n.name} bill is late`)
+            : tr(`A fatura ${n.name} vence em breve`, `Your ${n.name} bill is due soon`),
+        detail: tr(
+          `${formatMoney(n.amount_cents)} · ${n.kind === 'card_late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
+          `${formatMoney(n.amount_cents)} · ${n.kind === 'card_late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
+        ),
+        to: `/cartoes?cartao=${n.ref_id}&mes=${n.month.slice(0, 7)}`,
       };
     case 'budget_over':
     case 'budget_80':

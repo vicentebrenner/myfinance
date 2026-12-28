@@ -34,12 +34,24 @@ Funções: `month_summary(mês)`, `budget_status(mês)`, `recurring_status(mês)
 
 Sobra prevista dos 6 meses depois do atual, com a mesma `month_summary`: rendas, fixos, parcelas e orçamentos. Mês sem nenhum orçamento usa, como estimativa, o do último mês que tem um (sem as categorias arquivadas).
 
+## Cartão de crédito
+
+- **A compra conta no mês em que foi feita**, como qualquer gasto. A fatura só agrupa as compras: pagar não vira outro gasto.
+- **Fatura da compra:** a do primeiro fechamento depois do dia dela. Compra no dia do fechamento já é da próxima.
+- **Vencimento:** no mês do fechamento, se o dia de vencer vem depois do dia de fechar; senão, no mês seguinte. Mês mais curto usa o último dia.
+- **Total da fatura** = gastos − estornos.
+- **Parcelas:** um lançamento por mês, com os centavos que sobram na primeira.
+- Fatura que venceu antes de o cartão ser cadastrado não aparece como atrasada.
+
+Função: `card_bills()`.
+
 ## Notificações
 
 Calculadas na hora; só a chave das lidas fica gravada, e alerta lido não volta.
 
 - **Fixo vence em breve:** pendente e vence de hoje até daqui a 3 dias (vale na virada do mês).
 - **Fixo atrasado:** não pago, deste mês ou do anterior.
+- **Fatura do cartão:** fechada e vence em até 3 dias, ou atrasada.
 - **Orçamento:** de 80% a 100% do limite, ou acima do limite, no mês atual.
 - **Caixinha completa:** saldo ≥ meta.
 - **Caixinha, quanto guardar por mês:** (meta − saldo) ÷ meses até o prazo, para cima no centavo. O mês atual conta até ter um depósito; depois, o que falta se divide só pelos próximos meses.

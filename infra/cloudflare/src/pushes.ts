@@ -10,7 +10,15 @@ export interface PushEnv {
 }
 
 interface Alert {
-  kind: 'late' | 'due' | 'budget_80' | 'budget_over' | 'warranty' | 'closing';
+  kind:
+    | 'late'
+    | 'due'
+    | 'card_late'
+    | 'card_due'
+    | 'budget_80'
+    | 'budget_over'
+    | 'warranty'
+    | 'closing';
   name: string;
   month: string;
   due_on: string | null;
@@ -31,6 +39,12 @@ function line(a: Alert, en: boolean): string {
       return en ? `${a.name} is late` : `${a.name} está atrasado`;
     case 'due':
       return en ? `${a.name} is due on ${month}/${day}` : `${a.name} vence em ${day}/${month}`;
+    case 'card_late':
+      return en ? `Your ${a.name} bill is late` : `A fatura ${a.name} está atrasada`;
+    case 'card_due':
+      return en
+        ? `Your ${a.name} bill is due on ${month}/${day}`
+        : `A fatura ${a.name} vence em ${day}/${month}`;
     case 'warranty':
       return en ? `The warranty for ${a.name} is ending` : `A garantia de ${a.name} está acabando`;
     case 'closing': {
@@ -45,18 +59,21 @@ function line(a: Alert, en: boolean): string {
   }
 }
 
+const SCREENS: Partial<Record<Alert['kind'], string>> = {
+  budget_80: 'orcamento',
+  budget_over: 'orcamento',
+  warranty: 'lancamentos',
+  closing: 'fechamento',
+  card_late: 'cartoes',
+  card_due: 'cartoes',
+};
+
 /** Sem valores: o aviso aparece na tela bloqueada. */
 export function message(alerts: Alert[], language: string | null) {
   const en = language === 'en';
   const [first] = alerts;
   if (alerts.length === 1 && first) {
-    const screen = first.kind.startsWith('budget')
-      ? 'orcamento'
-      : first.kind === 'warranty'
-        ? 'lancamentos'
-        : first.kind === 'closing'
-          ? 'fechamento'
-          : 'fixos';
+    const screen = SCREENS[first.kind] ?? 'fixos';
     return {
       title: line(first, en),
       body: en ? 'Tap to see it in MyFinance.' : 'Toque para ver no MyFinance.',

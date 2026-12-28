@@ -21,6 +21,7 @@ export const transactionSchema = z
       .trim()
       .max(140, tr('Use até 140 caracteres.', 'Use up to 140 characters.')),
     warranty_until: z.string().default(''),
+    card_id: z.string().default(''),
   })
   .refine((v) => v.kind === 'income' || !!v.category_id, {
     message: tr('Escolha uma categoria.', 'Choose a category.'),
@@ -43,6 +44,7 @@ export const transactionSchema = z
     occurred_on: v.occurred_on,
     description: v.description || null,
     warranty_until: v.kind === 'expense' ? v.warranty_until || null : null,
+    card_id: v.card_id || null,
   }));
 
 export type TransactionInput = z.output<typeof transactionSchema>;

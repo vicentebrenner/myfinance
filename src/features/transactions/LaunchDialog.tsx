@@ -3,7 +3,12 @@ import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/useToast';
 import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
-import { useDeleteTransaction, useRestoreTransaction, type Transaction } from './api';
+import {
+  useDeletePurchase,
+  useDeleteTransaction,
+  useRestoreTransaction,
+  type Transaction,
+} from './api';
 import { TransactionForm } from './TransactionForm';
 import { LaunchContext } from './useLaunch';
 
@@ -11,18 +16,28 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState<{ initial: Transaction | undefined }>();
   const toast = useToast();
   const remove = useDeleteTransaction();
+  const removeAll = useDeletePurchase();
   const restore = useRestoreTransaction();
   const initial = opened?.initial;
   const close = () => setOpened(undefined);
 
-  /** Apaga na hora; o "Desfazer" recria o mesmo lançamento, com o mesmo id. */
-  async function deleteWithUndo(row: Transaction) {
-    await remove.mutateAsync(row.id);
+  /** Apaga na hora; o "Desfazer" recria os mesmos lançamentos, com os mesmos ids. */
+  function deleted(text: string, rows: Transaction[]) {
     close();
-    toast.show(tr('Lançamento apagado.', 'Transaction deleted.'), {
+    toast.show(text, {
       label: tr('Desfazer', 'Undo'),
-      onAction: () => restore.mutate(row, { onError: (e) => toast.show(errorMessage(e)) }),
+      onAction: () => restore.mutate(rows, { onError: (e) => toast.show(errorMessage(e)) }),
     });
+  }
+
+  async function deleteOne(row: Transaction) {
+    await remove.mutateAsync(row.id);
+    deleted(tr('Lançamento apagado.', 'Transaction deleted.'), [row]);
+  }
+
+  async function deletePurchase(id: string) {
+    const rows = await removeAll.mutateAsync(id);
+    deleted(tr('Parcelas apagadas.', 'Installments deleted.'), rows);
   }
 
   return (
@@ -39,7 +54,10 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
         >
           <TransactionForm
             initial={initial}
-            onDelete={initial && (() => deleteWithUndo(initial))}
+            onDelete={initial && (() => deleteOne(initial))}
+            onDeleteAll={
+              initial?.purchase_id ? () => deletePurchase(initial.purchase_id!) : undefined
+            }
             onDone={() => {
               close();
               toast.show(tr('Lançamento salvo.', 'Transaction saved.'));

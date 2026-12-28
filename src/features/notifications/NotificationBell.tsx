@@ -18,6 +18,8 @@ import { notificationText, type Notification } from './notificationText';
 const LOOK: Record<Notification['kind'], { icon: IconName; tone: string }> = {
   late: { icon: 'clock', tone: 'bg-danger-soft text-danger' },
   due: { icon: 'calendar', tone: 'bg-alert-soft text-alert-text' },
+  card_late: { icon: 'card', tone: 'bg-danger-soft text-danger' },
+  card_due: { icon: 'card', tone: 'bg-alert-soft text-alert-text' },
   budget_over: { icon: 'plan', tone: 'bg-danger-soft text-danger' },
   budget_80: { icon: 'plan', tone: 'bg-alert-soft text-alert-text' },
   goal_behind: { icon: 'piggy', tone: 'bg-alert-soft text-alert-text' },

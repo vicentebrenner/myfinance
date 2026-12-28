@@ -16,6 +16,10 @@ describe('message', () => {
       title: 'A garantia de Fone está acabando',
       path: '/lancamentos?mes=2026-12',
     });
+    expect(message([{ ...due, kind: 'card_due', name: 'Nubank' }], 'pt')).toMatchObject({
+      title: 'A fatura Nubank vence em 20/12',
+      path: '/cartoes?mes=2026-12',
+    });
     expect(message([{ ...due, kind: 'closing', due_on: null }], 'pt')).toMatchObject({
       title: 'O resumo de dezembro está pronto',
       path: '/fechamento?mes=2026-12',

@@ -62,6 +62,7 @@ test.describe('browser in English', () => {
       'historico',
       'proximos-meses',
       'assinaturas',
+      'cartoes',
       'fechamento',
     ]) {
       await page.goto(`./${path}`);

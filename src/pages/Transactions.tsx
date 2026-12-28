@@ -15,6 +15,7 @@ import { CategoryDonut } from '../features/categories/CategoryDonut';
 import { afterClosing } from '../features/closing/afterClosing';
 import { useClosings } from '../features/closing/api';
 import { ExportDialog } from '../features/export/ExportDialog';
+import { useCards } from '../features/cards/api';
 import { ImportDialog } from '../features/import/ImportDialog';
 import { FilterBar, type ListFilters } from '../features/transactions/FilterBar';
 import { TransactionRow } from '../features/transactions/TransactionRow';
@@ -72,6 +73,7 @@ export function Transactions() {
   );
   const categories = useCategoryMap();
   const closings = useClosings().data ?? [];
+  const cards = useCards().data ?? [];
   const monthRange = { from: month, to: lastDayOf(month) };
 
   function change({ categoryId, ...rest }: Partial<ListFilters>) {
@@ -111,6 +113,7 @@ export function Transactions() {
       key={t.id}
       transaction={t}
       category={t.category_id ? categories.get(t.category_id) : undefined}
+      card={cards.find((c) => c.id === t.card_id)?.name}
       showDate={!byDate}
       afterClosing={afterClosing(t, closings)}
       onOpen={() => launch.open(t)}

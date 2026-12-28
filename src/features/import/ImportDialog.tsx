@@ -13,6 +13,8 @@ import { errorMessage } from '../../lib/errors';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Cell } from '../../lib/xlsx';
+import { useCards, type CreditCard } from '../cards/api';
+import { findLaunched } from '../cards/installments';
 import { fetchBills } from '../subscriptions/api';
 import { findFixedRows } from '../subscriptions/find';
 import { fetchExisting, fetchKnown, readFile, useImport, useUndoImport } from './api';
@@ -423,10 +425,21 @@ function Columns({
   );
 }
 
-function Review({
+/** Espera os cartões da conta, que mudam o que entra por padrão. */
+function Review(props: Omit<Parameters<typeof ReviewRows>[0], 'cards'>) {
+  const cards = useCards();
+  return (
+    <QueryStatus query={cards}>
+      <ReviewRows {...props} cards={cards.data ?? []} />
+    </QueryStatus>
+  );
+}
+
+function ReviewRows({
   good: rows,
   bad,
   cardBill,
+  cards,
   onAdjust,
   onFailure,
   onDone,
@@ -434,13 +447,15 @@ function Review({
   good: ImportRow[];
   bad: { line: string; reason: string }[];
   cardBill: boolean;
+  cards: CreditCard[];
   onAdjust: () => void;
   onFailure: OnFailure;
   onDone: (result: { importId: string; count: number }) => void;
 }) {
   const [withDuplicates, setWithDuplicates] = useState(false);
-  // No extrato, o pagamento da fatura pode ser o único registro do cartão: entra, a não ser que a pessoa desmarque.
-  const [withBill, setWithBill] = useState(!cardBill);
+  const [cardId, setCardId] = useState(cardBill && cards.length === 1 ? cards[0]!.id : '');
+  // Sem cartão cadastrado, o pagamento da fatura no extrato pode ser o único registro dele.
+  const [withBill, setWithBill] = useState(!cardBill && cards.length === 0);
   const [withSavings, setWithSavings] = useState(false);
   const run = useImport();
   const [id] = useState(() => crypto.randomUUID());
@@ -452,8 +467,12 @@ function Review({
   const [saved = [], bills = [], known = []] = existing.data ?? [];
   // O mês já soma os gastos fixos: a mesma conta no extrato entraria duas vezes.
   const inFixed = findFixedRows(rows, bills);
-  const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed]);
-  const own = rows.map((r) => ownMoney(r.description, cardBill));
+  const launched = findLaunched(
+    rows,
+    saved.filter((s) => cardId && s.card_id === cardId && s.purchase_id),
+  );
+  const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed, ...launched]);
+  const own = rows.map((r) => ownMoney(r.description, cardBill || !!cardId));
   const include = { bill: withBill, savings: withSavings };
   const count = (kind: 'bill' | 'savings') =>
     own.filter((o, i) => o === kind && !duplicates.has(i)).length;
@@ -480,6 +499,20 @@ function Review({
           )}
         </p>
       </div>
+      {cards.length > 0 && (
+        <Select
+          label={tr('Esses gastos foram pagos com', 'These expenses were paid with')}
+          value={cardId}
+          onChange={(e) => setCardId(e.target.value)}
+        >
+          <option value="">{tr('Conta do banco', 'Bank account')}</option>
+          {cards.map((c) => (
+            <option key={c.id} value={c.id}>
+              {tr(`Cartão ${c.name}`, `${c.name} card`)}
+            </option>
+          ))}
+        </Select>
+      )}
       {duplicates.size > 0 && (
         <label className="flex items-center gap-3 rounded-2xl bg-alert-soft p-3 text-sm">
           <input
@@ -503,15 +536,20 @@ function Review({
             `Include card bill payments (${count('bill')})`,
           )}
           hint={
-            cardBill
+            cardBill || cardId
               ? tr(
                   'É o pagamento desta fatura, não uma entrada.',
                   'It is the payment of this bill, not income.',
                 )
-              : tr(
-                  'Desmarque se você também importa a fatura do cartão, para não contar duas vezes.',
-                  'Uncheck it if you also import the card bill, so it does not count twice.',
-                )
+              : cards.length > 0
+                ? tr(
+                    'As compras do cartão já contam. Marque só se elas não estiverem no app.',
+                    'Your card purchases already count. Check it only if they are not in the app.',
+                  )
+                : tr(
+                    'Desmarque se você também importa a fatura do cartão, para não contar duas vezes.',
+                    'Uncheck it if you also import the card bill, so it does not count twice.',
+                  )
           }
         />
       )}
@@ -562,7 +600,7 @@ function Review({
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            selected.map((r) => category.withCategory(r)),
+            { rows: selected.map((r) => category.withCategory(r)), cardId: cardId || null },
             { onSuccess: onDone, onError: (e) => onFailure(errorMessage(e)) },
           );
         }}

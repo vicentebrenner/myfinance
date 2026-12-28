@@ -20,6 +20,7 @@ const text = (header: string, width: number) => ({ header, width });
 
 export function toSheets(all: Everything): Sheet[] {
   const category = new Map(all.categories.map((c) => [c.id, c.name]));
+  const card = new Map(all.cards.map((c) => [c.id, c.name]));
   const goal = new Map(all.savings_goals.map((g) => [g.id, g.name]));
   // As versões vêm em ordem de mês: fica o valor mais recente.
   const amount = new Map(all.recurring_amounts.map((a) => [a.item_id, a.amount_cents]));
@@ -35,6 +36,7 @@ export function toSheets(all: Everything): Sheet[] {
         text(tr('Descrição', 'Description'), 40),
         money(tr('Valor', 'Amount')),
         date(tr('Garantia até', 'Warranty until')),
+        text(tr('Cartão', 'Card'), 16),
       ],
       rows: all.transactions.map((t) => [
         t.occurred_on,
@@ -43,6 +45,7 @@ export function toSheets(all: Everything): Sheet[] {
         t.description,
         t.amount_cents,
         t.warranty_until,
+        t.card_id ? (card.get(t.card_id) ?? '') : null,
       ]),
     },
     {

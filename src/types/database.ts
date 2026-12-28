@@ -25,6 +25,40 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"card_payments": {
+                  Row: {
+                    "card_id": string,"month": string,"paid_on": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"month": string,"paid_on": string,"user_id"?: string
+                  }
+                  Update: {
+                    "card_id"?: string,"month"?: string,"paid_on"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_payments_card_id_user_id_fkey"
+      columns: ["card_id","user_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"cards": {
+                  Row: {
+                    "closing_day": number,"created_at": string,"due_day": number,"id": string,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closing_day": number,"created_at"?: string,"due_day": number,"id": string,"name": string,"user_id"?: string
+                  }
+                  Update: {
+                    "closing_day"?: number,"created_at"?: string,"due_day"?: number,"id"?: string,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"categories": {
                   Row: {
                     "archived_at": string | null,"color": string,"created_at": string,"icon": string,"id": string,"name": string,"sort_order": number,"updated_at": string,"user_id": string
@@ -237,17 +271,23 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"external_id": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string,"warranty_until": string | null
+                    "amount_cents": number,"card_id": string | null,"category_id": string | null,"created_at": string,"description": string | null,"external_id": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"purchase_id": string | null,"updated_at": string,"user_id": string,"warranty_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
+                    "amount_cents": number,"card_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"purchase_id"?: string | null,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
+                    "amount_cents"?: number,"card_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"purchase_id"?: string | null,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "transactions_card_id_user_id_fkey"
+      columns: ["card_id","user_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id","user_id"]
+    },{
       foreignKeyName: "transactions_category_id_user_id_fkey"
       columns: ["category_id","user_id"]
 isOneToOne: false
@@ -272,6 +312,11 @@ isOneToOne: false
             "budget_status":
 { Args: { "p_month": string }; Returns: {
               "budget_cents": number,"category_id": string,"name": string,"sort_order": number,"spent_cents": number,"status": string
+            }[]
+                           },
+"card_bills":
+{ Args: { "p_today"?: string }; Returns: {
+              "card_id": string,"closes_on": string,"due_on": string,"month": string,"paid_on": string,"purchases": number,"starts_on": string,"status": string,"total_cents": number
             }[]
                            },
 "cleanup_demo_users":
@@ -329,6 +374,7 @@ isOneToOne: false
 "list_transactions":
 { Args: { "p_after_amount"?: number,"p_after_date"?: string,"p_after_id"?: string,"p_category_id"?: string,"p_from": string,"p_kind"?: string,"p_limit"?: number,"p_search"?: string,"p_sort"?: string,"p_to": string }; Returns: {
               "amount_cents": number,
+"card_id": string | null,
 "category_id": string | null,
 "created_at": string,
 "description": string | null,
@@ -337,6 +383,7 @@ isOneToOne: false
 "import_id": string | null,
 "kind": string,
 "occurred_on": string,
+"purchase_id": string | null,
 "updated_at": string,
 "user_id": string,
 "warranty_until": string | null
