@@ -1,4 +1,4 @@
-import { formatDate, formatDayMonth, formatMonth } from '../../lib/dates';
+import { formatDate, formatDayMonth, formatMonth, monthInText } from '../../lib/dates';
 import { formatMoney } from '../../lib/money';
 import { tr } from '../../lib/i18n';
 
@@ -82,10 +82,10 @@ export function notificationText(n: Notification): { title: string; detail: stri
     case 'closing':
       return {
         title: tr(
-          `${formatMonth(n.month)} ainda não foi fechado`,
-          `${formatMonth(n.month)} hasn't been closed yet`,
+          `O resumo de ${monthInText(n.month)} está pronto`,
+          `Your ${monthInText(n.month)} summary is ready`,
         ),
-        detail: tr('Confira os gastos e feche o mês', 'Check your spending and close the month'),
+        detail: tr('Veja o que mudou e feche o mês', 'See what changed and close the month'),
         to: `/fechamento?mes=${n.month.slice(0, 7)}`,
       };
   }

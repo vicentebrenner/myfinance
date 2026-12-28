@@ -47,8 +47,8 @@ describe('notificationText', () => {
   });
   it('links the open month to its closing', () => {
     expect(read({ key: 'k', kind: 'closing', month: '2026-12-01' })).toEqual([
-      'Dezembro de 2026 ainda não foi fechado',
-      'Confira os gastos e feche o mês',
+      'O resumo de dezembro de 2026 está pronto',
+      'Veja o que mudou e feche o mês',
       '/fechamento?mes=2026-12',
     ]);
   });

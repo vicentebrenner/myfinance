@@ -34,6 +34,7 @@ import {
   type Spending,
 } from '../features/closing/api';
 import { budgetResultText, categoryResultText } from '../features/closing/closingText';
+import { MonthChanges } from '../features/closing/MonthChanges';
 import { compareText } from '../features/home/compareText';
 import { SpendingDonut } from '../features/home/SpendingDonut';
 import { amountSchema } from '../features/recurring/schema';
@@ -134,7 +135,8 @@ export function Closing() {
           ) : (
             s && (
               <>
-                <Totals summary={s} month={month} compare={closed} />
+                <Totals summary={s} month={month} />
+                <MonthChanges month={month} />
                 {closed ? (
                   <Report month={month} rows={rows} />
                 ) : (
@@ -157,19 +159,10 @@ export function Closing() {
 const dateText = (iso: string) =>
   new Date(iso).toLocaleDateString(LOCALE, { timeZone: 'America/Sao_Paulo' });
 
-function Totals({
-  summary: s,
-  month,
-  compare,
-}: {
-  summary: MonthSummary;
-  month: string;
-  compare: boolean;
-}) {
+function Totals({ summary: s, month }: { summary: MonthSummary; month: string }) {
   const previous = addMonths(month, -1);
-  const before = useMonthSummary(previous).data;
+  const p = useMonthSummary(previous).data;
   const out = s.fixed_cents + s.variable_cents;
-  const p = compare ? before : undefined;
   return (
     <Card aria-label={tr('Resumo do mês', 'Month summary')}>
       <h2 className="text-sm font-medium text-muted">{tr('Sobrou', 'Left over')}</h2>

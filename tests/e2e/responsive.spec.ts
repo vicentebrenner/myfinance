@@ -6,6 +6,7 @@ const APP = [
   'lancamentos',
   'caixinhas',
   'historico',
+  'fechamento',
   'proximos-meses',
   'assinaturas',
   'planejamento',
@@ -33,6 +34,8 @@ async function fits(page: Page, path: string) {
 
 for (const width of [320, 360]) {
   test(`every page fits a ${width} px phone with a one-line header`, async ({ page }) => {
+    // São muitas páginas: com a máquina ocupada, 30 s não bastam.
+    test.slow();
     await page.setViewportSize({ width, height: 640 });
     for (const path of PUBLIC) await fits(page, path);
     await startDemo(page);

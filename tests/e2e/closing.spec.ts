@@ -7,6 +7,8 @@ test('closing: informed total, reopen keeps it, history shows the month', async 
   await page.goto('./fechamento');
   await expect(page.getByRole('heading', { name: /^Fechamento de / })).toBeVisible();
 
+  await expect(page.getByRole('list', { name: 'O que mudou' })).toContainText('Maior gasto do mês');
+
   await page.getByRole('button', { name: 'Informar o total de Mercado' }).click();
   await page.getByLabel('Total de Mercado no extrato').fill('999,99');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

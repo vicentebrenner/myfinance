@@ -16,6 +16,10 @@ describe('message', () => {
       title: 'A garantia de Fone está acabando',
       path: '/lancamentos?mes=2026-12',
     });
+    expect(message([{ ...due, kind: 'closing', due_on: null }], 'pt')).toMatchObject({
+      title: 'O resumo de dezembro está pronto',
+      path: '/fechamento?mes=2026-12',
+    });
   });
 
   it('puts several alerts in one message', () => {
