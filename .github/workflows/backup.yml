@@ -1,0 +1,22 @@
+name: Backup
+
+# Uma cópia do banco por dia, que se apaga sozinha depois de 6 dias. Se falhar, o GitHub manda e-mail.
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Copy the database
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          npx -y neon@9.22.5 branches create --project-id "${{ vars.NEON_PROJECT_ID }}" \
+            --name "backup-$(date -u +%F-%H%M%S)" --no-compute --no-secrets --expires-at "$(date -ud '+6 days' +%FT%TZ)"

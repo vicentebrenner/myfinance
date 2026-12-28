@@ -47,6 +47,15 @@ jobs:
         with:
           name: dist
           path: dist
+      # Se a migration estragar algum dado, a cópia tem como estava antes.
+      - name: Copy the database before a migration
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          pending=$(bash db/migrate.sh --list)
+          [ -z "$pending" ] || npx -y neon@9.22.5 branches create --project-id "${{ vars.NEON_PROJECT_ID }}" \
+            --name "deploy-$(date -u +%F-%H%M%S)" --no-compute --no-secrets --expires-at "$(date -ud '+2 days' +%FT%TZ)"
       - name: Apply migrations
         env:
           DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}

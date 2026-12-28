@@ -22,6 +22,13 @@ jobs:
         run: |
           ok=$(psql "$DATABASE_URL" -XAtc "select pinged_at > now() - interval '7 hours' from ops.heartbeat")
           [ "$ok" = t ] || { echo '::error::a limpeza da demonstração não roda há mais de 7 h'; exit 1; }
+      - name: Check the alerts and the account e-mails
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          check() { [ "$(psql "$DATABASE_URL" -XAtc "select $1 from ops.heartbeat")" = t ] || { echo "::error::$2"; exit 1; }; }
+          check "pushed_at > now() - interval '26 hours'" 'os avisos não rodam há mais de um dia'
+          check "coalesce(mail_failed_at < now() - interval '1 day', true)" 'um e-mail da conta não saiu nas últimas 24 h'
 
   # Abre o site no ar: páginas, cabeçalhos, imagem de prévia, sitemap e telas de conta.
   site:
