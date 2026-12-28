@@ -8,10 +8,11 @@ const rpc = vi.fn();
 const from = vi.fn(() => ({
   select: () => ({ maybeSingle: () => new Promise(() => {}), single: () => new Promise(() => {}) }),
 }));
-vi.mock('../lib/db', () => ({ db: { rpc, from }, createDemoUser }));
+vi.mock('../lib/db', () => ({ db: { rpc, from } }));
 vi.mock('../lib/auth', async (original) => ({
   ...(await original<object>()),
   signIn: (...args: unknown[]) => signIn(...args),
+  createDemoUser: () => createDemoUser(),
 }));
 
 afterEach(() => {

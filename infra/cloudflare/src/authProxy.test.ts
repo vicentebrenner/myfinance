@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authRequest, authResponse } from './authProxy';
+import { authRequest, authResponse, HIDDEN } from './authProxy';
 
 const AUTH = 'https://ep.neonauth.example/neondb/auth';
 const SITE = 'https://myfinance.vicentebrenner.com';
@@ -32,10 +32,35 @@ it('turns the cookie into one of the site itself', () => {
       'set-cookie',
       `__Secure-neon-auth.${name}=1; Max-Age=60; Path=/; Domain=neon.tech; HttpOnly; Secure; SameSite=None; Partitioned`,
     );
-  const out = authResponse(upstream);
+  const out = authResponse(upstream, AUTH);
   expect(out.headers.getSetCookie()).toEqual([
     '__Secure-neon-auth.a=1; Max-Age=60; Path=/; HttpOnly; Secure; SameSite=Lax',
     '__Secure-neon-auth.b=1; Max-Age=60; Path=/; HttpOnly; Secure; SameSite=Lax',
   ]);
   expect(out.headers.get('access-control-allow-origin')).toBeNull();
+});
+
+it('protects every answer and brings Google errors back to the site', () => {
+  const back = authResponse(
+    new Response(null, {
+      status: 302,
+      headers: { location: `${AUTH}/error?error=state_mismatch` },
+    }),
+    AUTH,
+  );
+  expect(back.headers.get('location')).toBe('/auth/callback?error=state_mismatch');
+  expect(back.headers.get('content-security-policy')).toContain("default-src 'none'");
+  expect(back.headers.get('x-content-type-options')).toBe('nosniff');
+  const google = 'https://accounts.google.com/o/oauth2';
+  const out = authResponse(
+    new Response(null, { status: 302, headers: { location: google } }),
+    AUTH,
+  );
+  expect(out.headers.get('location')).toBe(google);
+});
+
+it('hides the documentation pages of the login service', () => {
+  expect(HIDDEN.test('/api/auth/reference')).toBe(true);
+  expect(HIDDEN.test('/api/auth/open-api/generate-schema')).toBe(true);
+  expect(HIDDEN.test('/api/auth/get-session')).toBe(false);
 });

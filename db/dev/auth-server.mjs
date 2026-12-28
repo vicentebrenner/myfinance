@@ -20,14 +20,16 @@ function deliver(type, to, url) {
   mails.unshift({ to, ...authMail(type, url, site) });
 }
 
+const pool = new pg.Pool({
+  connectionString: 'postgres://postgres@db:5432/postgres',
+  options: '-c search_path=neon_auth',
+});
+
 const auth = betterAuth({
   baseURL: `http://localhost:${PORT}`,
   basePath: '/auth',
   secret: 'segredo-local-so-para-desenvolvimento',
-  database: new pg.Pool({
-    connectionString: 'postgres://postgres@db:5432/postgres',
-    options: '-c search_path=neon_auth',
-  }),
+  database: pool,
   trustedOrigins: ['http://localhost:*'],
   rateLimit: { enabled: false },
   advanced: { cookiePrefix: 'neon-auth', database: { generateId: 'uuid' } },
@@ -62,5 +64,18 @@ createServer(async (req, res) => {
     return json(mails.filter((m) => m.to === url.searchParams.get('to')));
   if (url.pathname === '/auth/token/anonymous')
     return json({ token: await sign({ sub: 'anonymous', role: 'anonymous' }) });
+  // Em produção quem cria a conta de demonstração é o Worker.
+  if (url.pathname === '/auth/demo' && req.method === 'POST') {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const { lang } = JSON.parse(body || '{}');
+    try {
+      const { rows } = await pool.query('select * from private.new_demo_user($1)', [lang]);
+      return json(rows[0]);
+    } catch (error) {
+      res.statusCode = 503;
+      return json({ code: error.message });
+    }
+  }
   return handler(req, res);
 }).listen(PORT);

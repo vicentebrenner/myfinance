@@ -128,13 +128,24 @@ async function send(push: Push, env: PushEnv): Promise<number> {
   return res.status;
 }
 
+const RETRY_MS = 2000;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Uma nova tentativa quando o serviço de push está fora: o aviso já saiu da fila. */
+async function sendTwice(push: Push, env: PushEnv): Promise<number> {
+  const status = await send(push, env).catch(() => 503);
+  if (status !== 429 && status < 500) return status;
+  await sleep(RETRY_MS);
+  return send(push, env);
+}
+
 export async function sendPushes(env: PushEnv): Promise<void> {
   // Cada alerta entra na fila uma vez só: repetir a cada lote não duplica.
   await rpc(env, 'queue_pushes', { p_secret: env.PUSH_SECRET });
   const pushes = await (
     await rpc(env, 'take_pushes', { p_secret: env.PUSH_SECRET })
   ).json<Push[]>();
-  const sent = await Promise.allSettled(pushes.map((push) => send(push, env)));
+  const sent = await Promise.allSettled(pushes.map((push) => sendTwice(push, env)));
   const gone: string[] = [];
   sent.forEach((result, i) => {
     const status = result.status === 'fulfilled' ? result.value : 'sem resposta';

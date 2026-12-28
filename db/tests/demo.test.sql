@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(42);
 
 -- d1..d4: anônimos; d5: conta real; d6: anônimo velho; d7: anônimo recente.
 insert into neon_auth."user" (id, email) values
@@ -21,6 +21,9 @@ create function pg_temp.claims(p_user text, p_anon boolean) returns void languag
 $$;
 
 select throws_ok($$ select public.cleanup_demo_users('errado') $$, '42501', 'not_allowed', 'the cleanup needs the secret');
+set local role anonymous;
+select throws_ok($$ select * from public.create_demo_user('errado') $$, '42501', 'not_allowed', 'only the Worker creates demo accounts');
+reset role;
 create or replace function private.check_push_secret(p_secret text) returns void language sql as '';
 select ok(not has_function_privilege('authenticated', 'public.cleanup_demo_users(text)', 'execute'),
   'authenticated cannot run the cleanup');
@@ -153,10 +156,10 @@ select is(pg_temp.rows_left('00000000-0000-0000-0000-0000000000d6'), 0::bigint,
 -- Conta criada para um visitante.
 delete from private.demo_users;
 set local role authenticated;
-select throws_ok($$ select * from public.create_demo_user() $$, '42501', null, 'signed-in users cannot create demo accounts');
+select throws_ok($$ select * from public.create_demo_user('x') $$, '42501', null, 'signed-in users cannot create demo accounts');
 set local role anonymous;
 set local request.jwt.claims = '{"sub":"anonymous","role":"anonymous"}';
-create temp table visitor as select * from public.create_demo_user('en');
+create temp table visitor as select * from public.create_demo_user('x', 'en');
 select matches((select email from visitor), '^demo-[0-9a-f-]{36}@demo\.invalid$', 'the e-mail is random');
 reset role;
 select ok(exists (select 1 from private.demo_users d join neon_auth."user" u on u.id = d.user_id
@@ -164,12 +167,22 @@ select ok(exists (select 1 from private.demo_users d join neon_auth."user" u on 
   and a."providerId" = 'credential'), 'it can sign in with a password');
 select is((select language from public.profiles p join private.demo_users using (user_id)), 'en', 'with a profile');
 set local role anonymous;
-do $$ begin for n in 1..19 loop perform public.create_demo_user(); end loop; end $$;
-select throws_ok($$ select * from public.create_demo_user() $$, 'P0001', 'demo_busy', '20 per minute');
+do $$ begin for n in 1..19 loop perform public.create_demo_user('x'); end loop; end $$;
+select throws_ok($$ select * from public.create_demo_user('x') $$, 'P0001', 'demo_busy', '20 per minute');
 reset role;
 update private.demo_users set created_at = now() - interval '2 minutes';
 set local role anonymous;
-select lives_ok($$ select * from public.create_demo_user() $$, 'and opens again');
+select lives_ok($$ select * from public.create_demo_user('x') $$, 'and opens again');
+reset role;
+insert into neon_auth."user" (id, email) select gen_random_uuid(), 'demo-' || n || '@demo.invalid' from generate_series(1, 500) n;
+insert into private.demo_users (user_id, created_at) select id, now() - interval '10 minutes' from neon_auth."user"
+  where email ~ '^demo-[0-9]+@' limit 500;
+set local role anonymous;
+select throws_ok($$ select * from public.create_demo_user('x') $$, 'P0001', 'demo_busy', 'full of recent visitors');
+reset role;
+update private.demo_users set created_at = now() - interval '2 hours';
+set local role anonymous;
+select lives_ok($$ select * from public.create_demo_user('x') $$, 'when full, old ones leave instead of closing the demo');
 select throws_ok('select * from private.demo_users', '42501', null, 'the list is private');
 reset role;
 

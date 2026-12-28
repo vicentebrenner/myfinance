@@ -58,7 +58,7 @@ export async function createTestUser(
 
 /** Entra na demonstração como um visitante. */
 export async function createDemoUser(): Promise<TestUser> {
-  const { data, error } = await (await anonymousClient()).rpc('create_demo_user').single();
-  if (error) throw error;
-  return signIn(data.email, data.password);
+  const res = await auth('/demo', { body: {} });
+  const { email, password } = (await res.json()) as { email: string; password: string };
+  return signIn(email, password);
 }

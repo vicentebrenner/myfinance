@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useSession } from '../app/session';
 import { Alert } from '../components/Alert';
 import { Icon } from '../components/Icon';
-import { signIn } from '../lib/auth';
+import { createDemoUser, signIn } from '../lib/auth';
 import { errorMessage } from '../lib/errors';
 import { lang, tr } from '../lib/i18n';
 
@@ -26,7 +26,7 @@ export function Demo() {
     }
     running.current = true;
     (async () => {
-      const { db, createDemoUser } = await import('../lib/db');
+      const { db } = await import('../lib/db');
       if (!visitor) {
         const account = await createDemoUser(lang);
         await signIn(account.email, account.password);

@@ -1,23 +1,26 @@
 import { ASSET_LINKS, assetLinks } from './assetLinks';
-import { AUTH_PATH, authRequest, authResponse } from './authProxy';
+import { AUTH_PATH, authRequest, authResponse, HIDDEN } from './authProxy';
 import { sendAuthMail, WEBHOOK_PATH, type MailEnv } from './authWebhook';
+import { createDemo, DEMO_PATH, type DemoEnv } from './demo';
 import { pageStatus } from './pages';
-import { rpc, sendPushes, type PushEnv } from './pushes';
+import { rpc, sendPushes } from './pushes';
 import { HOST, newAddress, rootManifest, toBuild } from './rewrite';
 import { fromBuild, siteHeaders } from './site';
 
-interface Env extends PushEnv, MailEnv {
+interface Env extends MailEnv, DemoEnv {
   ASSETS: Fetcher;
   AUTH_LIMIT: RateLimit;
 }
 
 const CLEANUP = '0 */3 * * *';
 
-/** Por endereço: quem erra demais não gasta o limite de login das outras pessoas. */
-async function allowed(request: Request, env: Env): Promise<boolean> {
+/** Por endereço: quem erra demais não gasta o limite das outras pessoas. */
+async function allowed(request: Request, limit: RateLimit): Promise<boolean> {
   const key = request.headers.get('cf-connecting-ip') ?? 'sem-ip';
-  return (await env.AUTH_LIMIT.limit({ key })).success;
+  return (await limit.limit({ key })).success;
 }
+
+const tooMany = () => new Response(null, { status: 429, headers: { 'retry-after': '60' } });
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -33,9 +36,12 @@ export default {
       if (url.pathname === '/compartilhar')
         return Response.redirect(`https://${HOST}/lancamentos?importar`, 303);
       if (url.pathname.startsWith(AUTH_PATH)) {
-        if (request.method === 'POST' && !(await allowed(request, env)))
-          return new Response(null, { status: 429, headers: { 'retry-after': '60' } });
-        return authResponse(await fetch(authRequest(request, env.AUTH_URL)));
+        if (HIDDEN.test(url.pathname)) return new Response(null, { status: 404 });
+        if (request.method === 'POST' && !(await allowed(request, env.AUTH_LIMIT)))
+          return tooMany();
+        if (url.pathname === DEMO_PATH && request.method === 'POST')
+          return (await allowed(request, env.DEMO_LIMIT)) ? createDemo(request, env) : tooMany();
+        return authResponse(await fetch(authRequest(request, env.AUTH_URL)), env.AUTH_URL);
       }
     }
     const target = toBuild(url);

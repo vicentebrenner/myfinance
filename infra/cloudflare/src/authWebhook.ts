@@ -1,12 +1,14 @@
 import { authMail, type LinkType } from './authMail';
+import { rpc, type PushEnv } from './pushes';
 import { HOST } from './rewrite';
 import { b64, unb64 } from './webpush';
 
 export const WEBHOOK_PATH = '/api/auth-mail';
 
-export interface MailEnv {
-  AUTH_URL: string;
+export interface MailEnv extends PushEnv {
   RESEND_API_KEY: string;
+  MAIL_LIMIT: RateLimit;
+  MAIL_TOTAL: RateLimit;
 }
 
 const MAX_AGE = 5 * 60_000;
@@ -55,6 +57,13 @@ export async function sendAuthMail(request: Request, env: MailEnv): Promise<Resp
     !/^(email-verification|forget-password)$/.test(type)
   )
     return new Response(null, { status: 204 });
+  // Ninguém recebe uma enxurrada de e-mails, venha o pedido de onde vier.
+  if (!(await env.MAIL_LIMIT.limit({ key: event.user.email.toLowerCase() })).success)
+    return new Response(null, { status: 204 });
+  if (!(await env.MAIL_TOTAL.limit({ key: 'todos' })).success) {
+    console.error('resend: limite por minuto');
+    return new Response(null, { status: 204 });
+  }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -69,6 +78,10 @@ export async function sendAuthMail(request: Request, env: MailEnv): Promise<Resp
       ...authMail(type as LinkType, url, `https://${HOST}`),
     }),
   });
-  if (!res.ok) console.error(`resend: ${res.status}`);
+  if (!res.ok) {
+    console.error(`resend: ${res.status}`);
+    // O cron-health avisa por e-mail quando vê essa marca.
+    await rpc(env, 'mail_failed', { p_secret: env.PUSH_SECRET }).catch(() => undefined);
+  }
   return new Response(null, { status: res.ok ? 204 : 502 });
 }

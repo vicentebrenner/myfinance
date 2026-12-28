@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 
 insert into neon_auth."user" (id, email) values
   ('00000000-0000-0000-0000-0000000000d1', 'd1@test.local'),
@@ -24,6 +24,7 @@ insert into backup values ('{
   "savings_movements": [
     {"id": "41000000-0000-0000-0000-000000000001", "goal_id": "40000000-0000-0000-0000-000000000001", "kind": "deposit", "amount_cents": 3000, "occurred_on": "2026-12-01"},
     {"id": "41000000-0000-0000-0000-000000000002", "goal_id": "40000000-0000-0000-0000-000000000001", "kind": "withdrawal", "amount_cents": 1000, "occurred_on": "2026-12-02"}],
+  "dismissed_charges": [{"key": "padaria"}],
   "month_closings": [{"month": "2026-11-01", "status": "closed"}],
   "closing_adjustments": [{"month": "2026-11-01", "category_id": "10000000-0000-0000-0000-000000000001", "informed_total_cents": 700, "launched_at_closing_cents": 500}]
 }');
@@ -41,6 +42,7 @@ select is((select count(*) from public.recurring_payments)::int, 1, 'and the pay
 select is((select balance_cents from public.goal_balances)::int, 2000, 'goals keep the balance');
 select is((select informed_total_cents from public.closing_adjustments)::int, 700, 'closings keep the adjustments');
 select is((select currency from public.profiles), 'EUR', 'an empty account takes the currency');
+select is((select key from public.dismissed_charges), 'padaria', 'what is not a subscription stays so');
 
 -- De novo, com uma linha apagada e outra mudada depois do backup.
 delete from public.transactions where kind = 'income';

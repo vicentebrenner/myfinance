@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"card_payments": {
                   Row: {
-                    "card_id": string,"month": string,"paid_on": string,"user_id": string
+                    "amount_cents": number | null,"card_id": string,"month": string,"paid_on": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_id": string,"month": string,"paid_on": string,"user_id"?: string
+                    "amount_cents"?: number | null,"card_id": string,"month": string,"paid_on": string,"user_id"?: string
                   }
                   Update: {
-                    "card_id"?: string,"month"?: string,"paid_on"?: string,"user_id"?: string
+                    "amount_cents"?: number | null,"card_id"?: string,"month"?: string,"paid_on"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -316,7 +316,7 @@ isOneToOne: false
                            },
 "card_bills":
 { Args: { "p_today"?: string }; Returns: {
-              "card_id": string,"closes_on": string,"due_on": string,"month": string,"paid_on": string,"purchases": number,"starts_on": string,"status": string,"total_cents": number
+              "card_id": string,"closes_on": string,"due_on": string,"month": string,"paid_cents": number,"paid_on": string,"purchases": number,"starts_on": string,"status": string,"total_cents": number
             }[]
                            },
 "cleanup_demo_users":
@@ -332,7 +332,7 @@ isOneToOne: false
 { Args: { "p_from": string,"p_to": string }; Returns: number
                            },
 "create_demo_user":
-{ Args: { "p_language"?: string }; Returns: {
+{ Args: { "p_language"?: string,"p_secret": string }; Returns: {
               "email": string,"password": string
             }[]
                            },
@@ -394,6 +394,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"mail_failed":
+{ Args: { "p_secret": string }; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_keys": (string)[] }; Returns: undefined
                            },

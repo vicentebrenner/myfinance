@@ -2,7 +2,17 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sendAuthMail } from './authWebhook';
 import { b64 } from './webpush';
 
-const env = { AUTH_URL: 'https://ep.neonauth.example/neondb/auth', RESEND_API_KEY: 'chave' };
+const limit = vi.fn<RateLimit['limit']>(async () => ({ success: true }));
+const env = {
+  AUTH_URL: 'https://ep.neonauth.example/neondb/auth',
+  DATA_API_URL: 'https://db.example',
+  RESEND_API_KEY: 'chave',
+  PUSH_SECRET: 's',
+  VAPID_PUBLIC_KEY: '',
+  VAPID_PRIVATE_KEY: '',
+  MAIL_LIMIT: { limit },
+  MAIL_TOTAL: { limit: async () => ({ success: true }) },
+};
 const utf8 = (text: string) => new TextEncoder().encode(text);
 const back = 'https://myfinance.vicentebrenner.com/auth/callback?lang=en';
 const event = {
@@ -17,19 +27,25 @@ const event = {
 
 let keys: CryptoKeyPair;
 const sent = vi.fn<(init: RequestInit) => void>();
+const failed = vi.fn();
+let resend = 200;
 
 beforeEach(async () => {
   keys = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
   const jwk = (await crypto.subtle.exportKey('jwk', keys.publicKey)) as JsonWebKey;
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url.endsWith('jwks.json')) return Response.json({ keys: [{ ...jwk, kid: 'k1' }] });
+    if (url.endsWith('/token/anonymous')) return Response.json({ token: 'anon' });
+    if (url.endsWith('/rpc/mail_failed')) return (failed(), new Response(null, { status: 204 }));
     sent(init);
-    return Response.json({ id: 'm1' });
+    return Response.json({ id: 'm1' }, { status: resend });
   });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   sent.mockReset();
+  failed.mockReset();
+  resend = 200;
 });
 
 async function request(body: string, { signed = body, at = Date.now() } = {}) {
@@ -73,4 +89,20 @@ it('refuses a changed body, an old request and one without signature', async () 
   ];
   for (const r of refused) expect((await sendAuthMail(r, env)).status).toBe(401);
   expect(sent).not.toHaveBeenCalled();
+});
+
+it('stops sending to an address that asked too many times', async () => {
+  limit.mockResolvedValueOnce({ success: false });
+  const res = await sendAuthMail(await request(JSON.stringify(event)), env);
+  expect(res.status).toBe(204);
+  expect(limit).toHaveBeenLastCalledWith({ key: 'ana@exemplo.com' });
+  expect(sent).not.toHaveBeenCalled();
+});
+
+it('leaves a sign when the e-mail could not be sent', async () => {
+  resend = 500;
+  vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+  const res = await sendAuthMail(await request(JSON.stringify(event)), env);
+  expect(res.status).toBe(502);
+  expect(failed).toHaveBeenCalledOnce();
 });

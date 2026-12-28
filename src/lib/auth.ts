@@ -130,9 +130,9 @@ export async function getToken(renew = false): Promise<string> {
   return refreshing;
 }
 
-/** Token de quem ainda não tem conta: só serve para abrir a demonstração. */
-export async function getAnonymousToken(): Promise<string> {
-  return ((await (await request('/token/anonymous')).json()) as { token: string }).token;
+/** Cria a conta temporária de um visitante. */
+export async function createDemoUser(lang: string): Promise<{ email: string; password: string }> {
+  return (await (await request('/demo', { lang })).json()) as { email: string; password: string };
 }
 
 export async function signIn(email: string, password: string): Promise<void> {

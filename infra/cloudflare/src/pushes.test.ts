@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { message, sendPushes } from './pushes';
 
 const due = { kind: 'due', name: 'Aluguel', month: '2026-12-01', due_on: '2026-12-20' } as const;
@@ -36,7 +36,17 @@ describe('message', () => {
 });
 
 describe('sendPushes', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout'] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const run = async () => {
+    const done = sendPushes(env);
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
+    await vi.runAllTimersAsync();
+    await done;
+  };
   const env = {
     AUTH_URL: 'https://auth.example',
     DATA_API_URL: 'https://db.example',
@@ -63,12 +73,25 @@ describe('sendPushes', () => {
       return new Response(null, { status: 201 });
     });
     vi.stubGlobal('fetch', fetched);
-    await sendPushes(env);
+    await run();
     const drop = fetched.mock.calls.find(([url]) => url.endsWith('drop_pushes'))!;
     expect(JSON.parse(drop[1]!.body as string)).toEqual({
       p_secret: 's',
       p_endpoints: [device(2).endpoint],
     });
+  });
+
+  it('tries once more when the push service is down', async () => {
+    const answers = [500, 201];
+    const fetched = vi.fn(async (url: string) => {
+      if (url.endsWith('/token/anonymous')) return Response.json({ token: 'anon' });
+      if (url.endsWith('queue_pushes')) return new Response(null, { status: 204 });
+      if (url.endsWith('take_pushes')) return Response.json([device(1)]);
+      return new Response(null, { status: answers.shift()! });
+    });
+    vi.stubGlobal('fetch', fetched);
+    await run();
+    expect(fetched.mock.calls.filter(([url]) => url.endsWith('/send/1'))).toHaveLength(2);
   });
 
   it('fails loudly when the queue refuses the Worker', async () => {
