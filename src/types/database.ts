@@ -65,6 +65,20 @@ isOneToOne: false
       referencedColumns: ["user_id","month"]
     }
                   ]
+                },"dismissed_charges": {
+                  Row: {
+                    "created_at": string,"key": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"month_closings": {
                   Row: {
                     "closed_at": string,"month": string,"status": string,"user_id": string
@@ -79,12 +93,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"dismissed_charges": {
-                  Row: { "created_at": string,"key": string,"user_id": string }
-                  ComputedFields: never
-                  Insert: { "created_at"?: string,"key": string,"user_id"?: string }
-                  Update: { "created_at"?: string,"key"?: string,"user_id"?: string }
-                  Relationships: []
                 },"notification_reads": {
                   Row: {
                     "key": string,"read_at": string,"user_id": string
@@ -229,14 +237,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string,"warranty_until": string | null
+                    "amount_cents": number,"category_id": string | null,"created_at": string,"description": string | null,"external_id": string | null,"id": string,"import_id": string | null,"kind": string,"occurred_on": string,"updated_at": string,"user_id": string,"warranty_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
+                    "amount_cents": number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id": string,"import_id"?: string | null,"kind": string,"occurred_on": string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Update: {
-                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
+                    "amount_cents"?: number,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"external_id"?: string | null,"id"?: string,"import_id"?: string | null,"kind"?: string,"occurred_on"?: string,"updated_at"?: string,"user_id"?: string,"warranty_until"?: string | null
                   }
                   Relationships: [
                     {
@@ -324,12 +332,14 @@ isOneToOne: false
 "category_id": string | null,
 "created_at": string,
 "description": string | null,
+"external_id": string | null,
 "id": string,
 "import_id": string | null,
 "kind": string,
 "occurred_on": string,
 "updated_at": string,
-"user_id": string,"warranty_until": string | null
+"user_id": string,
+"warranty_until": string | null
             }[]
                           SetofOptions: {
         from: "*"

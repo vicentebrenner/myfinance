@@ -181,8 +181,8 @@ function Upload({
     } catch {
       onFailure(
         tr(
-          'Não deu para ler esse arquivo. Use CSV ou Excel (.xlsx).',
-          "We couldn't read this file. Use CSV or Excel (.xlsx).",
+          'Não deu para ler esse arquivo. Use OFX, CSV ou Excel (.xlsx).',
+          "We couldn't read this file. Use OFX, CSV or Excel (.xlsx).",
         ),
       );
     } finally {
@@ -206,13 +206,13 @@ function Upload({
       </span>
       <span className="max-w-md text-sm text-muted">
         {tr(
-          'Extrato, fatura ou planilha sua, em CSV ou Excel (.xlsx). O app entende as colunas sozinho, e você confere antes de salvar. O backup do MyFinance também entra por aqui.',
-          'A bank statement, card bill or your own spreadsheet, in CSV or Excel (.xlsx). The app figures out the columns, and you check before saving. Your MyFinance backup goes in here too.',
+          'Extrato, fatura ou planilha sua, em OFX, CSV ou Excel (.xlsx). O app entende as colunas sozinho, e você confere antes de salvar. O backup do MyFinance também entra por aqui.',
+          'A bank statement, card bill or your own spreadsheet, in OFX, CSV or Excel (.xlsx). The app figures out the columns, and you check before saving. Your MyFinance backup goes in here too.',
         )}
       </span>
       <input
         type="file"
-        accept=".csv,.txt,.xlsx,.json,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        accept=".ofx,.csv,.txt,.xlsx,.json,application/x-ofx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="sr-only"
         aria-label={tr('Arquivo da planilha', 'Spreadsheet file')}
         onChange={(e) => {
@@ -298,7 +298,7 @@ function Check({
   return (
     <Review
       {...built}
-      cardBill={positive === 'expense'}
+      cardBill={file.cardBill || positive === 'expense'}
       onAdjust={onAdjust}
       onFailure={onFailure}
       onDone={onDone}

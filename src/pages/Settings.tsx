@@ -243,8 +243,8 @@ export function Settings() {
             <Row
               title={tr('Importar planilha', 'Import a spreadsheet')}
               text={tr(
-                'Traga seus gastos de um CSV ou Excel, ou restaure um backup.',
-                'Bring your expenses from a CSV or Excel file, or restore a backup.',
+                'Traga seus gastos de um OFX, CSV ou Excel, ou restaure um backup.',
+                'Bring your expenses from an OFX, CSV or Excel file, or restore a backup.',
               )}
             >
               <Button variant="soft" icon="upload" onClick={() => setOpen('import')}>

@@ -231,3 +231,36 @@ test('a statement keeps the card bill payment and leaves savings transfers out',
   await dialog.getByLabel(/^Incluir aplicações e resgates \(1\)/).check();
   await expect(dialog.getByText('Gastos: 2 · Entradas: 0')).toBeVisible();
 });
+
+test('imports an OFX statement once, even after the description changes', async ({ page }) => {
+  await signUpConfirmed(page);
+  const item = (type: string, amount: string, id: string, memo: string) =>
+    `<STMTTRN>\n<TRNTYPE>${type}\n<DTPOSTED>20261205100000[-3:BRT]\n<TRNAMT>${amount}\n<FITID>${id}\n<MEMO>${memo}\n</STMTTRN>`;
+  const ofx = `OFXHEADER:100\n\n<OFX><STMTRS><BANKTRANLIST>\n${item('DEBIT', '-35.00', 'a1', 'Uber *Trip')}\n${item('CREDIT', '80.00', 'a2', 'Pix recebido')}\n</BANKTRANLIST></STMTRS></OFX>`;
+  const open = async () => {
+    await page.goto('./configuracoes');
+    await page.getByRole('button', { name: /Importar/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
+    await dialog
+      .getByLabel('Arquivo da planilha')
+      .setInputFiles({
+        name: 'extrato.ofx',
+        mimeType: 'application/x-ofx',
+        buffer: Buffer.from(ofx),
+      });
+    return dialog;
+  };
+  const dialog = await open();
+  await expect(dialog.getByText('Gastos: 1 · Entradas: 1')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Importar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Pronto' }).click();
+
+  await page.goto('./lancamentos?mes=2026-12');
+  await page.getByRole('button', { name: /Uber/ }).click();
+  await page.getByLabel('Descrição (opcional)').fill('Volta do cinema');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('button', { name: /Volta do cinema/ })).toBeVisible();
+
+  const again = await open();
+  await expect(again.getByText('Lançamentos prontos para entrar: 0')).toBeVisible();
+});

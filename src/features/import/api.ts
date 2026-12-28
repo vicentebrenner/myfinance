@@ -9,6 +9,7 @@ import type { Known } from './guess';
 import type { Restored } from './backup';
 import type { FixedRow, Sheet } from './detect';
 import { plain, type ImportRow } from './mapping';
+import { isOfx, parseOfx } from './ofx';
 
 const BATCH = 500;
 
@@ -18,7 +19,9 @@ export async function readFile(file: File): Promise<Sheet[]> {
   // Todo .xlsx é um zip e começa com "PK".
   if (bytes[0] === 0x50 && bytes[1] === 0x4b)
     return (await import('../../lib/xlsx')).readXlsx(bytes);
-  return [{ name: null, rows: parseCsv(decodeText(bytes)) }];
+  const text = decodeText(bytes);
+  if (isOfx(text)) return [parseOfx(text)];
+  return [{ name: null, rows: parseCsv(text) }];
 }
 
 /** O que já existe na conta no período do arquivo, para marcar os repetidos. */
@@ -28,7 +31,7 @@ export async function fetchExisting(rows: ImportRow[]) {
   return fetchAll((from, to) =>
     db
       .from('transactions')
-      .select('occurred_on, kind, amount_cents, description')
+      .select('occurred_on, kind, amount_cents, description, external_id')
       .gte('occurred_on', dates[0]!)
       .lte('occurred_on', dates.at(-1)!)
       .order('id')
@@ -147,6 +150,7 @@ export function useImport() {
       amount_cents: r.amount_cents,
       occurred_on: r.occurred_on,
       description: r.description,
+      external_id: r.external_id,
       category_id: r.kind === 'income' ? null : categoryOf(r, byName),
     }));
     for (let i = 0; i < lines.length; i += BATCH) {

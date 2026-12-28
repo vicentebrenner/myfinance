@@ -17,8 +17,8 @@ Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim 
 - **Gastos fixos e renda:** o que se repete todo mês, com parcelas e um toque para marcar como pago.
 - **Assinaturas:** acha nos lançamentos o que se repete todo mês, o que ficou mais caro e cobranças em dobro.
 - **Orçamento e caixinhas:** limite por categoria e metas que dizem quanto guardar por mês.
-- **Fechamento e previsão:** histórico dos meses e a sobra dos próximos seis.
-- **Seus dados:** importação de planilha (CSV ou Excel) que reconhece a categoria de cada gasto e pergunta na dúvida, exportação e restauração de backup.
+- **Fechamento e previsão:** resumo do que mudou no mês, histórico e a sobra dos próximos seis.
+- **Seus dados:** importação de extrato, fatura ou planilha (OFX, CSV ou Excel) que reconhece a categoria de cada gasto e pergunta na dúvida, exportação e restauração de backup.
 - **Em todo lugar:** site instalável, app Android, avisos de contas a vencer, tema claro e escuro, português e inglês, quatro moedas.
 
 <p align="center">

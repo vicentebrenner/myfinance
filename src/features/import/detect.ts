@@ -13,6 +13,7 @@ import {
 export interface Sheet {
   name: string | null;
   rows: Cell[][];
+  cardBill?: boolean;
 }
 
 export interface FixedRow {
@@ -30,6 +31,8 @@ export interface Transactions {
   mapping: Mapping;
   /** Colunas que servem para o campo; mais de uma = perguntar. */
   options: { date: number[]; amount: number[] };
+  /** O arquivo diz que é fatura de cartão (OFX). */
+  cardBill?: boolean;
 }
 
 export interface Fixed {
@@ -75,7 +78,7 @@ function findHeader(rows: Cell[][]): number | null {
   return first < 0 ? null : first - 1;
 }
 
-function findTransactions({ name, rows }: Sheet): Transactions | null {
+function findTransactions({ name, rows, cardBill }: Sheet): Transactions | null {
   const headerRow = findHeader(rows);
   if (headerRow === null) return null;
   const header = namesOf(rows[headerRow]);
@@ -126,6 +129,7 @@ function findTransactions({ name, rows }: Sheet): Transactions | null {
     .filter((i) => !used.has(i) && i !== category && i !== kind && share(i, isText) >= 0.5)
     .sort((a, b) => length(b) - length(a))[0];
   const description = free(named(HEADERS.description));
+  const id = named(/^fitid$/);
 
   const mapping: Mapping = {
     date,
@@ -134,10 +138,12 @@ function findTransactions({ name, rows }: Sheet): Transactions | null {
     category,
     kind,
     ...(split && { credit }),
+    ...(id >= 0 && { id }),
   };
   const tables = [{ sheet: name, rows, headerRow }];
   if (buildRows(tables, mapping).good.length === 0) return null;
-  return { type: 'transactions', tables, mapping, options: { date: dates, amount: amounts } };
+  const options = { date: dates, amount: amounts };
+  return { type: 'transactions', tables, mapping, options, cardBill };
 }
 
 /** Lista de contas do mês, sem data: nome, valor mensal e, se tiver, dia e categoria. */

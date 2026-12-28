@@ -5,7 +5,11 @@ import type { Cell } from '../../lib/xlsx';
 export const FIELDS = ['date', 'amount', 'description', 'category', 'kind'] as const;
 export type ImportField = (typeof FIELDS)[number];
 /** Número da coluna de cada campo; -1 quando o arquivo não tem. `credit`: extrato com entrada e saída em colunas separadas. */
-export type Mapping = Record<ImportField, number> & { credit?: number };
+export type Mapping = Record<ImportField, number> & {
+  credit?: number;
+  /** Código do lançamento no banco, só no OFX. */
+  id?: number;
+};
 
 export interface Table {
   sheet: string | null;
@@ -25,6 +29,7 @@ export interface ImportRow {
   amount_cents: number;
   description: string | null;
   categoryName: string | null;
+  external_id: string | null;
 }
 
 export const plain = (text: string) =>
@@ -133,6 +138,7 @@ export function buildRows(tables: Table[], map: Mapping, positive: Positive = 'i
       amount_cents: Math.abs(cents),
       description: text(cells, map.description).slice(0, 140) || null,
       categoryName: text(cells, map.category).slice(0, 40) || null,
+      external_id: (map.id !== undefined && text(cells, map.id)) || null,
     });
   }
   // Com mais positivos que negativos, pode ser fatura (positivo = gasto) ou extrato.
@@ -142,16 +148,24 @@ export function buildRows(tables: Table[], map: Mapping, positive: Positive = 'i
 
 type Comparable = Pick<ImportRow, 'occurred_on' | 'amount_cents' | 'description'> & {
   kind: string;
+  external_id?: string | null;
 };
 const keyOf = (r: Comparable) =>
   [r.occurred_on, r.kind, r.amount_cents, plain(r.description ?? '')].join('|');
 
 /** Posições das linhas que já existem na conta. Dois cafés iguais no arquivo não são repetição. */
 export function findDuplicates(rows: Comparable[], existing: Comparable[]): Set<number> {
-  const left = new Map<string, number>();
-  for (const e of existing) left.set(keyOf(e), (left.get(keyOf(e)) ?? 0) + 1);
   const found = new Set<number>();
+  // Primeiro pelo código do banco, que não muda quando a pessoa edita a descrição.
+  const codes = new Map(rows.flatMap((r, i) => (r.external_id ? [[r.external_id, i]] : [])));
+  const left = new Map<string, number>();
+  for (const e of existing) {
+    const same = e.external_id ? codes.get(e.external_id) : undefined;
+    if (same !== undefined) found.add(same);
+    else left.set(keyOf(e), (left.get(keyOf(e)) ?? 0) + 1);
+  }
   rows.forEach((r, i) => {
+    if (found.has(i)) return;
     const n = left.get(keyOf(r)) ?? 0;
     if (n === 0) return;
     left.set(keyOf(r), n - 1);
