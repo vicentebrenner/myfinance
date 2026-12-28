@@ -60,7 +60,7 @@ describe('on the subdomain', () => {
   });
 
   it('starts the installed app at the root', () => {
-    const manifest = '{ "start_url": "/myfinance/", "scope": "/myfinance/" }';
-    expect(rootManifest(manifest)).toBe('{ "start_url": "/", "scope": "/" }');
+    const manifest = '{ "start_url": "/myfinance/", "action": "/myfinance/compartilhar" }';
+    expect(rootManifest(manifest)).toBe('{ "start_url": "/", "action": "/compartilhar" }');
   });
 });

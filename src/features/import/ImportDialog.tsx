@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
@@ -32,6 +32,7 @@ import {
 import { ownMoney } from './ownMoney';
 import { Finished, Preview } from './parts';
 import { RestoreDone, RestoreReview } from './RestoreBackup';
+import { takeShared } from './shared';
 import { useCategoryGuess } from './useCategoryGuess';
 
 const MAX_BYTES = 5_000_000;
@@ -61,7 +62,14 @@ const OWN = {
 const cellText = (cell: Cell | undefined) =>
   cell instanceof Date ? formatDate(cell.toISOString().slice(0, 10)) : String(cell ?? '');
 
-export function ImportDialog({ onClose }: { onClose: () => void }) {
+export function ImportDialog({
+  shared = false,
+  onClose,
+}: {
+  /** Aberto pelo Compartilhar de outro app. */
+  shared?: boolean;
+  onClose: () => void;
+}) {
   const [file, setFile] = useState<Loaded>();
   const [fixed, setFixed] = useState<Fixed>();
   const [backup, setBackup] = useState<Backup>();
@@ -105,6 +113,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             />
           ) : !file ? (
             <Upload
+              shared={shared}
               onFailure={setFailure}
               onBackup={setBackup}
               onLoaded={(found) => (found.type === 'fixed' ? setFixed(found) : setFile(found))}
@@ -136,10 +145,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 }
 
 function Upload({
+  shared,
   onFailure,
   onBackup,
   onLoaded,
 }: {
+  shared: boolean;
   onFailure: OnFailure;
   onBackup: (backup: Backup) => void;
   onLoaded: (found: Transactions | Fixed) => void;
@@ -189,6 +200,13 @@ function Upload({
       setBusy(false);
     }
   }
+
+  const taken = useRef(false);
+  useEffect(() => {
+    if (!shared || taken.current) return;
+    taken.current = true;
+    void takeShared().then(open, () => undefined);
+  });
 
   return (
     <label

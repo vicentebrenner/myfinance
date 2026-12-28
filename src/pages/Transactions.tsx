@@ -67,7 +67,9 @@ export function Transactions() {
   const filters: ListFilters = { ...state, categoryId: params.get('categoria') ?? '' };
   const search = useDebounced(state.search.trim(), 300);
   const launch = useLaunch();
-  const [dialog, setDialog] = useState<'import' | 'export'>();
+  const [dialog, setDialog] = useState<'import' | 'export' | undefined>(
+    params.has('importar') ? 'import' : undefined,
+  );
   const categories = useCategoryMap();
   const closings = useClosings().data ?? [];
   const monthRange = { from: month, to: lastDayOf(month) };
@@ -250,7 +252,17 @@ export function Transactions() {
           </div>
         </>
       )}
-      {dialog === 'import' && <ImportDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'import' && (
+        <ImportDialog
+          shared={params.has('importar')}
+          onClose={() => {
+            setDialog(undefined);
+            const next = new URLSearchParams(params);
+            next.delete('importar');
+            setParams(next, { replace: true });
+          }}
+        />
+      )}
       {dialog === 'export' && <ExportDialog onClose={() => setDialog(undefined)} />}
     </Page>
   );

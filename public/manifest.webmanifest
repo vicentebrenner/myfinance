@@ -17,5 +17,29 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/myfinance/compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            ".ofx",
+            ".csv",
+            "text/csv",
+            "text/comma-separated-values",
+            "application/csv",
+            "application/x-ofx",
+            "application/ofx",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/octet-stream"
+          ]
+        }
+      ]
+    }
+  }
 }

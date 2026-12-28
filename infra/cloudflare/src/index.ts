@@ -29,6 +29,9 @@ export default {
     if (url.hostname === HOST && url.protocol === 'https:') {
       if (url.pathname === WEBHOOK_PATH && request.method === 'POST')
         return sendAuthMail(request, env);
+      // Quem recebe é o service worker; sem ele, abre a tela para escolher o arquivo.
+      if (url.pathname === '/compartilhar')
+        return Response.redirect(`https://${HOST}/lancamentos?importar`, 303);
       if (url.pathname.startsWith(AUTH_PATH)) {
         if (request.method === 'POST' && !(await allowed(request, env)))
           return new Response(null, { status: 429, headers: { 'retry-after': '60' } });

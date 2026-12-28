@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Icon, type IconName } from '../../components/Icon';
 import { Logo } from '../../components/Logo';
 import { ToastProvider } from '../../components/Toast';
 import { DemoNotice } from '../../features/demo/DemoNotice';
+import { prepareSharing } from '../../features/import/shared';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { ProfileThemeSync } from '../../features/profile/ProfileThemeSync';
 import { LaunchProvider } from '../../features/transactions/LaunchDialog';
@@ -88,6 +90,7 @@ function LaunchButton({ tip = false }: { tip?: boolean }) {
 
 export function AppLayout() {
   const navLabel = tr('Principal', 'Main');
+  useEffect(() => void prepareSharing().catch(() => undefined), []);
   return (
     <ToastProvider>
       <LaunchProvider>

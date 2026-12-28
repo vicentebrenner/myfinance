@@ -27,5 +27,5 @@ function fromSubdomain(url: URL) {
 
 /** O manifesto do build aponta para /myfinance/; no subdomínio o app começa na raiz. */
 export function rootManifest(text: string): string {
-  return text.replaceAll('"/myfinance/"', '"/"');
+  return text.replaceAll('"/myfinance/', '"/');
 }

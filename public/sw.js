@@ -1,4 +1,20 @@
-// Só recebe os avisos. Não guarda páginas: o app sempre vem da internet.
+// Recebe os avisos e o arquivo compartilhado. Não guarda páginas: o app sempre vem da internet.
+self.addEventListener('fetch', (event) => {
+  const { method, url } = event.request;
+  if (method !== 'POST' || url !== `${self.registration.scope}compartilhar`) return;
+  event.respondWith(
+    (async () => {
+      const file = (await event.request.formData()).get('file');
+      // Fica no aparelho até a tela de importar abrir.
+      if (file instanceof File) {
+        const headers = { 'x-name': encodeURIComponent(file.name) };
+        await (await caches.open('compartilhado')).put('arquivo', new Response(file, { headers }));
+      }
+      return Response.redirect(`${self.registration.scope}lancamentos?importar`, 303);
+    })(),
+  );
+});
+
 self.addEventListener('push', (event) => {
   const { title, body, path } = event.data.json();
   event.waitUntil(
