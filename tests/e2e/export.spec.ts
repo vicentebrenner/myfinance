@@ -241,13 +241,11 @@ test('imports an OFX statement once, even after the description changes', async 
     await page.goto('./configuracoes');
     await page.getByRole('button', { name: /Importar/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Importar planilha' });
-    await dialog
-      .getByLabel('Arquivo da planilha')
-      .setInputFiles({
-        name: 'extrato.ofx',
-        mimeType: 'application/x-ofx',
-        buffer: Buffer.from(ofx),
-      });
+    await dialog.getByLabel('Arquivo da planilha').setInputFiles({
+      name: 'extrato.ofx',
+      mimeType: 'application/x-ofx',
+      buffer: Buffer.from(ofx),
+    });
     return dialog;
   };
   const dialog = await open();
