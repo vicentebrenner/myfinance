@@ -6,4 +6,8 @@
             \"target\": { \"namespace\": \"web\", \"site\": \"https://myfinance.vicentebrenner.com\" }
         }]
     </string>
+    <!-- Igual ao share_target do manifesto do site. -->
+    <string name="share_target" translatable="false">
+        {\"action\": \"https://myfinance.vicentebrenner.com/compartilhar\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"file\", \"accept\": [\"text/csv\", \"text/comma-separated-values\", \"application/csv\", \"application/x-ofx\", \"application/ofx\", \"application/vnd.ms-excel\", \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"application/octet-stream\"]}]}}
+    </string>
 </resources>
