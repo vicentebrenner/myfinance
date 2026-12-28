@@ -13,6 +13,7 @@ const LOOKS = {
   orange: { bg: 'bg-cat-orange', stroke: 'stroke-cat-orange', label: tr('Laranja', 'Orange') },
   yellow: { bg: 'bg-cat-yellow', stroke: 'stroke-cat-yellow', label: tr('Amarelo', 'Yellow') },
   brown: { bg: 'bg-cat-brown', stroke: 'stroke-cat-brown', label: tr('Marrom', 'Brown') },
+  lime: { bg: 'bg-cat-lime', stroke: 'stroke-cat-lime', label: tr('Verde-limão', 'Lime') },
   gray: { bg: 'bg-cat-gray', stroke: 'stroke-cat-gray', label: tr('Cinza', 'Gray') },
 };
 

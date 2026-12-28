@@ -25,7 +25,7 @@ const RULES: Rule[] = [
   {
     names: ['Contas', 'Bills'],
     sure: 'vivo|claro|tim|energia|internet|telefone|celular|saneamento|enel|cemig|copel|cpfl|rge|sabesp|corsan',
-    maybe: 'luz|agua|gas',
+    maybe: 'luz|agua|gas|fatura',
   },
   { names: ['Impostos', 'Taxes'], sure: 'iptu|ipva|iof|darf|receita federal|simples nacional' },
   {

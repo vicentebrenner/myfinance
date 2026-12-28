@@ -8,6 +8,7 @@ const TONES = {
   red: '[&::-webkit-progress-value]:bg-cat-red [&::-moz-progress-bar]:bg-cat-red',
   orange: '[&::-webkit-progress-value]:bg-cat-orange [&::-moz-progress-bar]:bg-cat-orange',
   yellow: '[&::-webkit-progress-value]:bg-cat-yellow [&::-moz-progress-bar]:bg-cat-yellow',
+  lime: '[&::-webkit-progress-value]:bg-cat-lime [&::-moz-progress-bar]:bg-cat-lime',
   brown: '[&::-webkit-progress-value]:bg-cat-brown [&::-moz-progress-bar]:bg-cat-brown',
   gray: '[&::-webkit-progress-value]:bg-cat-gray [&::-moz-progress-bar]:bg-cat-gray',
   primary: '[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary',

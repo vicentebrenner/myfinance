@@ -111,7 +111,7 @@ test('asks about a card bill, where spending has no minus sign', async ({ page }
   await dialog.getByRole('button', { name: /^Gasto/ }).click();
   // O pagamento da própria fatura fica de fora, e dá para incluir.
   await expect(dialog.getByText('Gastos: 2 · Entradas: 0')).toBeVisible();
-  await dialog.getByLabel(/^Incluir pagamento de fatura e aplicações \(1\)/).check();
+  await dialog.getByLabel(/^Incluir pagamento de fatura \(1\)/).check();
   await expect(dialog.getByText('Gastos: 2 · Entradas: 1')).toBeVisible();
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 
@@ -214,4 +214,20 @@ test('recognizes the category by the name and asks when unsure', async ({ page }
   const again = await importCsv(page, file('06'));
   await expect(again.getByText('Categorias que o app reconheceu: 4')).toBeVisible();
   await expect(again.getByRole('button', { name: 'Importar', exact: true })).toBeEnabled();
+});
+
+test('a statement keeps the card bill payment and leaves savings transfers out', async ({
+  page,
+}) => {
+  await signUpConfirmed(page);
+  const dialog = await importCsv(
+    page,
+    'Data;Descrição;Categoria;Valor\n05/12/2026;Pagamento de fatura;Contas;-90,00\n05/12/2026;Aplicação RDB;Outros;-50,00\n06/12/2026;Mercado;Mercado;-20,00\n',
+  );
+  await expect(dialog.getByText('Gastos: 2 · Entradas: 0')).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+  await dialog.getByLabel(/^Incluir pagamento de fatura \(1\)/).uncheck();
+  await expect(dialog.getByText('Gastos: 1 · Entradas: 0')).toBeVisible();
+  await dialog.getByLabel(/^Incluir aplicações e resgates \(1\)/).check();
+  await expect(dialog.getByText('Gastos: 2 · Entradas: 0')).toBeVisible();
 });

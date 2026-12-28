@@ -421,7 +421,9 @@ function Review({
   onDone: (result: { importId: string; count: number }) => void;
 }) {
   const [withDuplicates, setWithDuplicates] = useState(false);
-  const [withOwn, setWithOwn] = useState(false);
+  // No extrato, o pagamento da fatura pode ser o único registro do cartão: entra, a não ser que a pessoa desmarque.
+  const [withBill, setWithBill] = useState(!cardBill);
+  const [withSavings, setWithSavings] = useState(false);
   const run = useImport();
   const [id] = useState(() => crypto.randomUUID());
   const existing = useQuery({
@@ -434,8 +436,11 @@ function Review({
   const inFixed = findFixedRows(rows, bills);
   const duplicates = new Set([...findDuplicates(rows, saved), ...inFixed]);
   const own = rows.map((r) => ownMoney(r.description, cardBill));
-  const ownCount = own.filter((o, i) => o && !duplicates.has(i)).length;
-  const skipped = (i: number) => (duplicates.has(i) && !withDuplicates) || (!!own[i] && !withOwn);
+  const include = { bill: withBill, savings: withSavings };
+  const count = (kind: 'bill' | 'savings') =>
+    own.filter((o, i) => o === kind && !duplicates.has(i)).length;
+  const skipped = (i: number) =>
+    (duplicates.has(i) && !withDuplicates) || (!!own[i] && !include[own[i]]);
   const selected = rows.filter((_, i) => !skipped(i));
   const category = useCategoryGuess(selected, known, (r) => r.description);
   const expenses = countOf(selected, 'expense');
@@ -471,27 +476,37 @@ function Review({
           )}
         </label>
       )}
-      {ownCount > 0 && (
-        <label className="flex items-center gap-3 rounded-2xl bg-alert-soft p-3 text-sm">
-          <input
-            type="checkbox"
-            checked={withOwn}
-            onChange={(e) => setWithOwn(e.target.checked)}
-            className="size-5 shrink-0 accent-primary-btn"
-          />
-          <span>
-            {tr(
-              `Incluir pagamento de fatura e aplicações (${ownCount})`,
-              `Include card bill payments and savings transfers (${ownCount})`,
-            )}
-            <span className="block text-muted">
-              {tr(
-                'Ficam de fora porque contariam o mesmo dinheiro duas vezes.',
-                'Left out because they would count the same money twice.',
-              )}
-            </span>
-          </span>
-        </label>
+      {count('bill') > 0 && (
+        <IncludeBox
+          checked={withBill}
+          onChange={setWithBill}
+          label={tr(
+            `Incluir pagamento de fatura (${count('bill')})`,
+            `Include card bill payments (${count('bill')})`,
+          )}
+          hint={
+            cardBill
+              ? tr(
+                  'É o pagamento desta fatura, não uma entrada.',
+                  'It is the payment of this bill, not income.',
+                )
+              : tr(
+                  'Desmarque se você também importa a fatura do cartão, para não contar duas vezes.',
+                  'Uncheck it if you also import the card bill, so it does not count twice.',
+                )
+          }
+        />
+      )}
+      {count('savings') > 0 && (
+        <IncludeBox
+          checked={withSavings}
+          onChange={setWithSavings}
+          label={tr(
+            `Incluir aplicações e resgates (${count('savings')})`,
+            `Include savings transfers (${count('savings')})`,
+          )}
+          hint={tr('É dinheiro seu que só mudou de lugar.', 'It is your own money, just moved.')}
+        />
       )}
       {bad.length > 0 && (
         <details className="text-sm">
@@ -540,6 +555,33 @@ function Review({
         {tr('Algo errado? Ajustar colunas', 'Something wrong? Adjust the columns')}
       </Button>
     </QueryStatus>
+  );
+}
+
+function IncludeBox({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <label className="flex items-center gap-3 rounded-2xl bg-alert-soft p-3 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-5 shrink-0 accent-primary-btn"
+      />
+      <span>
+        {label}
+        <span className="block text-muted">{hint}</span>
+      </span>
+    </label>
   );
 }
 

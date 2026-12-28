@@ -8,7 +8,7 @@ const RECEIVED = /^pagamento (recebido|efetuado)\b/;
 const SAVINGS =
   /^((aplicacao|resgate)( de| do| da| em)?( (rdb|cdb|lci|lca|poupanca|fundo|fundos|tesouro|investimento|investimentos|caixinha|cofrinho)\b|$)|dinheiro (guardado|resgatado|reservado))/;
 
-/** Dinheiro que só muda de lugar: contar como gasto ou entrada somaria duas vezes. */
+/** Dinheiro que só muda de lugar: pagar a fatura, aplicar ou resgatar. */
 export function ownMoney(description: string | null, cardBill: boolean): 'bill' | 'savings' | null {
   const text = plain(description ?? '')
     .split(/[^a-z0-9]+/)

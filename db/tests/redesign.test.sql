@@ -13,7 +13,7 @@ insert into neon_auth.session (token, "expiresAt", "createdAt", "updatedAt", "us
 select is((select color || ' ' || icon from public.categories
   where user_id = '00000000-0000-0000-0000-0000000000e1' and name = 'Mercado'), 'green cart', 'default look');
 select is((select count(distinct color) from public.categories
-  where user_id = '00000000-0000-0000-0000-0000000000e1')::int, 11, 'only one color repeats in the default categories');
+  where user_id = '00000000-0000-0000-0000-0000000000e1')::int, 12, 'each default category has its own color');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
