@@ -13,6 +13,7 @@ import { SpendingDonut } from '../features/home/SpendingDonut';
 import { Summary } from '../features/home/Summary';
 import { useProfile } from '../features/profile/useProfile';
 import { monthOf, todaySP } from '../lib/dates';
+import { tr } from '../lib/i18n';
 
 export function Home() {
   const { session } = useSession();
@@ -29,6 +30,7 @@ export function Home() {
   return (
     <Page
       title={firstName ? `${greeting()}, ${firstName}` : greeting()}
+      tabTitle={tr('Início', 'Home')}
       actions={<MonthPicker month={month} onChange={setMonth} />}
     >
       {isCurrent && <CloseSuggestion />}

@@ -28,6 +28,7 @@ export function FixedReview({
 }) {
   const run = useImportFixed();
   const [id] = useState(() => crypto.randomUUID());
+  const [ids] = useState(() => new Map(items.map((r) => [r, crypto.randomUUID()])));
   const existing = useQuery({
     queryKey: ['import-check', id],
     queryFn: () => Promise.all([fetchFixed(), fetchKnown()]),
@@ -80,8 +81,14 @@ export function FixedReview({
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected.map((r) => category.withCategory(r)), month },
-            { onSuccess: (ids) => onDone(ids, month), onError: (e) => onFailure(errorMessage(e)) },
+            {
+              rows: selected.map((r) => ({ ...category.withCategory(r), id: ids.get(r)! })),
+              month,
+            },
+            {
+              onSuccess: (created) => onDone(created, month),
+              onError: (e) => onFailure(errorMessage(e)),
+            },
           );
         }}
       >

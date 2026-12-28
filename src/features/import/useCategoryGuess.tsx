@@ -33,7 +33,10 @@ export function useCategoryGuess<T extends Item>(
     name,
   }));
   const guess = categoryGuesser(known, [...active, ...suggested]);
-  const needs = (r: T) => r.kind === 'expense' && !r.categoryName;
+  const activeNames = new Set(active.map((c) => plain(c.name)));
+  // Categoria do arquivo que está arquivada na conta: pergunta em vez de usar escondido.
+  const archived = (name: string) => taken.has(plain(name)) && !activeNames.has(plain(name));
+  const needs = (r: T) => r.kind === 'expense' && (!r.categoryName || archived(r.categoryName));
   const keyOf = (r: T) => chargeName(textOf(r));
 
   const groups = new Map<string, Group>();

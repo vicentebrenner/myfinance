@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useBlocker } from 'react-router';
 import { tr } from '../lib/i18n';
 import { IconButton } from './IconButton';
 
@@ -26,6 +27,13 @@ export function Dialog({
     // O showModal foca o X; formulário começa no primeiro campo marcado.
     dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
+  // Voltar fecha a janela, em vez de trocar a página por trás dela.
+  const blocker = useBlocker(({ historyAction }) => historyAction === 'POP');
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    blocker.reset();
+    onClose();
+  }, [blocker, onClose]);
 
   return (
     <dialog

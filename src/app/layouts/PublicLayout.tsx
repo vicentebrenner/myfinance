@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { buttonClass } from '../../components/buttonClass';
 import { Logo } from '../../components/Logo';
+import { useTitle } from '../../components/useTitle';
 import { tr } from '../../lib/i18n';
 import { SITE } from '../basename';
 import { useSession } from '../session';
@@ -16,10 +17,23 @@ const INDEXED = [
   '/excluir-conta',
 ];
 
+const TITLES: Record<string, string | undefined> = {
+  '/': undefined,
+  '/entrar': tr('Entrar', 'Sign in'),
+  '/criar-conta': tr('Criar conta', 'Sign up'),
+  '/demonstracao': tr('Demonstração', 'Demo'),
+  '/redefinir-senha': tr('Nova senha', 'New password'),
+  '/auth/callback': tr('Entrando', 'Signing in'),
+  '/privacidade': tr('Política de Privacidade', 'Privacy Policy'),
+  '/termos': tr('Termos de Uso', 'Terms of Use'),
+  '/excluir-conta': tr('Excluir conta', 'Delete account'),
+};
+
 /** Páginas abertas: só o topo, sem rodapé. Entrar mostra só "Criar conta", e vice-versa. */
 export function PublicLayout() {
   const signedIn = !!useSession().session;
   const { pathname } = useLocation();
+  useTitle(pathname in TITLES ? TITLES[pathname] : tr('Página não encontrada', 'Page not found'));
   const legal = ['/privacidade', '/termos', '/excluir-conta'].includes(pathname);
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">

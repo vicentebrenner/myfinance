@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { Logo } from '../components/Logo';
 import { MoneyField } from '../components/MoneyField';
+import { useTitle } from '../components/useTitle';
 import { Choices } from '../features/onboarding/Choices';
 import {
   amountErrors,
@@ -62,6 +63,7 @@ function Left({ left }: { left: number }) {
 
 /** Primeiro acesso: 3 passos curtos e puláveis, com a sobra ao vivo. Só grava no fim. */
 export function Onboarding() {
+  useTitle(tr('Primeiro acesso', 'Getting started'));
   // Na aba: recarregar a página no meio não perde nem duplica nada.
   const key = `myfinance:onboarding:${useSession().session?.user.id}`;
   const [draft, setDraft] = useState<Draft>(() => {

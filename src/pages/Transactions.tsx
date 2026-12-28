@@ -100,7 +100,8 @@ export function Transactions() {
     search,
     sort: state.sort,
   });
-  const totals = useTransactionTotals(period.from, period.to).data;
+  const totalsQuery = useTransactionTotals(period.from, period.to);
+  const totals = totalsQuery.data;
   const rows = list.data?.pages.flat() ?? [];
   const filtered = !!(filters.categoryId || search || state.kind !== 'all' || state.range);
   const emptyMonth = list.isSuccess && rows.length === 0 && !filtered;
@@ -170,6 +171,11 @@ export function Transactions() {
         </Card>
       ) : (
         <>
+          {totalsQuery.isPending && (
+            <Card as="div" className="p-3! sm:p-5!">
+              <div className="h-18 animate-pulse rounded-2xl bg-track" />
+            </Card>
+          )}
           {totals && (
             <Card as="div" className="p-3! sm:p-5!">
               <dl className="flex flex-wrap gap-2 *:flex-1 *:flex-col *:items-start">
@@ -241,7 +247,8 @@ export function Transactions() {
                 </div>
               )}
             </QueryStatus>
-            {totals && totals.categories.length > 0 && (
+            {/* Depois da lista: no celular ele fica embaixo dela e pularia. */}
+            {!list.isPending && totals && totals.categories.length > 0 && (
               <Card aria-labelledby="by-category">
                 <CardTitle id="by-category">
                   {tr('Gastos por categoria', 'Spending by category')}

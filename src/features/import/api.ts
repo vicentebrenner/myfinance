@@ -103,7 +103,11 @@ async function undo(importId: string) {
 
 async function fetchNames() {
   const db = await loadDb();
-  const { data, error } = await db.from('categories').select('id, name, sort_order');
+  const { data, error } = await db
+    .from('categories')
+    .select('id, name, sort_order')
+    // As arquivadas primeiro: com duas de mesmo nome, vale a ativa, que fica por último.
+    .order('archived_at', { nullsFirst: false });
   if (error) throw error;
   return data;
 }
@@ -140,11 +144,22 @@ function categoryOf(
 /** Cria as categorias que faltam e grava tudo com o mesmo `import_id`. Se um lote falhar, nenhum fica. */
 export function useImport() {
   return useImportMutation(
-    async ({ rows, cardId }: { rows: WithCategory<ImportRow>[]; cardId: string | null }) => {
+    async ({
+      rows,
+      cardId,
+      importId,
+      retry,
+    }: {
+      rows: WithCategory<ImportRow>[];
+      cardId: string | null;
+      importId: string;
+      retry: boolean;
+    }) => {
       const db = await loadDb();
+      // A tentativa anterior pode ter gravado sem a resposta chegar: limpa para não entrar em dobro.
+      if (retry) await undo(importId);
       const byName = await ensureCategories(rows);
 
-      const importId = crypto.randomUUID();
       const lines = rows.map((r) => ({
         id: crypto.randomUUID(),
         import_id: importId,
@@ -176,14 +191,21 @@ async function undoFixed(ids: string[]) {
 /** Cadastra os gastos fixos e as receitas da planilha. Se um falhar, nenhum fica. */
 export function useImportFixed() {
   return useImportMutation(
-    async ({ rows, month }: { rows: WithCategory<FixedRow>[]; month: string }) => {
+    async ({
+      rows,
+      month,
+    }: {
+      /** O mesmo id em cada tentativa: o banco ignora o repetido. */
+      rows: (WithCategory<FixedRow> & { id: string })[];
+      month: string;
+    }) => {
       const db = await loadDb();
       const byName = await ensureCategories(rows);
       const ids: string[] = [];
       for (const r of rows) {
-        const id = crypto.randomUUID();
+        ids.push(r.id);
         const { error } = await db.rpc('create_recurring_item', {
-          p_id: id,
+          p_id: r.id,
           p_kind: r.kind,
           p_schedule: 'open_ended',
           p_name: r.name,
@@ -195,10 +217,9 @@ export function useImportFixed() {
           }),
         });
         if (error) {
-          if (ids.length > 0) await undoFixed(ids);
+          await undoFixed(ids);
           throw error;
         }
-        ids.push(id);
       }
       return ids;
     },

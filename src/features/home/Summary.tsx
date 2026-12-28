@@ -32,7 +32,7 @@ export function Summary({ month }: { month: string }) {
       <h2 id="summary-title" className="text-sm font-medium text-muted">
         {past ? tr('Sobra realizada', 'Actual surplus') : tr('Sobra prevista', 'Projected surplus')}
       </h2>
-      <QueryStatus query={summary}>
+      <QueryStatus query={summary} reserve="min-h-78 sm:min-h-48">
         {s && (
           <>
             <BigMoney cents={left} danger={left < 0} />

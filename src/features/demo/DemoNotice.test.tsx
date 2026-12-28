@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionContext } from '../../app/session';
 import { fakeSession } from '../../app/test-utils';
@@ -23,7 +24,7 @@ HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
 function renderWith(session: Session) {
   return render(
     <SessionContext.Provider value={{ session, loading: false }}>
-      <DemoNotice />
+      <RouterProvider router={createMemoryRouter([{ path: '/', element: <DemoNotice /> }])} />
     </SessionContext.Provider>,
   );
 }

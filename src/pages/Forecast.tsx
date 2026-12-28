@@ -123,10 +123,6 @@ function MonthCard({
             <li key={b.to} className="flex-1 sm:flex-none">
               <Link
                 to={`${b.to}?mes=${mes}`}
-                aria-label={tr(
-                  `Editar ${b.label} de ${name}: ${formatMoney(b.cents)}`,
-                  `Edit ${b.label} for ${name}: ${formatMoney(b.cents)}`,
-                )}
                 className="flex h-full min-w-32 flex-col rounded-2xl bg-fill/60 px-4 py-2.5 hover:bg-fill"
               >
                 <span className="flex items-center justify-between gap-2 text-sm text-muted">
@@ -142,6 +138,7 @@ function MonthCard({
                     formatMoney(b.cents)
                   )}
                 </span>
+                <span className="sr-only">{tr(`Editar, ${name}`, `Edit, ${name}`)}</span>
               </Link>
             </li>
           ))}

@@ -600,7 +600,12 @@ function ReviewRows({
         onClick={() => {
           onFailure(undefined);
           run.mutate(
-            { rows: selected.map((r) => category.withCategory(r)), cardId: cardId || null },
+            {
+              rows: selected.map((r) => category.withCategory(r)),
+              cardId: cardId || null,
+              importId: id,
+              retry: run.isError,
+            },
             { onSuccess: onDone, onError: (e) => onFailure(errorMessage(e)) },
           );
         }}

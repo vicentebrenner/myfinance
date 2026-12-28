@@ -7,6 +7,9 @@ export interface Transaction extends TransactionInput {
   id: string;
   /** O mesmo em todas as parcelas de uma compra no cartão. */
   purchase_id?: string | null;
+  /** Da importação: o código do banco e o lote, para reconhecer e desfazer. */
+  external_id?: string | null;
+  import_id?: string | null;
 }
 
 function useInvalidate() {
@@ -36,6 +39,8 @@ async function insertOnce(rows: Transaction[]) {
     warranty_until: r.warranty_until,
     card_id: r.card_id,
     purchase_id: r.purchase_id ?? null,
+    external_id: r.external_id ?? null,
+    import_id: r.import_id ?? null,
   }));
   const { error } = await db
     .from('transactions')

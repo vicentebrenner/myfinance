@@ -11,7 +11,16 @@ export type QueryLike = Pick<
 >;
 
 /** Estados de uma consulta: carregando, sem conexão, erro com "Tentar de novo" e, por fim, o conteúdo. */
-export function QueryStatus({ query, children }: { query: QueryLike; children: ReactNode }) {
+export function QueryStatus({
+  query,
+  reserve = '',
+  children,
+}: {
+  query: QueryLike;
+  /** Altura mínima enquanto carrega, para o que vem embaixo não pular. */
+  reserve?: string;
+  children: ReactNode;
+}) {
   const retry = (
     <button type="button" className="ml-1 underline" onClick={() => void query.refetch()}>
       {tr('Tentar de novo', 'Try again')}
@@ -27,7 +36,7 @@ export function QueryStatus({ query, children }: { query: QueryLike; children: R
   }
   if (query.isPending) {
     return (
-      <div data-testid="skeleton" aria-busy="true" className="flex flex-col gap-2">
+      <div data-testid="skeleton" aria-busy="true" className={`flex flex-col gap-2 ${reserve}`}>
         <div className="h-12 animate-pulse rounded bg-track" />
         <div className="h-12 animate-pulse rounded bg-track" />
         <div className="h-12 animate-pulse rounded bg-track" />
