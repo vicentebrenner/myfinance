@@ -29,7 +29,7 @@ erDiagram
   categories { uuid id PK text name text color text icon int sort_order timestamptz archived_at }
   transactions { uuid id PK text kind bigint amount_cents uuid category_id date occurred_on text description uuid import_id text external_id date warranty_until uuid card_id uuid purchase_id }
   cards { uuid id PK text name smallint closing_day smallint due_day }
-  card_payments { uuid card_id PK date month PK date paid_on }
+  card_payments { uuid card_id PK date month PK date paid_on bigint amount_cents }
   recurring_items { uuid id PK text kind text schedule text name uuid category_id smallint due_day date start_month date end_month smallint installments_total }
   recurring_amounts { uuid id PK uuid item_id date effective_month bigint amount_cents }
   recurring_overrides { uuid item_id PK date month PK bigint amount_cents }

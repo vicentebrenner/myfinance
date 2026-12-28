@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(31);
 
 insert into neon_auth."user" (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'c1@test.local'),
@@ -55,9 +55,23 @@ $$;
 select is(pg_temp.alerts('2030-02-01'), '', 'quiet more than 3 days before');
 select is(pg_temp.alerts('2030-02-02'), 'card_due Azul 7500', 'warns 3 days before');
 select is(pg_temp.alerts('2030-02-06'), 'card_late Azul 7500', 'warns when late');
-insert into public.card_payments (card_id, month, paid_on)
-values ('00000000-0000-0000-0000-00000000ca01', '2030-02-01', '2030-02-05');
+insert into public.card_payments (card_id, month, paid_on, amount_cents)
+values ('00000000-0000-0000-0000-00000000ca01', '2030-01-01', '2030-02-05', 7500);
 select is(pg_temp.bill('2030-02-01', '2030-02-06') || pg_temp.alerts('2030-02-06'), '7500 2 paid', 'paid and quiet');
+
+-- Mudar o vencimento não troca a fatura paga: agora a que fechou em 25/01 vence em 28/01.
+update public.cards set due_day = 28 where name = 'Azul';
+select is(pg_temp.bill('2030-01-01', '2030-02-06'), '7500 2 paid', 'the paid bill stays paid with a later due day');
+select is(pg_temp.bill('2030-02-01', '2030-02-06'), '7000 1 open', 'and the open one stays open');
+update public.cards set due_day = 5 where name = 'Azul';
+select is(pg_temp.bill('2030-02-01', '2030-02-06') || pg_temp.alerts('2030-02-06'), '7500 2 paid', 'the same going back');
+insert into public.transactions (id, kind, amount_cents, category_id, occurred_on, card_id)
+select '00000000-0000-0000-0000-00000000cb05', 'expense', 999, id, '2030-01-15', '00000000-0000-0000-0000-00000000ca01'
+from public.categories where name = 'Mercado';
+select is(pg_temp.bill('2030-02-01', '2030-02-06'), '8499 3 paid', 'a purchase added later keeps the bill paid');
+select is((select total_cents - paid_cents from public.card_bills('2030-02-06') where status = 'paid'), 999::bigint,
+  'and shows how much came after');
+delete from public.transactions where id = '00000000-0000-0000-0000-00000000cb05';
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
 select is((select count(*) from public.cards)::int + (select count(*) from public.card_bills())::int

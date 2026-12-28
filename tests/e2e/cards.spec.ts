@@ -110,6 +110,19 @@ test('importing: the bill goes to the card and its payment does not count twice'
   await expect(page.getByRole('region', { name: 'Fatura Visa' })).toContainText('R$ 100,00');
   await page.getByRole('button', { name: 'Marcar como paga' }).click();
   await expect(page.getByText(/^Paga em /)).toBeVisible();
+  // Mudar o vencimento não troca a fatura paga; uma compra esquecida aparece nela.
+  await page.getByRole('button', { name: 'Opções do cartão Visa' }).click();
+  await page.getByRole('menuitem', { name: 'Editar cartão' }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar cartão' });
+  await edit.getByLabel('Dia em que vence').fill(day(4).slice(8));
+  await edit.getByRole('button', { name: 'Salvar' }).click();
+  await expect(edit).toHaveCount(0);
+  const late = await open([`${bought};Esquecida;Mercado;30,00`]);
+  await late.getByLabel('Esses gastos foram pagos com').selectOption({ label: 'Cartão Visa' });
+  await late.getByRole('button', { name: 'Importar', exact: true }).click();
+  await late.getByRole('button', { name: 'Pronto' }).click();
+  await page.goto(`./cartoes?mes=${day(4).slice(0, 7)}`);
+  await expect(page.getByText('Entraram R$ 30,00 depois que você marcou como paga.')).toBeVisible();
   await page.goto('./inicio');
   await expect(page.getByText('Vence em 7 dias')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver fatura Visa' })).toHaveCount(0);

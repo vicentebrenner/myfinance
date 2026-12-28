@@ -42,6 +42,7 @@ Sobra prevista dos 6 meses depois do atual, com a mesma `month_summary`: rendas,
 - **Total da fatura** = gastos − estornos.
 - **Parcelas:** um lançamento por mês, com os centavos que sobram na primeira.
 - Fatura que venceu antes de o cartão ser cadastrado não aparece como atrasada.
+- **Fatura paga:** o pagamento fica no mês em que ela fecha, então mudar o vencimento do cartão não troca as pagas. Compra que entra depois não reabre a fatura: a tela mostra quanto entrou.
 
 Função: `card_bills()`.
 

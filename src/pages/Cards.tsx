@@ -29,6 +29,7 @@ import { useLaunch } from '../features/transactions/useLaunch';
 import { monthOf, todaySP } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { tr } from '../lib/i18n';
+import { formatMoney } from '../lib/money';
 
 /** Faturas dos cartões: o que já foi comprado, quando fecha e quando vence. */
 export function Cards() {
@@ -145,6 +146,8 @@ function BillView({
   const pay = usePayBill();
   const toast = useToast();
   const rows = purchases.data ?? [];
+  const after =
+    bill?.status === 'paid' && bill.paid_cents !== null ? bill.total_cents - bill.paid_cents : 0;
 
   const setPaid = (paid: boolean) =>
     pay.mutate(
@@ -189,6 +192,14 @@ function BillView({
           <Button icon="check" className="mt-4" busy={pay.isPending} onClick={() => setPaid(true)}>
             {tr('Marcar como paga', 'Mark as paid')}
           </Button>
+        )}
+        {after > 0 && (
+          <p className="mt-2 text-sm font-medium text-alert-text">
+            {tr(
+              `Entraram ${formatMoney(after)} depois que você marcou como paga.`,
+              `${formatMoney(after)} came in after you marked it as paid.`,
+            )}
+          </p>
         )}
         {bill?.status === 'paid' && (
           <Button

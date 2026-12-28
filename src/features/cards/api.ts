@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../app/session';
-import { addDays, todaySP } from '../../lib/dates';
+import { addDays, monthOf, todaySP } from '../../lib/dates';
 import type { Database } from '../../types/database';
 import { loadDb } from '../auth/client';
 import type { ListedTransaction } from '../transactions/useTransactionList';
@@ -9,8 +9,13 @@ export type CreditCard = Database['public']['Tables']['cards']['Row'];
 export type CardInput = Pick<CreditCard, 'name' | 'closing_day' | 'due_day'>;
 export type Bill = Omit<
   Database['public']['Functions']['card_bills']['Returns'][number],
-  'paid_on' | 'status'
-> & { paid_on: string | null; status: 'open' | 'closed' | 'late' | 'paid' | 'past' };
+  'paid_on' | 'paid_cents' | 'status'
+> & {
+  paid_on: string | null;
+  /** Quanto a fatura somava ao marcar como paga. */
+  paid_cents: number | null;
+  status: 'open' | 'closed' | 'late' | 'paid' | 'past';
+};
 
 // As chaves começam com 'transactions': lançar, importar ou apagar muda as faturas.
 export function useCards() {
@@ -99,19 +104,19 @@ export function useDeleteCard() {
 }
 
 export function usePayBill() {
-  return useCardMutation(
-    async ({ bill, paid }: { bill: Pick<Bill, 'card_id' | 'month'>; paid: boolean }) => {
-      const db = await loadDb();
-      const { card_id, month } = bill;
-      const { error } = paid
-        ? await db
-            .from('card_payments')
-            .upsert(
-              { card_id, month, paid_on: todaySP() },
-              { onConflict: 'card_id,month', ignoreDuplicates: true },
-            )
-        : await db.from('card_payments').delete().eq('card_id', card_id).eq('month', month);
-      if (error) throw error;
-    },
-  );
+  return useCardMutation(async ({ bill, paid }: { bill: Bill; paid: boolean }) => {
+    const db = await loadDb();
+    const { card_id } = bill;
+    // O mês do fechamento: mudar o vencimento do cartão não troca a fatura paga.
+    const month = monthOf(bill.closes_on);
+    const { error } = paid
+      ? await db
+          .from('card_payments')
+          .upsert(
+            { card_id, month, paid_on: todaySP(), amount_cents: bill.total_cents },
+            { onConflict: 'card_id,month', ignoreDuplicates: true },
+          )
+      : await db.from('card_payments').delete().eq('card_id', card_id).eq('month', month);
+    if (error) throw error;
+  });
 }
