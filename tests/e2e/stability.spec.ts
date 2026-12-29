@@ -129,3 +129,17 @@ test('the screen does not jump while it loads on a phone', async ({ page, browse
     expect.soft(shift, path).toBeLessThan(0.1);
   }
 });
+
+test('a failed save shows the error even with the form scrolled down', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 600 });
+  await startDemo(page);
+  await page.goto('./lancamentos');
+  await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo lançamento' });
+  await dialog.getByLabel('Valor').fill('55');
+  await dialog.getByText('Mercado', { exact: true }).click();
+  await dialog.getByLabel('Descrição (opcional)').fill('Sem rede');
+  await page.route(API, (route) => route.abort());
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog.getByText('Sem conexão. Tente de novo.')).toBeInViewport();
+});

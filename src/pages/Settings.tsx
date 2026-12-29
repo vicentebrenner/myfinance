@@ -40,7 +40,7 @@ const GROUPS: { id: string; icon: IconName; title: string }[] = [
 ];
 
 const CURRENCY_NAMES: Record<Currency, string> = {
-  BRL: tr('Real (R$)', 'Brazilian real (R$)'),
+  BRL: 'Real (R$)',
   USD: tr('Dólar (US$)', 'US dollar ($)'),
   EUR: 'Euro (€)',
   GBP: tr('Libra (£)', 'Pound (£)'),
