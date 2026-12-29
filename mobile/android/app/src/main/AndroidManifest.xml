@@ -44,7 +44,7 @@
                 android:resource="@color/brand" />
             <meta-data
                 android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
-                android:resource="@color/surface" />
+                android:resource="@color/brand" />
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
                 android:resource="@drawable/splash" />
@@ -91,7 +91,12 @@
                 android:value="https://myfinance.vicentebrenner.com/" />
         </activity>
 
-        <!-- Avisos do site chegam com o nome e o ícone do app. -->
+        <!-- Pede a permissão de avisos no Android 13 ou mais novo; a biblioteca não declara esta tela. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Avisos do site chegam com o nome e o ícone do app. O ícone é PNG: o Chrome não lê vetor. -->
         <service
             android:name="com.google.androidbrowserhelper.trusted.DelegationService"
             android:enabled="true"
