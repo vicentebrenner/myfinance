@@ -37,3 +37,10 @@ test-results
 brand/
 infra/cloudflare/.wrangler
 *.tsbuildinfo
+
+# Local tools
+.graphifyignore
+.impeccable/
+DESIGN.md
+PRODUCT.md
+graphify-out/
