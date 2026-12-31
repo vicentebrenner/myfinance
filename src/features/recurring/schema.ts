@@ -38,11 +38,19 @@ const dueDay = z
   )
   .transform((v) => (v === '' ? undefined : Number(v)));
 
+const TIMES = tr('Use de 1 a 12 vezes.', 'Use 1 to 12 times.');
+/** Em quantas vezes se paga uma conta anual. */
+export const yearlyTimes = z
+  .string()
+  .trim()
+  .refine((v) => /^\d{1,2}$/.test(v) && +v >= 1 && +v <= 12, TIMES)
+  .transform(Number);
+
 /** Formulário de cadastro → argumentos de `create_recurring_item` (sem `p_id`). */
 export const recurringCreateSchema = z
   .object({
     kind: z.enum(['expense', 'income']),
-    schedule: z.enum(['open_ended', 'fixed_term', 'installment']),
+    schedule: z.enum(['open_ended', 'fixed_term', 'installment', 'yearly', 'every']),
     name: z
       .string()
       .trim()
@@ -54,6 +62,7 @@ export const recurringCreateSchema = z
     start_month: z.string().regex(MONTH, tr('Escolha o mês de início.', 'Choose the start month.')),
     end_month: z.string().default(''),
     installments: z.string().trim().default(''),
+    every_months: z.string().default(''),
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'expense' && !v.category_id)
@@ -77,6 +86,8 @@ export const recurringCreateSchema = z
           path: ['installments'],
         });
     }
+    if (v.schedule === 'yearly' && !yearlyTimes.safeParse(v.installments).success)
+      ctx.addIssue({ code: 'custom', message: TIMES, path: ['installments'] });
     if (v.schedule === 'fixed_term') {
       if (!MONTH.test(v.end_month))
         ctx.addIssue({
@@ -94,7 +105,7 @@ export const recurringCreateSchema = z
   })
   .transform((v) => ({
     p_kind: v.kind,
-    p_schedule: v.schedule,
+    p_schedule: v.schedule === 'yearly' || v.schedule === 'every' ? ('cycle' as const) : v.schedule,
     p_name: v.name,
     p_amount_cents: v.amount,
     p_start_month: v.start_month,
@@ -102,6 +113,14 @@ export const recurringCreateSchema = z
     ...(v.due_day !== undefined && { p_due_day: v.due_day }),
     ...(v.schedule === 'fixed_term' && { p_end_month: v.end_month }),
     ...(v.schedule === 'installment' && { p_installments_total: Number(v.installments) }),
+    ...(v.schedule === 'yearly' && {
+      p_every_months: 12,
+      p_installments_total: Number(v.installments),
+    }),
+    ...(v.schedule === 'every' && {
+      p_every_months: Number(v.every_months),
+      p_installments_total: 1,
+    }),
   }));
 
 export type RecurringCreateArgs = z.output<typeof recurringCreateSchema>;

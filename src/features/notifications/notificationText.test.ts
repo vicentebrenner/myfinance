@@ -30,6 +30,13 @@ describe('notificationText', () => {
       '/orcamento?mes=2027-01',
     ]);
   });
+  it('says when a yearly bill comes back', () => {
+    expect(read({ ...base, name: 'IPVA', kind: 'yearly', due_on: '2027-01-20' })).toEqual([
+      'IPVA volta em janeiro',
+      'Estava em R$ 850,00. Confira o valor deste ano',
+      '/fixos?mes=2027-01',
+    ]);
+  });
   it('says until when the warranty goes', () => {
     expect(read({ ...base, name: 'Fone', kind: 'warranty', due_on: '2028-01-10' })).toEqual([
       'A garantia de Fone está acabando',

@@ -9,7 +9,7 @@ import { useSubmit } from '../../components/useSubmit';
 import { centsToInput } from '../../lib/money';
 import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
 import { CategoryChoice } from './CategoryChoice';
-import { amountSchema, sameAmount } from './schema';
+import { amountSchema, sameAmount, yearlyTimes } from './schema';
 import { tr } from '../../lib/i18n';
 
 const SCOPES: { value: AmountScope; label: string }[] = [
@@ -17,7 +17,9 @@ const SCOPES: { value: AmountScope; label: string }[] = [
   { value: 'from_now', label: tr('Daqui pra frente', 'From now on') },
 ];
 
-type Errors = Partial<Record<'name' | 'amount' | 'due_day' | 'category_id' | 'scope', string>>;
+type Errors = Partial<
+  Record<'name' | 'amount' | 'due_day' | 'category_id' | 'scope' | 'installments', string>
+>;
 
 /** Nome, categoria e dia valem para todos os meses; o valor pergunta a partir de quando. */
 export function EditRecurringForm({
@@ -39,6 +41,10 @@ export function EditRecurringForm({
   const [errors, setErrors] = useState<Errors>({});
   const { failure, send } = useSubmit();
   const update = useUpdateRecurring();
+  const yearly = row.every_months === 12;
+  const year = row.cycle_start?.slice(0, 4);
+  // Salvar o ano novo confirma o valor, mesmo sem mudar.
+  const confirming = row.estimated;
   const amountChanged = !sameAmount(amount, row.amount_cents);
   // Parcelado tem uma versão só: mudar o valor vale só para o mês.
   const scopes = row.schedule === 'installment' ? SCOPES.slice(0, 1) : SCOPES;
@@ -49,7 +55,8 @@ export function EditRecurringForm({
     const name = String(form.get('name') ?? '').trim();
     const dueText = String(form.get('due_day') ?? '').trim();
     const category = row.kind === 'expense' ? String(form.get('category_id') ?? '') : null;
-    const cents = amountSchema(scope === 'this_month').safeParse(amount);
+    const times = yearly ? yearlyTimes.safeParse(form.get('installments')) : undefined;
+    const cents = amountSchema(!confirming && scope === 'this_month').safeParse(amount);
     const next: Errors = {};
     if (name.length < 1 || name.length > 60)
       next.name = tr('Use de 1 a 60 caracteres.', 'Use 1 to 60 characters.');
@@ -57,9 +64,11 @@ export function EditRecurringForm({
       next.due_day = tr('Use um dia de 1 a 31.', 'Use a day from 1 to 31.');
     if (row.kind === 'expense' && !category)
       next.category_id = tr('Escolha uma categoria.', 'Choose a category.');
-    if (amountChanged && !scope)
+    if (times && !times.success) next.installments = times.error.issues[0]!.message;
+    if (amountChanged && !confirming && !scope)
       next.scope = tr('Escolha quando vale o novo valor.', 'Choose when the new amount applies.');
-    if (amountChanged && !cents.success) next.amount = cents.error!.issues[0]!.message;
+    if ((amountChanged || confirming) && !cents.success)
+      next.amount = cents.error!.issues[0]!.message;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -70,6 +79,13 @@ export function EditRecurringForm({
         p_category_id: category,
         p_due_day: dueText ? Number(dueText) : null,
         ...(amountChanged && { p_month: month, p_amount_cents: cents.data!, p_scope: scope! }),
+        ...(times?.data !== row.installments_total &&
+          times && { p_month: month, p_installments: times.data }),
+        ...(confirming && {
+          p_month: row.cycle_start,
+          p_amount_cents: cents.data!,
+          p_scope: 'from_now',
+        }),
       });
       onDone();
     });
@@ -88,14 +104,38 @@ export function EditRecurringForm({
         defaultValue={row.name}
         error={errors.name}
       />
+      {confirming && (
+        <p className="text-sm text-muted">
+          {tr(
+            `Este ainda é o valor do ano passado. Ao salvar, vale para ${year} e os próximos anos.`,
+            `This is still last year's amount. Saving sets it for ${year} and the next years.`,
+          )}
+        </p>
+      )}
       <MoneyField
-        label={tr('Valor', 'Amount')}
+        label={yearly ? tr('Valor de cada vez', 'Amount each time') : tr('Valor', 'Amount')}
         name="amount"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={errors.amount}
       />
-      {amountChanged && (
+      {yearly && (
+        <NumberField
+          label={tr('Em quantas vezes', 'How many payments')}
+          name="installments"
+          defaultValue={row.installments_total}
+          hint={
+            confirming
+              ? undefined
+              : tr(
+                  `Mudar vale para ${year} e os próximos anos.`,
+                  `A change applies to ${year} and the next years.`,
+                )
+          }
+          error={errors.installments}
+        />
+      )}
+      {amountChanged && !confirming && (
         <fieldset
           className="flex flex-col gap-2"
           aria-describedby={errors.scope ? `${id}-scope-error` : undefined}

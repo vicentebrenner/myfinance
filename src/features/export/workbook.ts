@@ -10,6 +10,7 @@ const SCHEDULE: Record<string, string> = {
   open_ended: tr('Sem fim', 'No end date'),
   fixed_term: tr('Com fim', 'With end date'),
   installment: tr('Parcelado', 'Installments'),
+  cycle: tr('De tempos em tempos', 'Every few months'),
 };
 const yesNo = (value: unknown) => (value ? tr('sim', 'yes') : tr('não', 'no'));
 
@@ -23,7 +24,7 @@ export function toSheets(all: Everything): Sheet[] {
   const card = new Map(all.cards.map((c) => [c.id, c.name]));
   const goal = new Map(all.savings_goals.map((g) => [g.id, g.name]));
   // As versões vêm em ordem de mês: fica o valor mais recente.
-  const amount = new Map(all.recurring_amounts.map((a) => [a.item_id, a.amount_cents]));
+  const amount = new Map(all.recurring_amounts.map((a) => [a.item_id, a]));
   const name = (id: string | null) => (id ? (category.get(id) ?? '') : null);
 
   return [
@@ -60,6 +61,7 @@ export function toSheets(all: Everything): Sheet[] {
         date(tr('Início', 'Start')),
         date(tr('Fim', 'End')),
         number(tr('Parcelas', 'Installments')),
+        number(tr('A cada (meses)', 'Every (months)')),
       ],
       rows: all.recurring_items.map((i) => [
         i.name,
@@ -67,10 +69,11 @@ export function toSheets(all: Everything): Sheet[] {
         SCHEDULE[i.schedule]!,
         name(i.category_id),
         i.due_day,
-        amount.get(i.id) ?? null,
+        amount.get(i.id)?.amount_cents ?? null,
         i.start_month,
         i.end_month,
-        i.installments_total,
+        i.installments_total ?? amount.get(i.id)?.installments ?? null,
+        i.every_months,
       ]),
     },
     {

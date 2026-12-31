@@ -36,6 +36,14 @@ function details(row: RecurringStatusRow, month: string) {
     if (row.end_month === month && row.installment_number < row.installments_total)
       parts.push(tr('quitado antecipadamente', 'paid off early'));
   }
+  if (row.schedule === 'cycle') {
+    const { installment_number: n, installments_total: total } = row;
+    if (total > 1) parts.push(tr(`parcela ${n} de ${total}`, `installment ${n} of ${total}`));
+    if (row.estimated && row.status !== 'paid')
+      parts.push(tr('valor do ano passado', "last year's amount"));
+    else if (row.every_months === 12) parts.push(tr('todo ano', 'every year'));
+    else parts.push(tr(`a cada ${row.every_months} meses`, `every ${row.every_months} months`));
+  }
   return parts.join(' · ');
 }
 

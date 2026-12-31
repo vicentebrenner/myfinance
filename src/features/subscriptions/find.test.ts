@@ -188,7 +188,8 @@ const bill = (name: string, amount_cents: number, more: Partial<Bill> = {}): Bil
   name,
   start_month: '2026-11-01',
   end_month: null,
-  amounts: [{ effective_month: '2026-11-01', amount_cents }],
+  every_months: null,
+  amounts: [{ effective_month: '2026-11-01', amount_cents, installments: null }],
   ...more,
 });
 
@@ -220,6 +221,20 @@ describe('findFixedRows', () => {
       row('2026-12-05', 'Netflix', 4490),
     ];
     expect([...findFixedRows(rows, [bill('Netflix', 3990)])]).toEqual([2, 3]);
+  });
+  it('a yearly bill only counts in its months', () => {
+    const ipva = bill('IPVA', 20000, {
+      start_month: '2026-01-01',
+      every_months: 12,
+      amounts: [
+        { effective_month: '2026-01-01', amount_cents: 20000, installments: 2 },
+        { effective_month: '2027-01-01', amount_cents: 21000, installments: 1 },
+      ],
+    });
+    const rows = ['2026-02-10', '2026-03-10', '2027-01-10', '2027-02-10'].map((on) =>
+      row(on, 'IPVA', 20000),
+    );
+    expect([...findFixedRows(rows, [ipva])]).toEqual([0, 2]);
   });
   it('a ride is not the subscription of the same company', () => {
     expect(findFixedRows([row('2026-12-05', 'Uber', 1850)], [bill('Uber One', 1990)]).size).toBe(0);

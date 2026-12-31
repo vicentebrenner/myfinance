@@ -1,4 +1,10 @@
-import { formatDate, formatDayMonth, formatMonth, monthInText } from '../../lib/dates';
+import {
+  formatDate,
+  formatDayMonth,
+  formatMonth,
+  monthInText,
+  monthNameInText,
+} from '../../lib/dates';
 import { formatMoney } from '../../lib/money';
 import { tr } from '../../lib/i18n';
 
@@ -8,7 +14,7 @@ interface Base {
 export type Notification = Base &
   (
     | {
-        kind: 'late' | 'due' | 'card_late' | 'card_due';
+        kind: 'late' | 'due' | 'card_late' | 'card_due' | 'yearly';
         ref_id: string;
         month: string;
         name: string;
@@ -39,6 +45,18 @@ export function notificationText(n: Notification): { title: string; detail: stri
         detail: tr(
           `${formatMoney(n.amount_cents)} · ${n.kind === 'late' ? 'venceu' : 'vence'} em ${formatDayMonth(n.due_on)}`,
           `${formatMoney(n.amount_cents)} · ${n.kind === 'late' ? 'was due' : 'due'} on ${formatDayMonth(n.due_on)}`,
+        ),
+        to: `/fixos?mes=${n.month.slice(0, 7)}`,
+      };
+    case 'yearly':
+      return {
+        title: tr(
+          `${n.name} volta em ${monthNameInText(n.month)}`,
+          `${n.name} is back in ${monthNameInText(n.month)}`,
+        ),
+        detail: tr(
+          `Estava em ${formatMoney(n.amount_cents)}. Confira o valor deste ano`,
+          `It was ${formatMoney(n.amount_cents)}. Check the new amount`,
         ),
         to: `/fixos?mes=${n.month.slice(0, 7)}`,
       };

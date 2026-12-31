@@ -70,6 +70,10 @@ const BY_MESSAGE: Record<string, string> = {
     'Sua conta chegou ao limite de registros. Apague alguns para continuar.',
     'Your account reached the record limit. Delete some to continue.',
   ),
+  paid_installments: tr(
+    'Já tem parcela paga depois desse número. Desmarque o pagamento antes de diminuir.',
+    'A later installment is already marked as paid. Unmark it before lowering the number.',
+  ),
   invalid_backup: tr(
     'Este arquivo de backup está com problema. Nada foi alterado na sua conta.',
     'This backup file has a problem. Nothing changed in your account.',

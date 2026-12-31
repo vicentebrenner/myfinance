@@ -13,15 +13,15 @@ export interface News {
 
 /** Última novidade do app. Trocar a cada versão que tenha algo para contar. */
 export const NEWS: News = {
-  id: '2026-12-cards',
-  since: '2026-12-29',
-  icon: 'card',
-  title: tr('Acompanhe a fatura do cartão', 'Follow your card bill'),
+  id: '2027-01-yearly',
+  since: '2027-01-01',
+  icon: 'repeat',
+  title: tr('Contas que voltam todo ano', 'Bills that come back every year'),
   detail: tr(
-    'Com parcelas e aviso antes de vencer',
-    'With installments and a reminder before it is due',
+    'IPVA, IPTU e seguro já entram na previsão',
+    'Taxes and insurance now show up in the forecast',
   ),
-  to: '/cartoes',
+  to: '/fixos',
 };
 
 export function pendingNews(

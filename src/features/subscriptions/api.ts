@@ -15,7 +15,7 @@ export async function fetchBills(): Promise<Bill[]> {
     fetchAll((from, to) =>
       db
         .from('recurring_items')
-        .select('id, name, start_month, end_month')
+        .select('id, name, start_month, end_month, every_months')
         .eq('kind', 'expense')
         .order('id')
         .range(from, to),
@@ -23,7 +23,7 @@ export async function fetchBills(): Promise<Bill[]> {
     fetchAll((from, to) =>
       db
         .from('recurring_amounts')
-        .select('item_id, effective_month, amount_cents')
+        .select('item_id, effective_month, amount_cents, installments')
         .order('id')
         .range(from, to),
     ),

@@ -168,3 +168,38 @@ test('incomes are listed and can be marked as received', async ({ page }) => {
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
 });
+
+test('a yearly bill comes back next year and asks for the new amount', async ({ page }) => {
+  await signUpConfirmed(page);
+  await page.goto('./fixos');
+  await page.getByRole('button', { name: 'Novo fixo' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Novo gasto fixo' });
+  await dialog.getByLabel('Nome').fill('IPVA');
+  await dialog.getByText('Contas', { exact: true }).click();
+  await dialog.getByText('Todo ano', { exact: true }).click();
+  await dialog.getByLabel('Valor de cada vez').fill('200');
+  await dialog.getByLabel('Em quantas vezes').fill('2');
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(row(page, 'IPVA')).toContainText('parcela 1 de 2 · todo ano');
+
+  const next = page.getByRole('button', { name: 'Próximo mês' });
+  await next.click();
+  await expect(row(page, 'IPVA')).toContainText('parcela 2 de 2');
+  await next.click();
+  await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
+  for (let i = 0; i < 10; i++) await next.click();
+  await expect(row(page, 'IPVA')).toContainText('valor do ano passado');
+
+  await row(page, 'IPVA').getByRole('button', { name: /^IPVA/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Editar gasto fixo' });
+  await expect(edit.getByText(/ainda é o valor do ano passado/)).toBeVisible();
+  await edit.getByLabel('Valor de cada vez').fill('390');
+  await edit.getByLabel('Em quantas vezes').fill('1');
+  await edit.getByRole('button', { name: 'Salvar' }).click();
+  await expect(row(page, 'IPVA')).toContainText('R$ 390,00');
+  await expect(row(page, 'IPVA')).not.toContainText('valor do ano passado');
+  await next.click();
+  await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
+});

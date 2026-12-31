@@ -75,23 +75,21 @@ export function Subscriptions() {
               ? tr(`Próxima em ${day(s.next_on)}`, `Next on ${day(s.next_on)}`)
               : tr(`Última em ${day(s.last_on)}`, `Last on ${day(s.last_on)}`)}
           </p>
-          {/* Gasto fixo é mensal: a anual fica só aqui. */}
-          {!s.yearly &&
-            (isFixed(s, bills.data ?? []) ? (
-              <p className="text-sm font-medium text-primary">
-                {tr('Já está nos fixos', 'Already in fixed expenses')}
-              </p>
-            ) : (
-              <Button
-                small
-                variant="soft"
-                className="mt-1.5"
-                aria-label={tr(`Virar gasto fixo: ${s.name}`, `Make it a fixed expense: ${s.name}`)}
-                onClick={() => setCreating(s)}
-              >
-                {tr('Virar gasto fixo', 'Make it fixed')}
-              </Button>
-            ))}
+          {isFixed(s, bills.data ?? []) ? (
+            <p className="text-sm font-medium text-primary">
+              {tr('Já está nos fixos', 'Already in fixed expenses')}
+            </p>
+          ) : (
+            <Button
+              small
+              variant="soft"
+              className="mt-1.5"
+              aria-label={tr(`Virar gasto fixo: ${s.name}`, `Make it a fixed expense: ${s.name}`)}
+              onClick={() => setCreating(s)}
+            >
+              {tr('Virar gasto fixo', 'Make it fixed')}
+            </Button>
+          )}
         </div>
         <span className="shrink-0 font-semibold tabular-nums">{formatMoney(s.amount_cents)}</span>
         <IconButton

@@ -32,6 +32,17 @@ describe('recurringCreateSchema', () => {
     });
   });
 
+  it('a bill that comes back sends how often and how many payments', () => {
+    expect(
+      recurringCreateSchema.parse({ ...base, schedule: 'yearly', installments: '6' }),
+    ).toMatchObject({ p_schedule: 'cycle', p_every_months: 12, p_installments_total: 6 });
+    expect(
+      recurringCreateSchema.parse({ ...base, schedule: 'every', every_months: '2' }),
+    ).toMatchObject({ p_schedule: 'cycle', p_every_months: 2, p_installments_total: 1 });
+    for (const installments of ['', '0', '13'])
+      expect(errorOf({ schedule: 'yearly', installments })).toBe('Use de 1 a 12 vezes.');
+  });
+
   it('sends the installments and lets the database compute the end', () => {
     const args = recurringCreateSchema.parse({
       ...base,

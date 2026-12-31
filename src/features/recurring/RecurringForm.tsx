@@ -6,6 +6,7 @@ import { MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
+import { Select } from '../../components/Select';
 import { useSubmit } from '../../components/useSubmit';
 import { addMonths, earliestDate, monthOf, todaySP } from '../../lib/dates';
 import { centsToInput } from '../../lib/money';
@@ -15,12 +16,14 @@ import { CategoryChoice } from './CategoryChoice';
 import { recurringCreateSchema } from './schema';
 import { tr } from '../../lib/i18n';
 
-type Schedule = 'open_ended' | 'fixed_term' | 'installment';
+type Schedule = 'open_ended' | 'fixed_term' | 'installment' | 'yearly' | 'every';
 
 const SCHEDULES: { value: Schedule; label: string }[] = [
   { value: 'open_ended', label: tr('Sem fim', 'No end date') },
   { value: 'fixed_term', label: tr('Com fim', 'With end date') },
   { value: 'installment', label: tr('Parcelado', 'Installments') },
+  { value: 'yearly', label: tr('Todo ano', 'Every year') },
+  { value: 'every', label: tr('De meses em meses', 'Every few months') },
 ];
 
 /** Valores já preenchidos: exemplos prontos e assinaturas encontradas. */
@@ -29,6 +32,7 @@ export interface RecurringPreset {
   amount_cents?: number;
   category_id?: string | null;
   due_day?: number;
+  yearly?: boolean;
 }
 
 /** Cadastro de gasto fixo ou renda. O id nasce quando o formulário abre: reenviar repete o mesmo id. */
@@ -44,12 +48,13 @@ export function RecurringForm({
   onDone: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
-  const [schedule, setSchedule] = useState<Schedule>('open_ended');
+  const [schedule, setSchedule] = useState<Schedule>(preset.yearly ? 'yearly' : 'open_ended');
   const [errors, setErrors] = useState<FieldErrors>({});
   const { failure, send } = useSubmit();
   const create = useCreateRecurring();
   const current = monthOf(todaySP());
-  const schedules = kind === 'income' ? SCHEDULES.slice(0, 2) : SCHEDULES;
+  const schedules =
+    kind === 'income' ? SCHEDULES.filter((s) => s.value !== 'installment') : SCHEDULES;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,7 +87,9 @@ export function RecurringForm({
         label={
           schedule === 'installment'
             ? tr('Valor da parcela', 'Installment amount')
-            : tr('Valor', 'Amount')
+            : schedule === 'yearly'
+              ? tr('Valor de cada vez', 'Amount each time')
+              : tr('Valor', 'Amount')
         }
         name="amount"
         defaultValue={preset.amount_cents ? centsToInput(preset.amount_cents) : ''}
@@ -125,7 +132,9 @@ export function RecurringForm({
         label={
           schedule === 'installment'
             ? tr('Mês da primeira parcela', 'Month of the first installment')
-            : tr('Mês de início', 'Start month')
+            : schedule === 'yearly' || schedule === 'every'
+              ? tr('Primeiro mês', 'First month')
+              : tr('Mês de início', 'Start month')
         }
         name="start_month"
         // Um parcelamento de até 120 meses pode já estar no meio.
@@ -147,6 +156,27 @@ export function RecurringForm({
           name="installments"
           error={errors.installments}
         />
+      )}
+      {schedule === 'yearly' && (
+        <NumberField
+          label={tr('Em quantas vezes', 'How many payments')}
+          name="installments"
+          defaultValue="1"
+          hint={tr(
+            'Uma por mês, e volta no ano seguinte. À vista, deixe 1.',
+            'One per month, then it comes back the next year. Paid at once? Keep 1.',
+          )}
+          error={errors.installments}
+        />
+      )}
+      {schedule === 'every' && (
+        <Select label={tr('Repete a cada', 'Repeats every')} name="every_months">
+          {[2, 3, 4, 6].map((n) => (
+            <option key={n} value={n}>
+              {tr(`${n} meses`, `${n} months`)}
+            </option>
+          ))}
+        </Select>
       )}
 
       <Button type="submit" busy={create.isPending}>

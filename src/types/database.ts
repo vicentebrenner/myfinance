@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"recurring_amounts": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"effective_month": string,"id": string,"item_id": string,"updated_at": string,"user_id": string
+                    "amount_cents": number,"created_at": string,"effective_month": string,"id": string,"installments": number | null,"item_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"effective_month": string,"id"?: string,"item_id": string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents": number,"created_at"?: string,"effective_month": string,"id"?: string,"installments"?: number | null,"item_id": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"effective_month"?: string,"id"?: string,"item_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "amount_cents"?: number,"created_at"?: string,"effective_month"?: string,"id"?: string,"installments"?: number | null,"item_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"recurring_items": {
                   Row: {
-                    "category_id": string | null,"created_at": string,"due_day": number | null,"end_month": string | null,"id": string,"installments_total": number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at": string,"user_id": string
+                    "category_id": string | null,"created_at": string,"due_day": number | null,"end_month": string | null,"every_months": number | null,"id": string,"installments_total": number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"id": string,"installments_total"?: number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at"?: string,"user_id"?: string
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"id": string,"installments_total"?: number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"id"?: string,"installments_total"?: number | null,"kind"?: string,"name"?: string,"schedule"?: string,"start_month"?: string,"updated_at"?: string,"user_id"?: string
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"id"?: string,"installments_total"?: number | null,"kind"?: string,"name"?: string,"schedule"?: string,"start_month"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -337,7 +337,7 @@ isOneToOne: false
             }[]
                            },
 "create_recurring_item":
-{ Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
+{ Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_every_months"?: number,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
 "delete_closed_goal":
 { Args: { "p_goal": string }; Returns: undefined
@@ -436,7 +436,7 @@ isOneToOne: false
                            },
 "recurring_status":
 { Args: { "p_month": string,"p_today"?: string }; Returns: {
-              "amount_cents": number,"category_id": string,"due_day": number,"due_on": string,"end_month": string,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
+              "amount_cents": number,"category_id": string,"cycle_start": string,"due_day": number,"due_on": string,"end_month": string,"estimated": boolean,"every_months": number,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
             }[]
                            },
 "remove_push_subscription":
@@ -469,6 +469,9 @@ isOneToOne: false
 "set_recurring_amount":
 { Args: { "p_amount_cents": number,"p_item": string,"p_month": string,"p_scope": string }; Returns: undefined
                            },
+"set_recurring_installments":
+{ Args: { "p_installments": number,"p_item": string,"p_month": string }; Returns: undefined
+                           },
 "take_pushes":
 { Args: { "p_secret": string }; Returns: {
               "alerts": Json,"auth": string,"endpoint": string,"language": string,"p256dh": string
@@ -481,7 +484,7 @@ isOneToOne: false
 { Args: { "p_amount_cents": number,"p_id": string }; Returns: undefined
                            },
 "update_recurring_item":
-{ Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_item": string,"p_month"?: string,"p_name": string,"p_scope"?: string }; Returns: undefined
+{ Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_installments"?: number,"p_item": string,"p_month"?: string,"p_name": string,"p_scope"?: string }; Returns: undefined
                            }
           }
           Enums: {

@@ -38,8 +38,8 @@ const TEXTS = {
   expense: {
     title: tr('Gastos fixos', 'Fixed expenses'),
     description: tr(
-      'Contas que se repetem todo mês, como aluguel e internet.',
-      'Bills that repeat every month, like rent and internet.',
+      'Contas que se repetem, como aluguel, internet e IPVA.',
+      'Bills that repeat, like rent, internet and car tax.',
     ),
     add: tr('Novo fixo', 'New fixed expense'),
     dialog: tr('Novo gasto fixo', 'New fixed expense'),

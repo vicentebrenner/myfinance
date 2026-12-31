@@ -81,6 +81,7 @@ export function useUpdateRecurring() {
       p_month?: string;
       p_amount_cents?: number;
       p_scope?: AmountScope;
+      p_installments?: number;
     }) => {
       const db = await loadDb();
       // Os tipos gerados não marcam categoria e dia como nulos (o banco aceita null).

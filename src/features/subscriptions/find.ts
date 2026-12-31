@@ -33,7 +33,9 @@ export interface Bill {
   name: string;
   start_month: string;
   end_month: string | null;
-  amounts: { effective_month: string; amount_cents: number }[];
+  /** Volta a cada tantos meses; nulo é todo mês. */
+  every_months: number | null;
+  amounts: { effective_month: string; amount_cents: number; installments: number | null }[];
 }
 
 /** Intermediários que aparecem antes do nome na fatura: "PAG*SPOTIFY". */
@@ -95,12 +97,24 @@ export function isSameBill(a: string, b: string): boolean {
 
 const closeAmount = (a: number, b: number) => Math.max(a, b) <= Math.min(a, b) * MAX_STEP;
 
-/** O valor que vale no mês; antes do primeiro, o primeiro. */
-function amountIn(bill: Bill, month: string) {
+/** A versão que vale no mês; antes da primeira, a primeira. */
+function versionIn(bill: Bill, month: string) {
   const byMonth = [...bill.amounts].sort((a, b) =>
     a.effective_month.localeCompare(b.effective_month),
   );
-  return (byMonth.findLast((a) => a.effective_month <= month) ?? byMonth[0])?.amount_cents ?? 0;
+  return byMonth.findLast((a) => a.effective_month <= month) ?? byMonth[0];
+}
+
+const amountIn = (bill: Bill, month: string) => versionIn(bill, month)?.amount_cents ?? 0;
+
+const monthNumber = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+
+/** O fixo é cobrado neste mês? */
+function isCharged(bill: Bill, month: string) {
+  if (month < bill.start_month || (bill.end_month && month > bill.end_month)) return false;
+  if (!bill.every_months) return true;
+  const step = (monthNumber(month) - monthNumber(bill.start_month)) % bill.every_months;
+  return step < (versionIn(bill, month)?.installments ?? 1);
 }
 
 /** A assinatura já está cadastrada como gasto fixo? */
@@ -125,7 +139,7 @@ export function findFixedRows(rows: Row[], bills: Bill[]): Set<number> {
     rows.forEach((r, at) => {
       const month = monthOf(r.occurred_on);
       if (r.kind !== 'expense' || found.has(at)) return;
-      if (month < bill.start_month || (bill.end_month && month > bill.end_month)) return;
+      if (!isCharged(bill, month)) return;
       // Aqui o nome do fixo precisa aparecer inteiro: a corrida "Uber" não é o fixo "Uber One".
       const inRow = chargeName(r.description).split(' ');
       const cents = amountIn(bill, month);

@@ -92,6 +92,54 @@ describe('a month set to R$ 0', () => {
   });
 });
 
+describe('a yearly bill in a new year', () => {
+  const ipva = {
+    ...row,
+    schedule: 'cycle',
+    name: 'IPVA',
+    amount_cents: 20000,
+    installments_total: 6,
+    installment_number: 2,
+    every_months: 12,
+    cycle_start: '2027-01-01',
+    estimated: true,
+  } as RecurringStatusRow;
+
+  async function save(item: RecurringStatusRow) {
+    rpc.mockResolvedValue({ error: null });
+    const onDone = vi.fn();
+    wrap(
+      <EditRecurringForm
+        row={item}
+        month="2027-02-01"
+        onDone={onDone}
+        onEnd={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    await screen.findByRole('radio', { name: 'Educação' });
+    fireEvent.change(screen.getByLabelText('Em quantas vezes'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    return rpc.mock.calls[0]![1];
+  }
+
+  it('saving confirms the amount for the whole year', async () => {
+    expect(await save(ipva)).toMatchObject({
+      p_month: '2027-01-01',
+      p_amount_cents: 20000,
+      p_scope: 'from_now',
+      p_installments: 1,
+    });
+  });
+
+  it('once confirmed, changes only the number of payments', async () => {
+    const sent = await save({ ...ipva, estimated: false });
+    expect(sent).toMatchObject({ p_month: '2027-02-01', p_installments: 1 });
+    expect(sent).not.toHaveProperty('p_amount_cents');
+  });
+});
+
 describe('editing a recurring item', () => {
   function renderEdit(onDone = vi.fn()) {
     wrap(
