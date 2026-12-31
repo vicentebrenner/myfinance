@@ -189,6 +189,8 @@ const bill = (name: string, amount_cents: number, more: Partial<Bill> = {}): Bil
   start_month: '2026-11-01',
   end_month: null,
   every_months: null,
+  every_weeks: null,
+  first_day: null,
   amounts: [{ effective_month: '2026-11-01', amount_cents, installments: null }],
   ...more,
 });
@@ -235,6 +237,14 @@ describe('findFixedRows', () => {
       row(on, 'IPVA', 20000),
     );
     expect([...findFixedRows(rows, [ipva])]).toEqual([0, 2]);
+  });
+  it('a weekly bill counts as many rows as visits in the month', () => {
+    const cleaner = bill('Diarista', 15000, { every_weeks: 1, first_day: '2026-11-24' });
+    // Novembro tem uma terça a partir do dia 24; dezembro, cinco.
+    const rows = ['2026-11-24', '2026-11-25', '2026-12-01', '2026-12-08', '2026-12-15'].map((on) =>
+      row(on, 'Pix Diarista', 15000),
+    );
+    expect([...findFixedRows(rows, [cleaner])]).toEqual([0, 2, 3, 4]);
   });
   it('a ride is not the subscription of the same company', () => {
     expect(findFixedRows([row('2026-12-05', 'Uber', 1850)], [bill('Uber One', 1990)]).size).toBe(0);

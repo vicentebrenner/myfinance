@@ -37,6 +37,13 @@ describe('notificationText', () => {
       '/fixos?mes=2027-01',
     ]);
   });
+  it('reminds to check the price in its month', () => {
+    expect(read({ ...base, name: 'Aluguel', kind: 'review' })).toEqual([
+      'Aluguel pode ter reajuste em janeiro',
+      'Está em R$ 850,00. Confira se mudou',
+      '/fixos?mes=2027-01',
+    ]);
+  });
   it('says until when the warranty goes', () => {
     expect(read({ ...base, name: 'Fone', kind: 'warranty', due_on: '2028-01-10' })).toEqual([
       'A garantia de Fone está acabando',

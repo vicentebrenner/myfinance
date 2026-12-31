@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { chip } from '../../components/chip';
-import { MonthField } from '../../components/DateField';
+import { DateField, MonthField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
@@ -13,15 +13,17 @@ import { centsToInput } from '../../lib/money';
 import { parseForm, type FieldErrors } from '../auth/form';
 import { useCreateRecurring } from './api';
 import { CategoryChoice } from './CategoryChoice';
-import { recurringCreateSchema } from './schema';
+import { ReviewMonth } from './ReviewMonth';
+import { MAX_INSTALLMENTS, recurringCreateSchema } from './schema';
 import { tr } from '../../lib/i18n';
 
-type Schedule = 'open_ended' | 'fixed_term' | 'installment' | 'yearly' | 'every';
+type Schedule = 'open_ended' | 'fixed_term' | 'installment' | 'yearly' | 'every' | 'weekly';
 
 const SCHEDULES: { value: Schedule; label: string }[] = [
   { value: 'open_ended', label: tr('Sem fim', 'No end date') },
   { value: 'fixed_term', label: tr('Com fim', 'With end date') },
   { value: 'installment', label: tr('Parcelado', 'Installments') },
+  { value: 'weekly', label: tr('Por semana', 'Weekly') },
   { value: 'yearly', label: tr('Todo ano', 'Every year') },
   { value: 'every', label: tr('De meses em meses', 'Every few months') },
 ];
@@ -87,7 +89,7 @@ export function RecurringForm({
         label={
           schedule === 'installment'
             ? tr('Valor da parcela', 'Installment amount')
-            : schedule === 'yearly'
+            : schedule === 'yearly' || schedule === 'weekly'
               ? tr('Valor de cada vez', 'Amount each time')
               : tr('Valor', 'Amount')
         }
@@ -98,16 +100,18 @@ export function RecurringForm({
       {kind === 'expense' && (
         <CategoryChoice current={preset.category_id} error={errors.category_id} />
       )}
-      <NumberField
-        label={
-          kind === 'income'
-            ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
-            : tr('Dia de vencimento (opcional)', 'Due day (optional)')
-        }
-        name="due_day"
-        defaultValue={preset.due_day}
-        error={errors.due_day}
-      />
+      {schedule !== 'weekly' && (
+        <NumberField
+          label={
+            kind === 'income'
+              ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
+              : tr('Dia de vencimento (opcional)', 'Due day (optional)')
+          }
+          name="due_day"
+          defaultValue={preset.due_day}
+          error={errors.due_day}
+        />
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">{tr('Tipo', 'Type')}</legend>
@@ -128,20 +132,45 @@ export function RecurringForm({
         </div>
       </fieldset>
 
-      <MonthField
-        label={
-          schedule === 'installment'
-            ? tr('Mês da primeira parcela', 'Month of the first installment')
-            : schedule === 'yearly' || schedule === 'every'
-              ? tr('Primeiro mês', 'First month')
-              : tr('Mês de início', 'Start month')
-        }
-        name="start_month"
-        // Um parcelamento de até 120 meses pode já estar no meio.
-        min={schedule === 'installment' ? addMonths(current, -119) : earliestDate(month)}
-        defaultValue={month}
-        error={errors.start_month}
-      />
+      {schedule === 'weekly' ? (
+        <>
+          <Select label={tr('Repete a cada', 'Repeats every')} name="every_weeks">
+            <option value="1">{tr('Semana', 'Week')}</option>
+            <option value="2">{tr('2 semanas', '2 weeks')}</option>
+          </Select>
+          <DateField
+            label={tr('Primeiro dia', 'First day')}
+            name="first_day"
+            min={earliestDate(month)}
+            error={errors.first_day}
+          />
+          <p className="-mt-2 text-sm text-muted">
+            {tr(
+              'Repete no mesmo dia da semana. O mês soma quantas vezes ele cai.',
+              'Repeats on the same weekday. Each month adds up how many times it happens.',
+            )}
+          </p>
+        </>
+      ) : (
+        <MonthField
+          label={
+            schedule === 'installment'
+              ? tr('Mês da primeira parcela', 'Month of the first installment')
+              : schedule === 'yearly' || schedule === 'every'
+                ? tr('Primeiro mês', 'First month')
+                : tr('Mês de início', 'Start month')
+          }
+          name="start_month"
+          // Um parcelamento pode já estar no meio.
+          min={
+            schedule === 'installment'
+              ? addMonths(current, 1 - MAX_INSTALLMENTS)
+              : earliestDate(month)
+          }
+          defaultValue={month}
+          error={errors.start_month}
+        />
+      )}
       {schedule === 'fixed_term' && (
         <MonthField
           label={tr('Mês de fim', 'End month')}
@@ -177,6 +206,10 @@ export function RecurringForm({
             </option>
           ))}
         </Select>
+      )}
+
+      {kind === 'expense' && (schedule === 'open_ended' || schedule === 'fixed_term') && (
+        <ReviewMonth />
       )}
 
       <Button type="submit" busy={create.isPending}>

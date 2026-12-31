@@ -19,6 +19,7 @@ interface Alert {
     | 'budget_over'
     | 'warranty'
     | 'yearly'
+    | 'review'
     | 'closing';
   name: string;
   month: string;
@@ -49,11 +50,16 @@ function line(a: Alert, en: boolean): string {
     case 'warranty':
       return en ? `The warranty for ${a.name} is ending` : `A garantia de ${a.name} está acabando`;
     case 'yearly':
+    case 'review':
     case 'closing': {
       const name = new Intl.DateTimeFormat(en ? 'en' : 'pt-BR', { month: 'long', timeZone: 'UTC' });
       const text = name.format(new Date(`${a.month}T00:00:00Z`));
       if (a.kind === 'yearly')
         return en ? `${a.name} is back in ${text}` : `${a.name} volta em ${text}`;
+      if (a.kind === 'review')
+        return en
+          ? `${a.name} may change price in ${text}`
+          : `${a.name} pode ter reajuste em ${text}`;
       return en ? `Your ${text} summary is ready` : `O resumo de ${text} está pronto`;
     }
     case 'budget_over':

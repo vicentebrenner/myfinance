@@ -1,4 +1,4 @@
-import { addMonths, addMonthsToDate, lastDayOf, monthOf } from '../../lib/dates';
+import { addDays, addMonths, addMonthsToDate, lastDayOf, monthOf } from '../../lib/dates';
 import { plain } from '../import/mapping';
 
 export interface Charge {
@@ -35,6 +35,9 @@ export interface Bill {
   end_month: string | null;
   /** Volta a cada tantos meses; nulo é todo mês. */
   every_months: number | null;
+  /** Por semana: de 1 em 1 ou de 2 em 2, a partir do primeiro dia. */
+  every_weeks: number | null;
+  first_day: string | null;
   amounts: { effective_month: string; amount_cents: number; installments: number | null }[];
 }
 
@@ -117,6 +120,15 @@ function isCharged(bill: Bill, month: string) {
   return step < (versionIn(bill, month)?.installments ?? 1);
 }
 
+/** Quantas vezes o fixo é cobrado no mês. */
+function timesIn(bill: Bill, month: string) {
+  if (!isCharged(bill, month)) return 0;
+  if (!bill.every_weeks || !bill.first_day) return 1;
+  const step = 7 * bill.every_weeks;
+  const until = (date: string) => Math.floor(daysBetween(bill.first_day!, date) / step) + 1;
+  return Math.max(0, until(lastDayOf(month))) - Math.max(0, until(addDays(month, -1)));
+}
+
 /** A assinatura já está cadastrada como gasto fixo? */
 export function isFixed(s: Pick<Subscription, 'name' | 'amount_cents' | 'last_on'>, bills: Bill[]) {
   const month = monthOf(s.last_on);
@@ -130,12 +142,12 @@ export function isFixed(s: Pick<Subscription, 'name' | 'amount_cents' | 'last_on
 
 type Row = Pick<Charge, 'occurred_on' | 'description' | 'amount_cents'> & { kind: string };
 
-/** Posições das linhas de um arquivo que o mês já conta como gasto fixo: no máximo uma por fixo e mês. */
+/** Posições das linhas de um arquivo que o mês já conta como gasto fixo: uma por fixo e mês, ou uma por vez na conta por semana. */
 export function findFixedRows(rows: Row[], bills: Bill[]): Set<number> {
   const found = new Set<number>();
   for (const bill of bills) {
     const name = chargeName(bill.name).split(' ');
-    const best = new Map<string, { at: number; gap: number }>();
+    const byMonth = new Map<string, { at: number; gap: number }[]>();
     rows.forEach((r, at) => {
       const month = monthOf(r.occurred_on);
       if (r.kind !== 'expense' || found.has(at)) return;
@@ -146,9 +158,12 @@ export function findFixedRows(rows: Row[], bills: Bill[]): Set<number> {
       if (!name[0] || !name.every((w) => inRow.includes(w)) || !closeAmount(r.amount_cents, cents))
         return;
       const gap = Math.abs(r.amount_cents - cents);
-      if (gap < (best.get(month)?.gap ?? Infinity)) best.set(month, { at, gap });
+      byMonth.set(month, [...(byMonth.get(month) ?? []), { at, gap }]);
     });
-    for (const { at } of best.values()) found.add(at);
+    for (const [month, matches] of byMonth) {
+      matches.sort((a, b) => a.gap - b.gap);
+      for (const { at } of matches.slice(0, timesIn(bill, month))) found.add(at);
+    }
   }
   return found;
 }

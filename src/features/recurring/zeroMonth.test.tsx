@@ -140,6 +140,67 @@ describe('a yearly bill in a new year', () => {
   });
 });
 
+describe('a weekly bill', () => {
+  const cleaner = {
+    ...row,
+    schedule: 'weekly',
+    name: 'Diarista',
+    amount_cents: 75000,
+    every_weeks: 1,
+    times: 5,
+    each_cents: 15000,
+  } as RecurringStatusRow;
+
+  async function change(scope: string) {
+    rpc.mockResolvedValue({ error: null });
+    const onDone = vi.fn();
+    wrap(
+      <EditRecurringForm
+        row={cleaner}
+        month="2027-07-01"
+        onDone={onDone}
+        onEnd={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    await screen.findByRole('radio', { name: 'Educação' });
+    expect(screen.getByLabelText('Valor de cada vez')).toHaveValue('150,00');
+    fireEvent.change(screen.getByLabelText('Valor de cada vez'), { target: { value: '160' } });
+    fireEvent.click(screen.getByRole('radio', { name: scope }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    return rpc.mock.calls[0]![1];
+  }
+
+  it('from now on changes the amount of each visit', async () => {
+    expect(await change('Daqui pra frente')).toMatchObject({ p_amount_cents: 16000 });
+  });
+
+  it('this month only saves the month total', async () => {
+    expect(await change('Só este mês')).toMatchObject({ p_amount_cents: 80000 });
+  });
+});
+
+describe('the month to check the price', () => {
+  it('is sent only when it changes, and zero turns it off', async () => {
+    rpc.mockResolvedValue({ error: null });
+    const onDone = vi.fn();
+    const props = { month: '2027-07-01', onDone, onEnd: vi.fn(), onDelete: vi.fn() };
+    wrap(<EditRecurringForm row={{ ...row, review_month: 3 }} {...props} />);
+    await screen.findByRole('radio', { name: 'Educação' });
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    fireEvent.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(rpc.mock.calls[0]![1]).not.toHaveProperty('p_review_month');
+    fireEvent.change(screen.getByLabelText('Mês do reajuste (opcional)'), {
+      target: { value: '' },
+    });
+    fireEvent.click(save);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2));
+    expect(rpc.mock.calls[1]![1]).toMatchObject({ p_review_month: 0 });
+  });
+});
+
 describe('editing a recurring item', () => {
   function renderEdit(onDone = vi.fn()) {
     wrap(

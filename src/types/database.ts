@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"recurring_items": {
                   Row: {
-                    "category_id": string | null,"created_at": string,"due_day": number | null,"end_month": string | null,"every_months": number | null,"id": string,"installments_total": number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at": string,"user_id": string
+                    "category_id": string | null,"created_at": string,"due_day": number | null,"end_month": string | null,"every_months": number | null,"every_weeks": number | null,"first_day": string | null,"id": string,"installments_total": number | null,"kind": string,"name": string,"review_month": number | null,"schedule": string,"start_month": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"id": string,"installments_total"?: number | null,"kind": string,"name": string,"schedule": string,"start_month": string,"updated_at"?: string,"user_id"?: string
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"every_weeks"?: number | null,"first_day"?: string | null,"id": string,"installments_total"?: number | null,"kind": string,"name": string,"review_month"?: number | null,"schedule": string,"start_month": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"id"?: string,"installments_total"?: number | null,"kind"?: string,"name"?: string,"schedule"?: string,"start_month"?: string,"updated_at"?: string,"user_id"?: string
+                    "category_id"?: string | null,"created_at"?: string,"due_day"?: number | null,"end_month"?: string | null,"every_months"?: number | null,"every_weeks"?: number | null,"first_day"?: string | null,"id"?: string,"installments_total"?: number | null,"kind"?: string,"name"?: string,"review_month"?: number | null,"schedule"?: string,"start_month"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -337,7 +337,7 @@ isOneToOne: false
             }[]
                            },
 "create_recurring_item":
-{ Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_every_months"?: number,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_schedule": string,"p_start_month": string }; Returns: undefined
+{ Args: { "p_amount_cents": number,"p_category_id"?: string,"p_due_day"?: number,"p_end_month"?: string,"p_every_months"?: number,"p_every_weeks"?: number,"p_first_day"?: string,"p_id": string,"p_installments_total"?: number,"p_kind": string,"p_name": string,"p_review_month"?: number,"p_schedule": string,"p_start_month": string }; Returns: undefined
                            },
 "delete_closed_goal":
 { Args: { "p_goal": string }; Returns: undefined
@@ -436,7 +436,7 @@ isOneToOne: false
                            },
 "recurring_status":
 { Args: { "p_month": string,"p_today"?: string }; Returns: {
-              "amount_cents": number,"category_id": string,"cycle_start": string,"due_day": number,"due_on": string,"end_month": string,"estimated": boolean,"every_months": number,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"schedule": string,"start_month": string,"status": string
+              "amount_cents": number,"category_id": string,"cycle_start": string,"due_day": number,"due_on": string,"each_cents": number,"end_month": string,"estimated": boolean,"every_months": number,"every_weeks": number,"first_day": string,"id": string,"installment_number": number,"installments_total": number,"kind": string,"name": string,"paid_on": string,"review_month": number,"schedule": string,"start_month": string,"status": string,"times": number
             }[]
                            },
 "remove_push_subscription":
@@ -484,7 +484,7 @@ isOneToOne: false
 { Args: { "p_amount_cents": number,"p_id": string }; Returns: undefined
                            },
 "update_recurring_item":
-{ Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_installments"?: number,"p_item": string,"p_month"?: string,"p_name": string,"p_scope"?: string }; Returns: undefined
+{ Args: { "p_amount_cents"?: number,"p_category_id": string,"p_due_day": number,"p_installments"?: number,"p_item": string,"p_month"?: string,"p_name": string,"p_review_month"?: number,"p_scope"?: string }; Returns: undefined
                            }
           }
           Enums: {

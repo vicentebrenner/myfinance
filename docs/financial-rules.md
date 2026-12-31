@@ -16,6 +16,7 @@ Quem calcula é o banco; o site só mostra o resultado. Cada regra tem teste em 
 - **Sobra prevista** = R − F − Σc max(Oc, Vc) − G + S
 - **Valor planejado de um fixo em M** = ajuste "só este mês" de M, senão a versão mais recente com início até M (`recurring_month_amount`).
 - **Conta que volta** (IPVA, IPTU, água bimestral): vale nos primeiros meses de cada volta, um por parcela. A volta conta do mês de início; o número de vezes fica na versão do valor, então mudar em um ano não mexe nos anteriores. O ano novo usa o valor do ano passado até a pessoa confirmar.
+- **Conta por semana** (diarista, terapia): valor de cada vez × quantas vezes o dia cai no mês, de 1 em 1 ou de 2 em 2 semanas a partir do primeiro dia. O pagamento é do mês inteiro e vence na última vez.
 - **Comprometido até dezembro** = soma, de M até dezembro do mesmo ano e só até o fim de cada item, do valor planejado de cada gasto fixo naquele mês. Versões futuras ("daqui pra frente") e ajustes "só este mês" já gravados entram no mês em que valem: é o que a pessoa vai pagar de fato.
 - **Vence em 7 dias (Início)** = gastos fixos não pagos do mês atual (e do seguinte, quando os 7 dias viram o mês) com vencimento até hoje + 7 ou atrasados. O estado é por mês: um mês passado sem pagamento continua atrasado na tela Fixos daquele mês, e não aparece no Início.
 - **Renda recebida** = marcar como recebida guarda a data e, se mudou, o valor do mês. A sobra conta a renda do mês recebida ou não.
@@ -54,6 +55,7 @@ Calculadas na hora; só a chave das lidas fica gravada, e alerta lido não volta
 - **Fixo vence em breve:** pendente e vence de hoje até daqui a 3 dias (vale na virada do mês).
 - **Fixo atrasado:** não pago, deste mês ou do anterior.
 - **Conta anual vai voltar:** no mês anterior ao da primeira parcela, enquanto o valor do ano novo não foi confirmado.
+- **Reajuste:** no mês escolhido de cada ano, menos no que a conta começou, até o valor mudar "daqui pra frente" naquele mês.
 - **Fatura do cartão:** fechada e vence em até 3 dias, ou atrasada.
 - **Orçamento:** de 80% a 100% do limite, ou acima do limite, no mês atual.
 - **Caixinha completa:** saldo ≥ meta.

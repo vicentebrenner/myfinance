@@ -24,6 +24,10 @@ describe('message', () => {
       title: 'IPVA volta em dezembro',
       path: '/fixos?mes=2026-12',
     });
+    expect(message([{ ...due, kind: 'review', due_on: null }], 'pt')).toMatchObject({
+      title: 'Aluguel pode ter reajuste em dezembro',
+      path: '/fixos?mes=2026-12',
+    });
     expect(message([{ ...due, kind: 'closing', due_on: null }], 'pt')).toMatchObject({
       title: 'O resumo de dezembro está pronto',
       path: '/fechamento?mes=2026-12',

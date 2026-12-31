@@ -10,6 +10,7 @@ const SCHEDULE: Record<string, string> = {
   open_ended: tr('Sem fim', 'No end date'),
   fixed_term: tr('Com fim', 'With end date'),
   installment: tr('Parcelado', 'Installments'),
+  weekly: tr('Por semana', 'Weekly'),
   cycle: tr('De tempos em tempos', 'Every few months'),
 };
 const yesNo = (value: unknown) => (value ? tr('sim', 'yes') : tr('não', 'no'));
@@ -62,6 +63,7 @@ export function toSheets(all: Everything): Sheet[] {
         date(tr('Fim', 'End')),
         number(tr('Parcelas', 'Installments')),
         number(tr('A cada (meses)', 'Every (months)')),
+        number(tr('A cada (semanas)', 'Every (weeks)')),
       ],
       rows: all.recurring_items.map((i) => [
         i.name,
@@ -74,6 +76,7 @@ export function toSheets(all: Everything): Sheet[] {
         i.end_month,
         i.installments_total ?? amount.get(i.id)?.installments ?? null,
         i.every_months,
+        i.every_weeks,
       ]),
     },
     {

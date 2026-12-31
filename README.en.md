@@ -14,7 +14,7 @@ A personal finance dashboard that answers one question: **how much will be left 
 
 - **Home:** projected surplus, budget and bills due in the next 7 days.
 - **Transactions:** quick entry, search, filters, undo and purchase warranties.
-- **Fixed expenses and income:** monthly and yearly bills, installments, with one tap to mark as paid.
+- **Fixed expenses and income:** weekly, monthly and yearly bills, installments, with one tap to mark as paid.
 - **Cards:** each month's bill, purchases in installments and a reminder before it is due.
 - **Subscriptions:** finds what repeats every month in your transactions, what got more expensive and double charges.
 - **Budget and savings goals:** a cap per category and goals that tell you how much to save each month.

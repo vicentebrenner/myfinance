@@ -14,7 +14,7 @@ Painel financeiro pessoal que responde uma pergunta: **quanto vai sobrar no fim 
 
 - **Início:** sobra prevista do mês, orçamento e o que vence nos próximos 7 dias.
 - **Lançamentos:** lançar em poucos toques, pesquisar, filtrar, desfazer e guardar a garantia da compra.
-- **Gastos fixos e renda:** o que se repete todo mês ou todo ano, como o IPVA, com parcelas e um toque para marcar como pago.
+- **Gastos fixos e renda:** o que se repete por semana, por mês ou por ano, como a diarista e o IPVA, com parcelas e um toque para marcar como pago.
 - **Cartões:** a fatura de cada mês, compras parceladas e aviso antes de vencer.
 - **Assinaturas:** acha nos lançamentos o que se repete todo mês, o que ficou mais caro e cobranças em dobro.
 - **Orçamento e caixinhas:** limite por categoria e metas que dizem quanto guardar por mês.

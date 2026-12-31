@@ -22,7 +22,7 @@ export type Notification = Base &
         due_on: string;
       }
     | {
-        kind: 'budget_80' | 'budget_over' | 'goal_behind';
+        kind: 'budget_80' | 'budget_over' | 'goal_behind' | 'review';
         ref_id: string;
         month: string;
         name: string;
@@ -57,6 +57,18 @@ export function notificationText(n: Notification): { title: string; detail: stri
         detail: tr(
           `Estava em ${formatMoney(n.amount_cents)}. Confira o valor deste ano`,
           `It was ${formatMoney(n.amount_cents)}. Check the new amount`,
+        ),
+        to: `/fixos?mes=${n.month.slice(0, 7)}`,
+      };
+    case 'review':
+      return {
+        title: tr(
+          `${n.name} pode ter reajuste em ${monthNameInText(n.month)}`,
+          `${n.name} may change price in ${monthNameInText(n.month)}`,
+        ),
+        detail: tr(
+          `Está em ${formatMoney(n.amount_cents)}. Confira se mudou`,
+          `It is ${formatMoney(n.amount_cents)}. Check if it changed`,
         ),
         to: `/fixos?mes=${n.month.slice(0, 7)}`,
       };

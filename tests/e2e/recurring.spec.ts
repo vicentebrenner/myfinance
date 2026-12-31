@@ -203,3 +203,63 @@ test('a yearly bill comes back next year and asks for the new amount', async ({ 
   await next.click();
   await expect(page.getByText('Nenhum gasto fixo neste mês.')).toBeVisible();
 });
+
+test('a weekly bill adds up the visits of each month', async ({ page }) => {
+  await signUpConfirmed(page);
+  await page.goto('./fixos');
+  await page.getByRole('button', { name: 'Novo fixo' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Novo gasto fixo' });
+  await dialog.getByLabel('Nome').fill('Diarista');
+  await dialog.getByText('Contas', { exact: true }).click();
+  await dialog.getByText('Por semana', { exact: true }).click();
+  await dialog.getByLabel('Valor de cada vez').fill('150');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog.getByText('Escolha o primeiro dia.')).toBeVisible();
+  await dialog.getByRole('button', { name: /^Primeiro dia/ }).click();
+  await dialog.getByRole('button', { name: 'Hoje' }).click();
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+
+  // O mês que vem, inteiro: conta os dias iguais ao de hoje.
+  const today = new Date(
+    `${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T00:00:00Z`,
+  );
+  const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
+  const month = day.getUTCMonth();
+  let times = 0;
+  for (; day.getUTCMonth() === month; day.setUTCDate(day.getUTCDate() + 1))
+    if (day.getUTCDay() === today.getUTCDay()) times += 1;
+  await page.getByRole('button', { name: 'Próximo mês' }).click();
+  await expect(row(page, 'Diarista')).toContainText(`${times} × R$ 150,00`);
+  await expect(row(page, 'Diarista')).toContainText(`R$ ${times * 150},00`);
+
+  const form = await edit(page, 'Diarista');
+  await expect(form.getByLabel('Valor de cada vez')).toHaveValue('150,00');
+  await expect(form.getByLabel('Dia de vencimento (opcional)')).toBeHidden();
+  await form.getByLabel('Valor de cada vez').fill('160');
+  await form.getByText('Daqui pra frente').click();
+  await form.getByRole('button', { name: 'Salvar' }).click();
+  await expect(row(page, 'Diarista')).toContainText(`${times} × R$ 160,00`);
+});
+
+test('a 35-year loan and the month to check the rent', async ({ page }) => {
+  await signUpConfirmed(page);
+  await page.goto('./fixos');
+  await createItem(page, {
+    name: 'Casa',
+    amount: '2000',
+    category: 'Moradia',
+    installments: '420',
+  });
+  await expect(row(page, 'Casa')).toContainText('parcela 1 de 420');
+
+  await createItem(page, { name: 'Aluguel', amount: '1800', category: 'Moradia' });
+  let dialog = await edit(page, 'Aluguel');
+  await dialog.getByLabel('Mês do reajuste (opcional)').selectOption('3');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+  dialog = await edit(page, 'Aluguel');
+  await expect(dialog.getByLabel('Mês do reajuste (opcional)')).toHaveValue('3');
+});

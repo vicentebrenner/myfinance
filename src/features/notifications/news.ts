@@ -13,13 +13,13 @@ export interface News {
 
 /** Última novidade do app. Trocar a cada versão que tenha algo para contar. */
 export const NEWS: News = {
-  id: '2027-01-yearly',
+  id: '2027-01-weekly',
   since: '2027-01-01',
   icon: 'repeat',
-  title: tr('Contas que voltam todo ano', 'Bills that come back every year'),
+  title: tr('Novos tipos de conta fixa', 'New kinds of fixed bills'),
   detail: tr(
-    'IPVA, IPTU e seguro já entram na previsão',
-    'Taxes and insurance now show up in the forecast',
+    'Por semana, todo ano e com aviso de reajuste',
+    'Weekly, yearly and with a price change reminder',
   ),
   to: '/fixos',
 };

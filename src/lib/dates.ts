@@ -108,6 +108,13 @@ export const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
   weekday.format(new Date(Date.UTC(2027, 0, 3 + i))),
 );
 
+const weekdayName = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone: 'UTC' });
+
+/** 'YYYY-MM-DD' → 'terça' ('Tuesday'). */
+export function formatWeekday(date: string): string {
+  return weekdayName.format(new Date(`${date}T00:00:00Z`)).replace('-feira', '');
+}
+
 /** Dias da grade do calendário: `null` nas casas antes do dia 1. */
 export function calendarDays(month: string): (string | null)[] {
   const first = new Date(`${month}T00:00:00Z`).getUTCDay();

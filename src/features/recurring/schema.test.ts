@@ -43,6 +43,33 @@ describe('recurringCreateSchema', () => {
       expect(errorOf({ schedule: 'yearly', installments })).toBe('Use de 1 a 12 vezes.');
   });
 
+  it('a weekly bill sends the first day and how often', () => {
+    const form = {
+      ...base,
+      schedule: 'weekly',
+      start_month: undefined,
+      due_day: undefined,
+      every_weeks: '2',
+      first_day: '2027-01-12',
+    };
+    const args = recurringCreateSchema.parse(form);
+    expect(args).toMatchObject({
+      p_schedule: 'weekly',
+      p_start_month: '2027-01-01',
+      p_every_weeks: 2,
+      p_first_day: '2027-01-12',
+    });
+    expect(errorOf({ ...form, first_day: '' })).toBe('Escolha o primeiro dia.');
+    expect(errorOf({ start_month: '' })).toBe('Escolha o mês de início.');
+  });
+
+  it('sends the month to check the price only when chosen', () => {
+    expect(recurringCreateSchema.parse({ ...base, review_month: '3' }).p_review_month).toBe(3);
+    expect(recurringCreateSchema.parse({ ...base, review_month: '' })).not.toHaveProperty(
+      'p_review_month',
+    );
+  });
+
   it('sends the installments and lets the database compute the end', () => {
     const args = recurringCreateSchema.parse({
       ...base,
@@ -56,10 +83,10 @@ describe('recurringCreateSchema', () => {
 
   it('checks the installments count', () => {
     expect(errorOf({ schedule: 'installment', installments: '1' })).toBe(
-      'Use de 2 a 120 parcelas.',
+      'Use de 2 a 420 parcelas.',
     );
-    expect(errorOf({ schedule: 'installment', installments: '121' })).toBe(
-      'Use de 2 a 120 parcelas.',
+    expect(errorOf({ schedule: 'installment', installments: '421' })).toBe(
+      'Use de 2 a 420 parcelas.',
     );
   });
 

@@ -1,5 +1,5 @@
 import { Icon } from '../../components/Icon';
-import { formatDayMonth, todaySP } from '../../lib/dates';
+import { formatDayMonth, formatWeekday, todaySP } from '../../lib/dates';
 import { tr } from '../../lib/i18n';
 import { formatMoney } from '../../lib/money';
 import type { Category } from '../categories/api';
@@ -22,6 +22,17 @@ function statusText(row: RecurringStatusRow) {
 }
 
 function details(row: RecurringStatusRow, month: string) {
+  if (row.schedule === 'weekly') {
+    const day = formatWeekday(row.first_day);
+    const every =
+      row.every_weeks === 1
+        ? tr(`toda ${day}`, `every ${day}`)
+        : tr(`${day}, a cada 2 semanas`, `${day}, every 2 weeks`);
+    // Com o total do mês mudado à mão, a conta não fecha.
+    return row.amount_cents === row.times * row.each_cents
+      ? `${every} · ${row.times} × ${formatMoney(row.each_cents)}`
+      : every;
+  }
   const parts = [
     row.due_day ? tr(`dia ${row.due_day}`, `day ${row.due_day}`) : tr('fim do mês', 'end of month'),
   ];

@@ -6,9 +6,10 @@ import { Field } from '../../components/Field';
 import { MoneyField } from '../../components/MoneyField';
 import { NumberField } from '../../components/NumberField';
 import { useSubmit } from '../../components/useSubmit';
-import { centsToInput } from '../../lib/money';
+import { centsToInput, formatMoney } from '../../lib/money';
 import { useUpdateRecurring, type AmountScope, type RecurringStatusRow } from './api';
 import { CategoryChoice } from './CategoryChoice';
+import { ReviewMonth } from './ReviewMonth';
 import { amountSchema, sameAmount, yearlyTimes } from './schema';
 import { tr } from '../../lib/i18n';
 
@@ -36,7 +37,10 @@ export function EditRecurringForm({
   onDelete: () => void;
 }) {
   const id = useId();
-  const [amount, setAmount] = useState(centsToInput(row.amount_cents));
+  const weekly = row.schedule === 'weekly';
+  // Por semana se edita o valor de cada vez, não o total do mês.
+  const planned = weekly ? row.each_cents : row.amount_cents;
+  const [amount, setAmount] = useState(centsToInput(planned));
   const [scope, setScope] = useState<AmountScope>();
   const [errors, setErrors] = useState<Errors>({});
   const { failure, send } = useSubmit();
@@ -45,7 +49,9 @@ export function EditRecurringForm({
   const year = row.cycle_start?.slice(0, 4);
   // Salvar o ano novo confirma o valor, mesmo sem mudar.
   const confirming = row.estimated;
-  const amountChanged = !sameAmount(amount, row.amount_cents);
+  const amountChanged = !sameAmount(amount, planned);
+  const reviewable =
+    row.kind === 'expense' && (row.schedule === 'open_ended' || row.schedule === 'fixed_term');
   // Parcelado tem uma versão só: mudar o valor vale só para o mês.
   const scopes = row.schedule === 'installment' ? SCOPES.slice(0, 1) : SCOPES;
 
@@ -57,6 +63,7 @@ export function EditRecurringForm({
     const category = row.kind === 'expense' ? String(form.get('category_id') ?? '') : null;
     const times = yearly ? yearlyTimes.safeParse(form.get('installments')) : undefined;
     const cents = amountSchema(!confirming && scope === 'this_month').safeParse(amount);
+    const review = Number(form.get('review_month') ?? 0);
     const next: Errors = {};
     if (name.length < 1 || name.length > 60)
       next.name = tr('Use de 1 a 60 caracteres.', 'Use 1 to 60 characters.');
@@ -78,7 +85,13 @@ export function EditRecurringForm({
         p_name: name,
         p_category_id: category,
         p_due_day: dueText ? Number(dueText) : null,
-        ...(amountChanged && { p_month: month, p_amount_cents: cents.data!, p_scope: scope! }),
+        ...(amountChanged && {
+          p_month: month,
+          // Só este mês grava o total do mês.
+          p_amount_cents: cents.data! * (weekly && scope === 'this_month' ? row.times : 1),
+          p_scope: scope!,
+        }),
+        ...(reviewable && review !== (row.review_month ?? 0) && { p_review_month: review }),
         ...(times?.data !== row.installments_total &&
           times && { p_month: month, p_installments: times.data }),
         ...(confirming && {
@@ -113,12 +126,22 @@ export function EditRecurringForm({
         </p>
       )}
       <MoneyField
-        label={yearly ? tr('Valor de cada vez', 'Amount each time') : tr('Valor', 'Amount')}
+        label={
+          yearly || weekly ? tr('Valor de cada vez', 'Amount each time') : tr('Valor', 'Amount')
+        }
         name="amount"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         error={errors.amount}
       />
+      {weekly && (
+        <p className="-mt-2 text-sm text-muted">
+          {tr(
+            `Neste mês: ${formatMoney(row.amount_cents)} no total.`,
+            `This month: ${formatMoney(row.amount_cents)} in total.`,
+          )}
+        </p>
+      )}
       {yearly && (
         <NumberField
           label={tr('Em quantas vezes', 'How many payments')}
@@ -176,16 +199,19 @@ export function EditRecurringForm({
           </p>
         </>
       )}
-      <NumberField
-        label={
-          row.kind === 'income'
-            ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
-            : tr('Dia de vencimento (opcional)', 'Due day (optional)')
-        }
-        name="due_day"
-        defaultValue={row.due_day ?? ''}
-        error={errors.due_day}
-      />
+      {!weekly && (
+        <NumberField
+          label={
+            row.kind === 'income'
+              ? tr('Dia em que cai (opcional)', 'Day it comes in (optional)')
+              : tr('Dia de vencimento (opcional)', 'Due day (optional)')
+          }
+          name="due_day"
+          defaultValue={row.due_day ?? ''}
+          error={errors.due_day}
+        />
+      )}
+      {reviewable && <ReviewMonth current={row.review_month} />}
       <div className="flex flex-wrap gap-2 [&>*]:flex-1">
         <Button variant="secondary" onClick={onEnd} disabled={busy}>
           {tr('Encerrar', 'End')}
